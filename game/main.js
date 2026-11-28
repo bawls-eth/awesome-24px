@@ -2548,7 +2548,14 @@ class TownScene extends Phaser.Scene {
         // same again it is kept for 64 passes instead of 8 (its "last read" stamp is set 56 passes ahead, so the test above stays
         // as it is). It still settles by 3 equal reads first, and hiding it, uncull() or a forced pass read it at once as before.
         // The 4 px bob / 3 degree sway of a plant in view never moves its box off the 320 px cull line.
-        else if (l === o._cl && t === o._ct && r2 === o._cr && b === o._cb) { if (o._cs < 3) { o._cs = (o._cs | 0) + 1; o._cv = o._cs === 3 ? pass - (i & 7) : pass; } else o._cv = pass; if (o._cfix && o._cs === 3) o._cv += 56; }
+        // cycle 18 L: the kept rooted boxes were all read again on the SAME 8 passes of every 64 (they settle together at load, with
+        // the 8-pass stagger): ~290 re-reads in a burst of ~30 per pass, then none for 56 passes (a pass swung 185 -> 222 measures). A
+        // rooted box now gets its own fixed slot in the 64 (o._cph, given once, round robin), so the next read is the next pass in its
+        // slot: about 4.5 per pass, every pass. The wait is never longer than 64 passes (shorter only for the first one).
+        else if (l === o._cl && t === o._ct && r2 === o._cr && b === o._cb) {
+          if (o._cs < 3) { o._cs = (o._cs | 0) + 1; o._cv = o._cs === 3 ? pass - (i & 7) : pass; } else o._cv = pass;
+          if (o._cfix && o._cs === 3) { if (o._cph === undefined) o._cph = (this._cphN = ((this._cphN | 0) + 1) & 63); o._cv = pass + 56 - ((pass + o._cph) & 63); }
+        }
         else { o._cl = l; o._ct = t; o._cr = r2; o._cb = b; o._cs = 0; o._cv = pass; }
         mv = o._cs < 3; // measured and not settled, not pinned (_cs 4)
       }
@@ -7416,9 +7423,17 @@ class TownScene extends Phaser.Scene {
     this.ffHint = this.add.text(0, 0, '', {
       fontSize: '11px', fontFamily: 'monospace', color: '#ffffff', stroke: '#1c2430', strokeThickness: 3,
     }).setOrigin(0.5, 0).setDepth(99995).setVisible(false);
+    // cycle 18 L (cull): the sparkle pool and the "E: log" label follow a specimen within 260 px of the player (so in view or inside
+    // the 320 px cull margin), at an animal's walking speed. Shown, they were measured on EVERY cull pass (uncull() each frame drops
+    // the settled box), 0 to 7 measures that came and went as the Town's animals wandered in and out of 260 px. They now declare
+    // themselves slow ambient movers (o._cdraw, as the catchable bugs since cycle 16): found inside the cull line (drawn) they keep
+    // that bit and are read again on the 8th pass; uncull() never sets a cull bit, so one is never undrawn; hiding resets it.
+    this.ffHint._cdraw = 1; this.ffHint._cdv = 0;
     this.ffSparkles = [];
     for (let i = 0; i < 6; i++) {
-      this.ffSparkles.push(this.add.star(0, 0, 4, 2, 6, 0xfff2a8).setDepth(99994).setVisible(false));
+      const st = this.add.star(0, 0, 4, 2, 6, 0xfff2a8).setDepth(99994).setVisible(false);
+      st._cdraw = 1; st._cdv = 0;
+      this.ffSparkles.push(st);
     }
     this.tweens.add({ targets: this.ffSparkles, alpha: { from: 1, to: 0.2 }, angle: 90, duration: 650, yoyo: true, repeat: -1 });
   }
