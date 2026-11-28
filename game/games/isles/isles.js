@@ -3519,13 +3519,21 @@
   const ARROW8 = ['\u2192', '\u2198', '\u2193', '\u2199', '\u2190', '\u2196', '\u2191', '\u2197'];
   const dir8 = (dx, dy) => ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
   // IF1: out of air (or running low) away from shelter: the nearest dome / landing pad, by direction with an arrow
+  // cycle 18 L: read the LIVE meter from envS.o2T (the clock envSet / envStep own), not envS.o2 / warnO, which envStep latches at 10 Hz:
+  // a hint read between two env ticks used to see the previous meter (a calm or a danger line one tick stale, depending on the phase)
+  function airLive() {
+    if (!ENV || !ENVR.oxygen || !envS.o2) return null;
+    const m = ENV.oxygen(envS.o2T, false, invCount('o2_tank') > 0);
+    return { m: m, low: m.warn || (!m.empty && m.left <= AIR_WARN) };
+  }
   function airHint() {
-    if (!ENVR.oxygen || !envS.o2 || !(envS.warnO || envS.o2.empty) || sheltered() || hero.dead || !SHELTER_PTS.length) return '';
+    const live = airLive();
+    if (!live || !(live.low || live.m.empty) || sheltered() || hero.dead || !SHELTER_PTS.length) return '';
     const tx = hero.x / TILE, ty = hero.y / TILE;
     let b = null, bd = Infinity;
     for (let i = 0; i < SHELTER_PTS.length; i++) { const p = SHELTER_PTS[i], d = (p.x - tx) * (p.x - tx) + (p.y - ty) * (p.y - ty); if (d < bd) { bd = d; b = p; } }
     const k = dir8(b.x - tx, b.y - ty);
-    return (envS.o2.empty ? 'Out of air (hits are halved): head ' : 'Air is low: head ') + ARROW8[k] + ' ' + DIR8[k] + ' to the nearest dome, ' + Math.max(1, Math.round(Math.sqrt(bd))) + ' tiles.';
+    return (live.m.empty ? 'Out of air (hits are halved): head ' : 'Air is low: head ') + ARROW8[k] + ' ' + DIR8[k] + ' to the nearest dome, ' + Math.max(1, Math.round(Math.sqrt(bd))) + ' tiles.';
   }
   // IF1: the nearest ready glint or sparkle within `r` tiles (sparkles first), for the hint
   function glintHint(r) {
