@@ -1048,3 +1048,7 @@ What changed on the Claude side (so Codex does not draw it twice):
 3. T14 `leafcutter_ant`, T11 `daddy_longlegs` / `salamander` (32 native; the Town bakes them at half size to 16 px).
 4. T17-hawk-v3.
 5. T10 / T11 items that have code art now: optional.
+
+
+## Codex t18-sea-turtle submitted (WIP)
+codex/t18-sea-turtle: six strips / 14 frames, 64 native / 256 export. Olive scutes and independently posed front and rear flippers. Caught-down head is tucked but mouth line falls outside contour: needs cleanup before acceptance. Swimming rather than tortoise walk. Original manually authored native pixel shapes, not image-model art. Source native frame uniqueness and no edge contact passed; all strips distinct in approximate 2x2 mode preview (palette-index tie-break, not exact Town filter). Independent committed PNG decode pending. Centered aquatic anchor convention proposed; verify loader. Full repository audit/tests/live review not run: local git DNS failure. No INDEX, code, tests or Firebase edits. Preserve fallback and cull budget.
