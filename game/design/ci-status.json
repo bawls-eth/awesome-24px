@@ -1,9 +1,9 @@
 {
-  "sha": "b935f3b9f39c7e87f2299a9b9d537bf97f5e4bf7",
-  "generated_utc": "2026-11-28T00:36:15Z",
+  "sha": "9b6c9399cef006d909bf78951c6c00747359ae52",
+  "generated_utc": "2026-11-28T18:09:02Z",
   "full_suite_green": true,
   "beta_green": null,
-  "suites_passed": 670,
-  "suites_total": 670,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 663/670 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): a11y-viewport-sweep.test.js, art-six-heroes.test.js, cyc12-lead-realm-listeners.test.js, cyc15-s-systems.test.js, isles-tundra-mars.test.js, phone-panel.test.js, realm-access2.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 672,
+  "suites_total": 672,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 660/672 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): a11y-viewport-sweep.test.js, archipelago-perf.test.js, beta-r4-b08-passive-2min.test.js, cyc4-town-cull-alloc.test.js, deepdelve-depth2.test.js, gear-dungeon-drops.test.js, isles-tundra-mars.test.js, shared-mm-overworld.test.js, shot-readability.test.js, smoke-journey.test.js, world-firebudget.test.js, world-page.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }

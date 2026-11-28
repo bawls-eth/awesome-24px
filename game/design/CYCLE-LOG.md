@@ -129,3 +129,11 @@ Tested: targeted tests all green (cyc17-gear-stack 25/25, cyc17-realm-gear-stack
 - cyc15-s-systems [69 air] ("with the air low the air hint wins"): passes ~50-60% solo, failed the stamp's solo rerun in stamps 29, 32, 41. The hint shows the guard line when airHint() is empty for a frame (it reads the latched envS.warnO, set in the update step).
 - cyc9-lead-pool-shapes failed the rerun once under heavy load (stamp 40), passes solo.
 NEXT CYCLE, FIRST ITEMS (ahead of everything else): (1) L: make [69 air] deterministic in code (airHint should read the live o2 state, not a flag latched by the update loop) and find a legitimate way to give cull-far [7] robust margin without touching the pin tests, or report precisely why it cannot; (2) then re-stamp and push cycle 17.
+
+## Cycle 17 + 18 pushed (stamp 672/672 on 9b6c939)
+Cycle 17 (Realm gear stacking, see the entry above) shipped together with the cycle 18 Lead fixes that unblocked its stamp:
+- Isles `airHint()` reads the live oxygen meter (was a flag latched by the 10 Hz update); cyc15-s-systems [69 air] used `envSet(0, 5)`, which means 5 s of exposure = 85 s of air left (not low) and only passed on the stale flag; corrected to `envSet(0, 85)` (5 s of air left), every assertion unchanged.
+- Town cull: each rooted box has a fixed slot in the 64-pass cycle (no burst of ~289 re-reads on 8 of 64 passes) and the sparkle pool / E:log label are slow ambient movers; margin, waits, sprite rule and thresholds untouched. cyc13 cull-far [7] saving went from a mean of 2.7 to 11.0 objects per pass (8 solo runs each).
+- Backpack Before->after line 12 px; Isles toast 12 px.
+Stamps: 42 (this one) 672/672 (12 load flakes passed solo). Earlier stamps 36-41 were 671/672 each with a different racy red.
+Open: weapon power cannot exceed today's cap (DPS pin; owner call, knob in mm-gear-stack.js); cycle 19 (Systems) in progress: forge perks stack (up to 3 forged perks) and combine per item type (owner request).
