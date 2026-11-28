@@ -476,3 +476,10 @@ html body #rw-more-btn.rw-more-warn::after { content: '!'; position: absolute; t
   border: 1px solid #7a4a00; font: 900 12px/16px system-ui, sans-serif; text-align: center; pointer-events: none; }
 .rm-save-warn-note button { flex: 0 0 44px; width: 44px; height: 44px; margin: -4px 0; padding: 0; border: none; border-radius: 50%; background: transparent; color: inherit; font-size: 15px; cursor: pointer; }
 /* end cyc14-systems */
+
+/* cycle 19: per-type Combine says what it does (which item survives, which are used); 12 px, wraps, never wider than the row */
+#realm-bp-list .rm-cb-hint { grid-column: 1 / -1; font-size: 12px; line-height: 1.3; opacity: .9; overflow-wrap: anywhere; min-width: 0; }
+/* cycle 19: on a very narrow phone (195 px) Combine gets a full-width row of its own (it covered the rarity text in the 2-column cell) */
+@media (max-width: 260px) {
+  #realm-bp-list li.cbr button.cb { grid-column: 1 / -1; grid-row: auto; width: 100%; }
+}

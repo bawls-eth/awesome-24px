@@ -1,7 +1,8 @@
 // MMGearForge: salvage, deterministic reforge and the fixed vendor list (NEXT-SLICES-2 Wave 2, slice GF).
 // Pure and fully deterministic: no rng, no clock. Frozen output, inputs are never mutated, hostile input returns null.
 // Currencies are free in-game dust and shards only; there is no real money and no paid pack anywhere.
-// Item shape (additive): { n, id, r, t?, a?, sig?, f? } where `f` = { id, v } is the one forged affix (only on t >= 7).
+// Item shape (additive): { n, id, r, t?, a?, sig?, f?, fx? } where `f` = { id, v } is the first forged perk (only on t >= 7) and `fx` (cycle 19,
+// optional) = up to 2 more { id, v } (perks / addPerk / replacePerk). reforge() is the old replace-only path (?stack=0).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./mm-gear.js'), require('./mm-gear-affix.js'));
   else root.MMGearForge = factory(root.MMGear, root.MMGearAffix);
@@ -84,6 +85,80 @@
     return Object.freeze(out);
   }
 
+  // ---------- cycle 19 (owner: "Realm forge works but doesn't stack perks"): stacked forged perks ----------
+  // An item carries up to MAX_PERKS forged perks: `f` is the first, the additive optional array `fx` holds up to MAX_PERKS - 1 more ({ id, v } each).
+  // Every perk is a DISTINCT affix id, never one the item rolled and never its signature. Values are the fixed per-affix rule (forgedValue), never the
+  // stored v. Adding the k-th extra perk (k = perks already forged) costs costFor x (k + 1); replacing one chosen perk costs costFor (the old reforge)
+  // and keeps the others. The game sums every perk through MMGearStack (power cap and soft caps). Old items with only `f` read as a 1-perk list.
+  const MAX_PERKS = 3;
+  const cleanPerk = (p) => (p && typeof p === 'object' && !Array.isArray(p) && typeof p.id === 'string' && has(MMGearAffix.AFFIXES, p.id) ? p : null);
+  function legalIds(item) { // null, or { c, rolled: [ids, signature included], legal: [ids that may be forged] }
+    const c = view(item);
+    if (!c || !c.t || c.t < MIN_T || c.t > MAX_T) return null;
+    const slot = slotOf(c.id);
+    const rolled = c.a ? MMGearAffix.roll(c.id, slot, c.t, c.r, c.a, c.sig || null).map((e) => e.id) : [];
+    if (c.sig && rolled.indexOf(c.sig) < 0) rolled.push(c.sig);
+    const legal = MMGearAffix.SLOTS[slot].filter((aid) => rolled.indexOf(aid) < 0 && forgedValue(aid, c.t, c.r) !== null);
+    return { c, rolled, legal };
+  }
+  // perks(item) -> frozen [{ id, v }] (canonical values, f first, then fx; illegal / duplicate / extra entries dropped), or null for a non-forgeable item.
+  function perks(item) {
+    const L = legalIds(item);
+    if (!L) return null;
+    const raw = [forgedOf(item)];
+    const fx = has(item, 'fx') && Array.isArray(item.fx) ? item.fx.slice(0, 8) : []; // a few junk entries are skipped, never more than MAX_PERKS kept
+    fx.forEach((p) => raw.push(cleanPerk(p)));
+    const out = [], seen = [];
+    raw.forEach((p) => {
+      if (!p || out.length >= MAX_PERKS || seen.indexOf(p.id) >= 0 || L.legal.indexOf(p.id) < 0) return;
+      seen.push(p.id); out.push(Object.freeze({ id: p.id, v: forgedValue(p.id, L.c.t, L.c.r) }));
+    });
+    return Object.freeze(out);
+  }
+  const scaled = (c, m) => Object.freeze({ dust: c.dust * m, shards: c.shards * m });
+  // addOptions(item) -> frozen [{ id, v, text, cost, k }] (k = perks already forged; [] at the cap), or null.
+  function addOptions(item) {
+    const L = legalIds(item), have = perks(item);
+    if (!L || !have) return null;
+    const k = have.length;
+    if (k >= MAX_PERKS) return Object.freeze([]);
+    const ids = have.map((p) => p.id), cost = scaled(costFor(L.c.t, L.c.r), k + 1);
+    return Object.freeze(L.legal.filter((aid) => ids.indexOf(aid) < 0).map((aid) => { const v = forgedValue(aid, L.c.t, L.c.r); return Object.freeze({ id: aid, v: v, text: MMGearAffix.describe([{ id: aid, v: v }])[0], cost: cost, k: k }); }));
+  }
+  // replaceOptions(item, index) -> frozen [{ id, v, text, cost, index }] for swapping perk `index` (every legal affix not already forged), or null.
+  function replaceOptions(item, index) {
+    const L = legalIds(item), have = perks(item);
+    if (!L || !have || !Number.isInteger(index) || index < 0 || index >= have.length) return null;
+    const ids = have.map((p) => p.id), cost = costFor(L.c.t, L.c.r);
+    return Object.freeze(L.legal.filter((aid) => ids.indexOf(aid) < 0).map((aid) => { const v = forgedValue(aid, L.c.t, L.c.r); return Object.freeze({ id: aid, v: v, text: MMGearAffix.describe([{ id: aid, v: v }])[0], cost: cost, index: index }); }));
+  }
+  function withPerks(item, list) {
+    const c = view(item);
+    const out = { n: c.n, id: c.id, r: c.r, t: c.t };
+    if (c.a) out.a = c.a;
+    if (c.sig) out.sig = c.sig;
+    if (list.length) out.f = Object.freeze({ id: list[0].id, v: list[0].v });
+    if (list.length > 1) out.fx = Object.freeze(list.slice(1).map((p) => Object.freeze({ id: p.id, v: p.v })));
+    return Object.freeze(out);
+  }
+  // addPerk(item, affixId) -> a NEW frozen item with the perk appended (f, then fx), or null. The caller charges the cost addOptions showed.
+  function addPerk(item, affixId) {
+    if (typeof affixId !== 'string') return null;
+    const opts = addOptions(item);
+    const o = opts ? opts.find((e) => e.id === affixId) : null;
+    if (!o) return null;
+    return withPerks(item, perks(item).concat([{ id: o.id, v: o.v }]));
+  }
+  // replacePerk(item, index, affixId) -> a NEW frozen item where perk `index` is swapped for affixId and every other perk is kept, or null.
+  function replacePerk(item, index, affixId) {
+    if (typeof affixId !== 'string') return null;
+    const opts = replaceOptions(item, index);
+    const o = opts ? opts.find((e) => e.id === affixId) : null;
+    if (!o) return null;
+    const list = perks(item).slice(); list[index] = { id: o.id, v: o.v };
+    return withPerks(item, list);
+  }
+
   // vendorStock(weekKey) -> frozen [{ id, t, r: 0, price }] (dust). A fixed T1-T3 list: it does not vary with the week, never holds soulbound items
   // and rolls nothing. weekKey must look like '2026-W47'; anything else returns null.
   const STOCK = [];
@@ -116,5 +191,5 @@
     const text = dk && sk ? `${dk} more kills of dust and ${sk} of shards` : dk ? `${dk} more kills of dust, shards are enough` : `${sk} more kills of shards, dust is enough`;
     return Object.freeze({ dustKills: dk, shardKills: sk, text: text });
   }
-  return Object.freeze({ MIN_T, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, vendorStock, buyBack, shortHint });
+  return Object.freeze({ MIN_T, MAX_PERKS, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
 });
