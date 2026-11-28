@@ -129,7 +129,7 @@ async function id69Air(browser) {
   await ev(P.page, (I, a) => { eval('(' + a.SET + ')')(I); const h = I.hero(); I.spawn(a.foe, h.tx - 7, h.ty); I.envSet(0, 90); return true; }, { SET: SETUP.toString(), foe: pick.foe });
   await P.page.evaluate((k) => { const I = window.__isles, f = I.foodFor(k); if (f) I.give(f.id, 200); }, pick.ko);
   const t = await ev(P.page, KO_AND_TAME, { sp: pick.ko, air: true, feeds: 60, foe: pick.foe });
-  const r = await ev(P.page, (I) => { const g = (I.guard ? I.guard() : { text: "", left: 0 }); I.envSet(0, 5); I.step(0, 0, 0.05); return { g, hint: I.hint(), o2: I.env().o2, foes: I.creatures().filter((c) => c.mood === 'hostile').length }; });
+  const r = await ev(P.page, (I) => { const g = (I.guard ? I.guard() : { text: "", left: 0 }); I.envSet(0, 85); /* envSet's 2nd argument is seconds of EXPOSURE: 85 of 90 = 5 s of air left (low). The old 5 meant 85 s left and only passed on a stale latched flag. */ I.step(0, 0, 0.05); return { g, hint: I.hint(), o2: I.env().o2, foes: I.creatures().filter((c) => c.mood === 'hostile').length }; });
   check('[69 air] mars: the guard line is armed after a real tame', t.tamed && !!r.g.text && r.g.left > 0, J({ t, g: r.g }));
   check('[69 air] ...but with the air low the air hint wins (never replaced)', /air/i.test(r.hint) && r.hint !== r.g.text, J(r));
   const r2 = await ev(P.page, (I) => ({ g: (I.guard ? I.guard() : { text: "", left: 0 }), shown: document.getElementById('hint').textContent }));
