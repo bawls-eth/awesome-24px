@@ -279,6 +279,37 @@ function rmCleanForged(t, f) {
   if (!ok || !(typeof f.v === 'number' && Number.isFinite(v) && v > 0 && v <= 100)) return null;
   return { id: f.id, v: Math.round(v * 1000) / 1000 };
 }
+// cycle 19: `fx` = up to 2 more forged perks (MMGearForge.MAX_PERKS - 1), kept only next to a valid `f`; each entry passes rmCleanForged, ids are distinct
+// and differ from f.id. Anything else (not an array, junk entries, duplicates, a third entry) is dropped; an item without fx stays byte-identical.
+const RM_FORGED_X_MAX = 2;
+function rmCleanForgedX(t, fx, f) {
+  if (!f || !Array.isArray(fx)) return null;
+  const out = [], seen = [f.id];
+  for (let i = 0; i < fx.length && i < 8 && out.length < RM_FORGED_X_MAX; i++) {
+    const c = rmCleanForged(t, fx[i]);
+    if (c && seen.indexOf(c.id) < 0) { seen.push(c.id); out.push(c); }
+  }
+  return out.length ? out : null;
+}
+// cycle 19 (owner: "combine should be per type of item"): the pure Combine plan. Any RM_COMBINE_COUNT items of the same slot type (weapon / armor / charm /
+// ring), the same rarity and the same tier (0 untiered) fuse; with perType false (?stack=0) only identical items (same id too), the old rule. Inert items
+// and the top rarity never combine. The survivor is the equipped item of the group (if any), else the tapped one; it keeps everything of its own. The
+// spent items are the others: unequipped first, then those with fewer forged perks, then backpack order. -> { keep, spend, group } or null.
+function rmCombinePlan(items, uid, eqUids, perType) {
+  if (!Array.isArray(items)) return null;
+  const it = items.find((x) => x && x.n === uid);
+  const def = it ? RM_ITEM_BY_ID[it.id] : null;
+  if (!it || !def || def.inert || !(it.r >= 0) || it.r >= RM_RARITIES.length - 1) return null;
+  const same = (x) => { const d = x ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && x.r === it.r && (x.t || 0) === (it.t || 0) && (perType ? d.slot === def.slot : x.id === it.id); };
+  const group = items.filter(same);
+  if (group.length < RM_COMBINE_COUNT) return null;
+  const eqs = eqUids && typeof eqUids.has === 'function' ? eqUids : new Set(Array.isArray(eqUids) ? eqUids : []);
+  const keep = group.find((x) => eqs.has(x.n)) || it;
+  const nf = (x) => (x.f ? 1 : 0) + (Array.isArray(x.fx) ? x.fx.length : 0);
+  const rest = group.filter((x) => x !== keep).map((x, i) => ({ x, i }));
+  rest.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || (perType ? nf(a.x) - nf(b.x) : 0) || a.i - b.i);
+  return { keep, spend: rest.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x), group };
+}
 // Sell value: the rarity's value, plus 2 x tier for tiered gear (MMGear.sellValue) while gear is on.
 const RM_CACHE_KILLS = 3, RM_CACHE_ALIVE_S = 60; // G-09: a Survivor's cache needs this many kills or seconds alive since the last one
 const RM_PROVOKE_S = 4; // G-08: seconds a world shooter hit from off screen ignores hold-fire
@@ -409,6 +440,7 @@ function rmCleanSave(s) {
       o.t = g.t; if (g.a) o.a = g.a;
       const sg = rmCleanSig(id, g.t, g.a, it.sig); if (sg) o.sig = sg; // GB / GW: additive, only when valid
       const fg = rmCleanForged(g.t, it.f); if (fg) o.f = fg;
+      const fx = rmCleanForgedX(g.t, it.fx, fg); if (fx) o.fx = fx; // cycle 19: stacked forged perks (additive)
     }
     out.items.push(o);
   });
@@ -498,7 +530,7 @@ function rmMergeSave(mine, stored, opts) {
       // always the same item (UR), so a twin is renumbered only when a copy has no tag.
       if (tagged || !(opts.known && !known.has(it.n))) {
         // FZ issue B: never drop `sig` / `f` (or the UR tag) that storage holds for the same item (this copy may come from an old tab's stripped write); this tab's wins when both have one
-        const o = { ...it }; if (!o.sig && other.sig) o.sig = other.sig; if (!o.f && other.f) o.f = { ...other.f }; if (!o.u && other.u) o.u = other.u;
+        const o = { ...it }; if (!o.sig && other.sig) o.sig = other.sig; if (!o.f && other.f) o.f = { ...other.f }; if (!o.fx && other.fx && o.f && other.f && o.f.id === other.f.id) o.fx = other.fx.map((p) => ({ ...p })); if (!o.u && other.u) o.u = other.u;
         items.push(o); return;
       }
     }
@@ -1011,7 +1043,7 @@ class RealmArena {
     for (let k = 0; k < RM_SLOTS.length; k++) {
       const uid = eq[RM_SLOTS[k]]; const it = uid && items ? items.find((x) => x.n === uid) : null;
       b[i++] = uid; b[i++] = it || null; b[i++] = it ? RM_ITEM_BY_ID[it.id] : null;
-      if (it) { b[i++] = it.id; b[i++] = it.t; b[i++] = it.r; b[i++] = it.a; b[i++] = it.sig; const f = it.f; b[i++] = f; b[i++] = f && typeof f === 'object' ? f.id : null; b[i++] = f && typeof f === 'object' ? f.v : null; }
+      if (it) { b[i++] = it.id; b[i++] = it.t; b[i++] = it.r; b[i++] = it.a; b[i++] = it.sig; const f = it.f; b[i++] = f; b[i++] = f && typeof f === 'object' ? f.id : null; b[i++] = f && typeof f === 'object' ? f.v : null; const fx = it.fx; b[i++] = fx; if (Array.isArray(fx)) for (let j = 0; j < fx.length && j < 4; j++) { const q = fx[j]; b[i++] = q && typeof q === 'object' ? q.id : null; b[i++] = q && typeof q === 'object' ? q.v : null; } }
     }
     b[i++] = hp; if (hp) { b[i++] = hp.hp; b[i++] = hp.dmg; b[i++] = hp.rate; b[i++] = hp.speed; b[i++] = hp.iframes; }
     b[i++] = u; if (u) { b[i++] = u.cls; b[i++] = u.level; }
@@ -1141,6 +1173,25 @@ class RealmArena {
     return out;
   }
 
+  // cycle 19: every forged perk of an item, canonical: [_forgedOf(it, raw)] plus, with gear stacking on, the extra perks `fx` (MMGearForge.perks:
+  // distinct ids, never rolled / the signature, fixed per-affix values). ?stack=0 (or no forge module): only `f`, exactly as before.
+  _forgedListOf(it, raw, f0) {
+    const first = f0 !== undefined ? f0 : this._forgedOf(it, raw);
+    if (!RM_STACK_ON || !it || !Array.isArray(it.fx) || !it.fx.length || !first || typeof MMGearForge === 'undefined' || !MMGearForge || typeof MMGearForge.perks !== 'function') return first ? [first] : [];
+    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${first.id}=${first.v}:${it.fx.map((p) => (p && p.id) || '').join(',')}${raw ? ':raw' : ''}`;
+    const c = this._forXC || (this._forXC = new Map());
+    if (c.has(key)) return c.get(key);
+    let out = [first];
+    try {
+      const v = { n: 1, id: it.id, r: it.r, t: it.t, f: it.f, fx: it.fx }; if (it.a) v.a = it.a; if (it.sig) v.sig = it.sig;
+      const ps = MMGearForge.perks(v) || [];
+      ps.forEach((p) => { if (p.id !== first.id && out.length < 3) out.push({ id: p.id, v: p.v }); });
+    } catch (e) { out = [first]; }
+    if (c.size > 64) c.clear();
+    c.set(key, out);
+    return out;
+  }
+
   // The eq map _calcStats reads: the save's, nothing (noGear) or the save's with eqOverride slots replaced (only uids whose item fits that slot).
   _eqFor(o) {
     if (o && o.noGear) return {};
@@ -1188,12 +1239,12 @@ class RealmArena {
   // GW: `sig` (T12 weapon boss signature) is passed through, and the one forged affix `f` is added on top (never replacing a rolled one).
   _affixInto(gr, it, slot, src) {
     if (!(it.t >= 7) || typeof MMGearAffix === 'undefined') return;
-    const fg = this._forgedOf(it, !!src);
-    if (!it.a && !fg) return;
-    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${fg ? fg.id + '=' + fg.v : ''}`; const c = this._affC || (this._affC = new Map());
+    const fgs = this._forgedListOf(it, !!src, this._forgedOf(it, !!src)); // cycle 19: every forged perk (only f with ?stack=0)
+    if (!it.a && !fgs.length) return;
+    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${fgs.map((fg) => fg.id + '=' + fg.v).join(',')}`; const c = this._affC || (this._affC = new Map());
     let sm = c.get(key);
     if (!sm) {
-      try { const list = it.a ? MMGearAffix.roll(it.id, slot, it.t, it.r, it.a, it.sig).slice() : []; if (fg) list.push(fg); sm = MMGearAffix.sum(list); } catch (e) { sm = {}; }
+      try { const list = it.a ? MMGearAffix.roll(it.id, slot, it.t, it.r, it.a, it.sig).slice() : []; fgs.forEach((fg) => list.push(fg)); sm = MMGearAffix.sum(list); } catch (e) { sm = {}; }
       if (c.size > 64) c.clear(); c.set(key, sm);
     }
     if (src) { src.push(sm); return; } // cycle 17: summed (and soft-capped) by MMGearStack in _calcStatsNow
@@ -4622,20 +4673,29 @@ class RealmArena {
   }
 
   // Fuse RM_COMBINE_COUNT identical items (same gear + rarity) into ONE of the next rarity: +50%..+80% of the stat. The item you clicked survives upgraded.
+  // cycle 19: per slot TYPE (weapon / armor / charm / ring) with gear stacking on; ?stack=0 = identical items only (rmCombinePlan). Same tier always.
+  combinePerType() { return RM_STACK_ON; }
   combinable(uid) {
-    const it = this.save.items.find((x) => x.n === uid);
-    if (!it || it.r >= RM_RARITIES.length - 1 || RM_ITEM_BY_ID[it.id].inert) return null;
-    const group = this.save.items.filter((x) => x.id === it.id && x.r === it.r && (x.t || 0) === (it.t || 0)); // tiered gear: the same tier too (the survivor keeps its own `a`)
-    return group.length >= RM_COMBINE_COUNT ? { keep: it, group } : null;
+    const sv = this.save;
+    const eqUids = new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean));
+    return rmCombinePlan(sv.items, uid, eqUids, this.combinePerType());
   }
 
+  // combineText(plan) -> 'Combine 3 Rare weapons → Epic: keeps T9 Spark Wand (equipped), uses Quickfire Wand + Spark Wand' (per-type only, else '').
+  combineText(c) {
+    if (!c || !this.combinePerType()) return '';
+    const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const sv = this.save, def = RM_ITEM_BY_ID[c.keep.id];
+    const word = { weapon: 'weapons', armor: 'armour pieces', charm: 'charms', ring: 'rings' }[def.slot] || 'items';
+    const nm = (x) => `${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}`;
+    const eqd = RM_EQ_KEYS.some((sl) => sv.eq[sl] === c.keep.n);
+    return esc(`Combine ${RM_COMBINE_COUNT} ${RM_RARITIES[c.keep.r].name} ${word} → ${RM_RARITIES[c.keep.r + 1].name}: keeps ${nm(c.keep)}${eqd ? ' (equipped)' : ''}, uses ${c.spend.map(nm).join(' + ')}`);
+  }
   combine(uid) {
     const c = this.combinable(uid); if (!c) return false;
     const sv = this.save;
-    // The survivor is the equipped copy if there is one (so your damage goes up at once), else the one you clicked; spend unequipped copies first.
-    const eqUids = new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean));
-    c.keep = c.group.find((x) => eqUids.has(x.n)) || c.keep;
-    const others = c.group.filter((x) => x !== c.keep).sort((a, b) => (eqUids.has(a.n) ? 1 : 0) - (eqUids.has(b.n) ? 1 : 0)).slice(0, RM_COMBINE_COUNT - 1);
+    // The survivor is the equipped copy if there is one (so your damage goes up at once), else the one you clicked; spend unequipped copies first (rmCombinePlan).
+    const others = c.spend;
     const gone = new Set(others.map((x) => x.n));
     sv.items = sv.items.filter((x) => !gone.has(x.n));
     RM_EQ_KEYS.forEach((slot) => { if (gone.has(sv.eq[slot])) delete sv.eq[slot]; });
@@ -4645,6 +4705,7 @@ class RealmArena {
     const n = Math.max(sv.nextUid || 1, 1 + sv.items.reduce((m, x) => Math.max(m, x.n), 0)); sv.nextUid = n + 1;
     c.keep = Object.assign({}, c.keep, { n, r: c.keep.r + 1, u: rmItemTag() }); // a new entry: a new UR tag
     if (c.keep.f) c.keep.f = { id: c.keep.f.id, v: c.keep.f.v };
+    if (Array.isArray(c.keep.fx)) c.keep.fx = c.keep.fx.map((p) => ({ id: p.id, v: p.v })); // cycle 19: the survivor keeps every forged perk
     if (ki >= 0) sv.items[ki] = c.keep; else sv.items.push(c.keep);
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === old) sv.eq[slot] = n; });
     if (this._forgeUid === old) this._forgeUid = n;
@@ -4726,7 +4787,7 @@ class RealmArena {
   // Off with ?gear=0, without mm-gear-forge.js or while the GW gate is closed (RM_FORGE_ON: on by default since P2; ?forge=0 closes it): no Forge section,
   // nothing creates `dust` / `f`, and the ones already saved are kept (a forged `f` still counts in the stats).
   forgeOn() { return RM_GEAR_ON && RM_FORGE_ON && typeof MMGearForge !== 'undefined' && !!MMGearForge && typeof MMGearForge.salvage === 'function' && !(this.team && this.team.isPvp); }
-  _forgeView(it) { const v = { n: it.n, id: it.id, r: it.r }; if (it.t) v.t = it.t; if (it.a) v.a = it.a; if (it.sig) v.sig = it.sig; if (it.f) v.f = it.f; return v; } // sig: review F5
+  _forgeView(it) { const v = { n: it.n, id: it.id, r: it.r }; if (it.t) v.t = it.t; if (it.a) v.a = it.a; if (it.sig) v.sig = it.sig; if (it.f) v.f = it.f; if (it.fx) v.fx = it.fx; return v; } // sig: review F5; fx: cycle 19
   // salvageInfo(uid) -> { dust, t, r, soulbound } or null (any tiered item; soulbound ones too).
   salvageInfo(uid) {
     if (!this.forgeOn()) return null;
@@ -4776,6 +4837,7 @@ class RealmArena {
     if (it.a) ne.a = it.a;
     if (it.sig) ne.sig = it.sig;
     ne.f = { id: nf.f.id, v: nf.f.v };
+    if (Array.isArray(it.fx)) { const fx = it.fx.filter((p) => p && p.id !== ne.f.id).map((p) => ({ id: p.id, v: p.v })); if (fx.length) ne.fx = fx; } // cycle 19: never drop the other perks
     const undo = this._dustTxnStart();
     sv.items[i] = ne;
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === uid) sv.eq[slot] = n; });
@@ -4783,6 +4845,79 @@ class RealmArena {
     if (!this._dustTxnCommit(undo)) return 0;
     // review F13: a pending Lantern find of the old uid moves to the new one (same id / r / t / a), so the next settle still pays it
     try { if (typeof MMStash !== 'undefined' && MMStash.renumberFindIn && typeof localStorage !== 'undefined') MMStash.renumberFindIn(localStorage, uid, n, ne); } catch (e) { /* storage blocked: the find stays as it was */ }
+    this._forgeUid = n; this._forgeAsk = null;
+    this._snd('levelup');
+    this._afterGearChange(true);
+    return n;
+  }
+  // ---------- cycle 19: stacked forged perks (owner: "Realm forge works but doesn't stack perks"). Gear stacking on only (?stack=0: reforge above). ----------
+  // forgeStackOn() -> the forge adds perks (up to MMGearForge.MAX_PERKS) instead of replacing the one forged affix.
+  forgeStackOn() { return this.forgeOn() && RM_STACK_ON && typeof MMGearForge.addOptions === 'function' && typeof MMGearForge.addPerk === 'function' && typeof MMGearForge.perks === 'function'; }
+  forgePerks(uid) {
+    if (!this.forgeStackOn()) return null;
+    const it = this.save.items.find((x) => x.n === uid);
+    if (!it || !(it.t >= 7)) return null;
+    let p = null; try { p = MMGearForge.perks(this._forgeView(it)); } catch (e) { p = null; }
+    return p ? p.map((x) => ({ id: x.id, v: x.v })) : null;
+  }
+  // forgeAddOptions(uid) -> { k, max, opts: [{ id, v, text, cost, afford, current }] }: every legal affix; the ones already forged read current (not
+  // offered), the rest cost costFor x (k + 1). null when the forge cannot act on the item.
+  forgeAddOptions(uid) {
+    const have = this.forgePerks(uid);
+    if (!have) return null;
+    const it = this.save.items.find((x) => x.n === uid);
+    let o = null; try { o = MMGearForge.addOptions(this._forgeView(it)); } catch (e) { o = null; }
+    if (!o) return null;
+    const sv = this.save, max = MMGearForge.MAX_PERKS || 3;
+    const aff = (c) => (sv.dust || 0) >= c.dust && sv.shards >= c.shards;
+    const opts = o.filter((x) => !(it.sig && x.id === it.sig)).map((x) => ({ id: x.id, v: x.v, text: x.text, cost: { dust: x.cost.dust, shards: x.cost.shards }, afford: aff(x.cost), current: false }));
+    const cur = have.map((p) => { let t = ''; try { t = MMGearAffix.describe([p])[0] || p.id; } catch (e) { t = p.id; } return { id: p.id, v: p.v, text: t, cost: null, afford: false, current: true }; });
+    return { k: have.length, max, opts, cur };
+  }
+  forgeReplaceOptions(uid, index) {
+    if (!this.forgeStackOn() || typeof MMGearForge.replaceOptions !== 'function') return null;
+    const it = this.save.items.find((x) => x.n === uid);
+    if (!it || !(it.t >= 7)) return null;
+    let o = null; try { o = MMGearForge.replaceOptions(this._forgeView(it), index); } catch (e) { o = null; }
+    if (!o) return null;
+    const sv = this.save;
+    return o.filter((x) => !(it.sig && x.id === it.sig)).map((x) => ({ id: x.id, v: x.v, text: x.text, cost: { dust: x.cost.dust, shards: x.cost.shards }, afford: (sv.dust || 0) >= x.cost.dust && sv.shards >= x.cost.shards }));
+  }
+  // forgeAdd(uid, affixId) / forgeReplace(uid, index, affixId) -> the new uid, or 0. Same transaction as reforge: resync, price, a fresh uid + tag, write at once.
+  forgeAdd(uid, affixId) {
+    if (!this.forgeStackOn()) return 0;
+    this.resyncSave();
+    const a = this.forgeAddOptions(uid); const o = a ? a.opts.find((x) => x.id === affixId) : null;
+    if (!o || !o.afford) return 0;
+    const it = this.save.items.find((x) => x.n === uid);
+    let nf = null; try { nf = MMGearForge.addPerk(this._forgeView(it), affixId); } catch (e) { nf = null; }
+    return this._forgeCommit(uid, nf, o.cost);
+  }
+  forgeReplace(uid, index, affixId) {
+    if (!this.forgeStackOn()) return 0;
+    this.resyncSave();
+    const opts = this.forgeReplaceOptions(uid, index); const o = opts ? opts.find((x) => x.id === affixId) : null;
+    if (!o || !o.afford) return 0;
+    const it = this.save.items.find((x) => x.n === uid);
+    let nf = null; try { nf = MMGearForge.replacePerk(this._forgeView(it), index, affixId); } catch (e) { nf = null; }
+    return this._forgeCommit(uid, nf, o.cost);
+  }
+  _forgeCommit(uid, nf, cost) {
+    const sv = this.save; const i = sv.items.findIndex((x) => x.n === uid);
+    if (i < 0 || !nf || !nf.f) return 0;
+    const it = sv.items[i];
+    const n = sv.nextUid++;
+    const ne = { n, id: it.id, r: it.r, u: rmItemTag(), t: it.t };
+    if (it.a) ne.a = it.a;
+    if (it.sig) ne.sig = it.sig;
+    ne.f = { id: nf.f.id, v: nf.f.v };
+    if (nf.fx && nf.fx.length) ne.fx = nf.fx.map((p) => ({ id: p.id, v: p.v }));
+    const undo = this._dustTxnStart();
+    sv.items[i] = ne;
+    RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === uid) sv.eq[slot] = n; });
+    sv.dust = (sv.dust || 0) - cost.dust; sv.shards -= cost.shards;
+    if (!this._dustTxnCommit(undo)) return 0;
+    try { if (typeof MMStash !== 'undefined' && MMStash.renumberFindIn && typeof localStorage !== 'undefined') MMStash.renumberFindIn(localStorage, uid, n, ne); } catch (e) { /* storage blocked */ }
     this._forgeUid = n; this._forgeAsk = null;
     this._snd('levelup');
     this._afterGearChange(true);
@@ -4835,6 +4970,31 @@ class RealmArena {
         r.appendChild(btn(`Confirm salvage +${sal.dust} dust`, { forgeYes: 'salvage', uid: it.n }));
         r.appendChild(btn('Cancel', { forgeNo: 1 }));
         box.appendChild(r);
+      } else if (ask && ask.kind === 'reforge' && this.forgeStackOn()) { // cycle 19: add a perk (the others stay)
+        const a = this.forgeAddOptions(it.n); const o = a ? a.opts.find((x) => x.id === ask.id) : null;
+        if (o) {
+          box.appendChild(mk('div', 'rm-forge-q', a.k ? `Forge ${o.text} onto this item as perk ${a.k + 1} of ${a.max} for ${cost(o.cost)}? Your other forged perks stay.` : `Forge ${o.text} onto this item for ${cost(o.cost)}?`));
+          const r = row();
+          const yes = btn(`Confirm: pay ${cost(o.cost)}`, { forgeYes: 'reforge', forgeMode: 'add', uid: it.n, affix: o.id }); if (!o.afford) yes.disabled = true;
+          r.appendChild(yes); r.appendChild(btn('Cancel', { forgeNo: 1 }));
+          box.appendChild(r);
+        }
+      } else if (ask && (ask.kind === 'rep' || ask.kind === 'repPick') && this.forgeStackOn()) { // cycle 19: replace ONE chosen perk
+        const have = this.forgePerks(it.n) || []; const old = have[ask.index];
+        const opts = this.forgeReplaceOptions(it.n, ask.index) || [];
+        let ot = ''; try { ot = old ? (MMGearAffix.describe([old])[0] || old.id) : ''; } catch (e) { ot = ''; }
+        const o = ask.kind === 'repPick' ? opts.find((x) => x.id === ask.id) : null;
+        if (o) {
+          box.appendChild(mk('div', 'rm-forge-q', `Replace the forged ${ot} with ${o.text} for ${cost(o.cost)}? Your other forged perks stay.`));
+          const r = row();
+          const yes = btn(`Confirm: pay ${cost(o.cost)}`, { forgeYes: 'reforge', forgeMode: 'replace', forgeIdx: ask.index, uid: it.n, affix: o.id }); if (!o.afford) yes.disabled = true;
+          r.appendChild(yes); r.appendChild(btn('Cancel', { forgeNo: 1 }));
+          box.appendChild(r);
+        } else if (old) {
+          box.appendChild(mk('div', 'rm-forge-h', `Replace the forged ${ot} with (the other perks stay):`));
+          opts.forEach((x) => { const b = btn(`${x.text} · ${cost(x.cost)}${!x.afford ? ' · not enough' : ''}`, { forgeRepPick: x.id, forgeIdx: ask.index, uid: it.n }); if (!x.afford) b.disabled = true; box.appendChild(b); });
+          box.appendChild(btn('Cancel', { forgeNo: 1 }));
+        }
       } else if (ask && ask.kind === 'reforge') {
         const o = (this.reforgeOptions(it.n) || []).find((x) => x.id === ask.id);
         if (o) {
@@ -4847,9 +5007,32 @@ class RealmArena {
           box.appendChild(r);
         }
       } else {
-        if (sal) box.appendChild(btn(`Salvage for ${sal.dust} dust`, { forgeSalvage: it.n }, `Salvage for ${sal.dust} dust (asks first)`));
-        const opts = this.reforgeOptions(it.n);
-        if (opts && opts.length) {
+        const add = this.forgeAddOptions(it.n); let opts = null;
+        // cycle 19: with stacked perks the box grows after each confirm, so Salvage moves to the END of the box (never under the finger that just confirmed)
+        const salBtn = sal ? btn(`Salvage for ${sal.dust} dust`, { forgeSalvage: it.n }, `Salvage for ${sal.dust} dust (asks first)`) : null;
+        if (salBtn && !add) box.appendChild(salBtn);
+        if (add) { // cycle 19: "add one more perk" while there is room, then the forged perks (each can be replaced alone), then Salvage. The add list sits
+          // where the old reforge list sat, so the finger that just tapped Confirm lands on a pick (disabled when unaffordable), never on Replace / Salvage.
+          if (add.k < add.max && add.opts.length) {
+            box.appendChild(mk('div', 'rm-forge-h', add.k ? `Reforge: add perk ${add.k + 1} of ${add.max} (exact value and cost; the cost grows with each perk):` : 'Reforge: add one forged affix (exact value and cost):'));
+            const cheap = add.opts.slice().sort((x, y) => (x.cost.dust + x.cost.shards) - (y.cost.dust + y.cost.shards))[0];
+            let hint = null; try { hint = cheap && !cheap.afford && typeof MMGearForge.shortHint === 'function' ? MMGearForge.shortHint(cheap.cost, { dust: sv.dust || 0, shards: sv.shards }) : null; } catch (e) { hint = null; }
+            if (hint) { const h = mk('div', 'rm-forge-short dim', hint.text); h.title = 'Counted in Godlands kills with every bag salvaged'; box.appendChild(h); }
+            add.cur.concat(add.opts).forEach((o) => {
+              const b = btn(o.current ? `${o.text} · forged now` : `${o.text} · ${cost(o.cost)}${!o.afford ? ' · not enough' : ''}`, { forgePick: o.id, uid: it.n });
+              if (o.cost) { b.dataset.dust = String(o.cost.dust); b.dataset.shards = String(o.cost.shards); }
+              b.dataset.v = String(o.v);
+              if (o.current || !o.afford) b.disabled = true;
+              box.appendChild(b);
+            });
+          }
+          if (add.cur.length) {
+            box.appendChild(mk('div', 'rm-forge-h rm-forge-perks', `Forged perks (${add.k} of ${add.max}):`));
+            add.cur.forEach((p, i) => box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)));
+          }
+          if (add.k >= add.max) box.appendChild(mk('div', 'dim rm-forge-full', `All ${add.max} perk slots are forged. Replace one to change it.`));
+          if (salBtn) box.appendChild(salBtn);
+        } else if ((opts = this.reforgeOptions(it.n)) && opts.length) {
           box.appendChild(mk('div', 'rm-forge-h', 'Reforge: add one forged affix (exact value and cost):'));
           const cheap = opts.filter((o) => !o.current).sort((x, y) => (x.cost.dust + x.cost.shards) - (y.cost.dust + y.cost.shards))[0]; // ID-40: which side is short (fixed income table)
           let hint = null; try { hint = cheap && !cheap.afford && typeof MMGearForge.shortHint === 'function' ? MMGearForge.shortHint(cheap.cost, { dust: sv.dust || 0, shards: sv.shards }) : null; } catch (e) { hint = null; }
@@ -4882,8 +5065,12 @@ class RealmArena {
       if (d.forgeOpen) { const u = Number(d.forgeOpen); this._forgeUid = this._forgeUid === u ? 0 : u; this._forgeAsk = null; }
       else if (d.forgeSalvage) this._forgeAsk = { kind: 'salvage' };
       else if (d.forgePick) this._forgeAsk = { kind: 'reforge', id: d.forgePick };
+      else if (d.forgeRep !== undefined) this._forgeAsk = { kind: 'rep', index: Number(d.forgeRep) }; // cycle 19: replace one chosen perk
+      else if (d.forgeRepPick) this._forgeAsk = { kind: 'repPick', index: Number(d.forgeIdx), id: d.forgeRepPick };
       else if (d.forgeNo) this._forgeAsk = null;
       else if (d.forgeYes === 'salvage') { this.salvage(Number(d.uid)); return; }
+      else if (d.forgeYes === 'reforge' && d.forgeMode === 'add') { this.forgeAdd(Number(d.uid), d.affix); return; } // cycle 19
+      else if (d.forgeYes === 'reforge' && d.forgeMode === 'replace') { this.forgeReplace(Number(d.uid), Number(d.forgeIdx), d.affix); return; }
       else if (d.forgeYes === 'reforge') { this.reforge(Number(d.uid), d.affix); return; }
       else return;
       this.renderBackpack();
@@ -4988,12 +5175,12 @@ class RealmArena {
   // T7+ affix names under a tiered item's stat text, each with its b29 affix icon ('' below T7, without an affix seed or with gear off).
   _affixHtml(it, def) {
     if (!RM_GEAR_ON || !it || !(it.t >= 7) || typeof MMGearAffix === 'undefined' || !def || (def.slot !== 'weapon' && def.slot !== 'armor')) return '';
-    const fg = this._forgedOf(it);
-    let list = null; try { list = (it.a ? MMGearAffix.roll(it.id, def.slot, it.t, it.r, it.a, it.sig) : []).slice(); if (fg) list.push(fg); } catch (e) { list = null; }
+    const fgs = this._forgedListOf(it, RM_STACK_ON); // cycle 19: every forged perk is listed (stacking on: untrimmed, the summed list is capped once)
+    let list = null; try { list = (it.a ? MMGearAffix.roll(it.id, def.slot, it.t, it.r, it.a, it.sig) : []).slice(); fgs.forEach((fg) => list.push(fg)); } catch (e) { list = null; }
     if (!list || !list.length) return '';
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     let h = '';
-    list.forEach((x) => { let t = ''; try { t = (MMGearAffix.describe([x]) || [])[0] || ''; } catch (e) { t = ''; } if (t && /^[a-z]+$/.test(x.id)) h += `<span class="rm-afx-i" data-affix="${x.id}"${x === fg ? ' data-forged="1"' : ''} style="margin-right:6px;white-space:nowrap">${this._gearIco('ui_affix_' + x.id)}${x === fg ? '⚒ ' : ''}${esc(t)}${x === fg ? ' (forged)' : ''}</span>`; });
+    list.forEach((x) => { let t = ''; try { t = (MMGearAffix.describe([x]) || [])[0] || ''; } catch (e) { t = ''; } if (t && /^[a-z]+$/.test(x.id)) h += `<span class="rm-afx-i" data-affix="${x.id}"${fgs.indexOf(x) >= 0 ? ' data-forged="1"' : ''} style="margin-right:6px;white-space:nowrap">${this._gearIco('ui_affix_' + x.id)}${fgs.indexOf(x) >= 0 ? '⚒ ' : ''}${esc(t)}${fgs.indexOf(x) >= 0 ? ' (forged)' : ''}</span>`; });
     return h ? `<span class="rm-afx" style="display:block;font-size:11px;opacity:.9">${h}</span>` : '';
   }
 
@@ -5151,8 +5338,8 @@ class RealmArena {
     if (!sv.items.length) html += '<li class="dim">Nothing yet — defeat enemies to find loot bags.</li>';
     sv.items.forEach((it) => {
       const def = RM_ITEM_BY_ID[it.id]; const rar = RM_RARITIES[it.r]; const on = eqUids.has(it.n); const sell = rmSellValue(it); const why = on ? '' : this._gearWhy(it);
-      const cbOk = this.combinable(it.n); // G-02: a row with a Combine button gets its own cell layout (li.cbr) so Combine never sits on top of Equip
-      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>` : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button></li>`;
+      const cbOk = this.combinable(it.n); const cbTxt = cbOk ? this.combineText(cbOk) : ''; // cycle 19: per-type combine says what happens ('' with ?stack=0). G-02: a row with a Combine button gets its own cell layout (li.cbr) so Combine never sits on top of Equip
+      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}">${cbTxt}</span>` : ''}</li>`;
     });
     html += '</ul></section>';
     html += `<section id="realm-bp-pane-stats" class="rm-bp8-pane" data-bp-pane="stats" role="tabpanel" aria-labelledby="realm-bp-tab-stats"${tab === 'stats' ? '' : ' hidden'}>${this._bpStatBlockHtml()}<div id="realm-bp-stats">${this._statLine()}</div>${this._statsDropHtml()}</section>`;
@@ -5400,7 +5587,9 @@ class RealmArena {
     else if (c.locked) d = '<span class="dl eqd">another class family</span>';
     else if (!c.deltas.length) d = '<span class="dl eqd">same as equipped</span>';
     else d = c.deltas.map((x) => `<span class="dl ${x.up ? 'up' : 'dn'}">${x.ico ? this._gearIco(x.ico) : ''}${esc(x.text)}</span>`).join('');
-    return `<span class="rm-cmp" data-cmp="${it.n}"><span class="pat">${esc(c.pattern)}</span>${d}</span>`;
+    let fp = ''; // cycle 19: every forged perk of the looked-at weapon (gear stacking on only)
+    if (RM_STACK_ON) { const fl = this._forgedListOf(it, true); let tx = []; try { tx = fl.map((x) => (MMGearAffix.describe([x]) || [])[0] || x.id); } catch (e) { tx = []; } if (tx.length) fp = `<span class="dl fgd" data-forged-n="${tx.length}">⚒ ${esc(tx.join(' · '))}</span>`; }
+    return `<span class="rm-cmp" data-cmp="${it.n}"><span class="pat">${esc(c.pattern)}</span>${d}${fp}</span>`;
   }
   // Long-press (touch) toggles a row's compare line; hover / keyboard focus show it on desktop (realm-ui.css). Bound once per element.
   _bindCmp(root) {
