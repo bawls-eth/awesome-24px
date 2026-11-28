@@ -137,3 +137,10 @@ Cycle 17 (Realm gear stacking, see the entry above) shipped together with the cy
 - Backpack Before->after line 12 px; Isles toast 12 px.
 Stamps: 42 (this one) 672/672 (12 load flakes passed solo). Earlier stamps 36-41 were 671/672 each with a different racy red.
 Open: weapon power cannot exceed today's cap (DPS pin; owner call, knob in mm-gear-stack.js); cycle 19 (Systems) in progress: forge perks stack (up to 3 forged perks) and combine per item type (owner request).
+
+## Cycle 19 pushed (stamp 674/674 on 9f8fff9)
+Owner request "Realm forge works but doesn't stack perks. Perks should stack also combine should be per type of item", built by S (cycle19-systems.md):
+- Forge: an item carries up to 3 forged perks (`f` = first, new optional `fx` array of up to 2 more); each forge adds a NEW perk (not rolled, not the signature, not already forged), cost base x1 / x2 / x3; "Replace" swaps one chosen perk at base price and keeps the others; every perk goes through MMGearStack (power cap, hard caps, soft curves). The row, compare line and forge panel list every perk. rmCleanSave / rmMergeSave keep `fx` only next to a valid `f`.
+- Combine: any 3 items of the same slot type (weapon / armour / charm / ring), same rarity and same tier fuse into the next rarity; survivor = equipped one, else the one tapped; a 12 px hint says what happens. First Epic is ~1.8x faster (56.8 -> 29.9 bags at wave 2); items per Epic unchanged (3 Rares).
+- ?stack=0 restores the old forge and identical-item combine.
+Flagged / open: weapon power is capped at today's value, so extra power perks (keen/swift/venom/blast) are worth almost nothing (perks 2-3 only matter as reach/leech/pierce or on armour) and the forge panel does not warn about it yet; an older cached tab strips `fx` when it writes the save (a one-deploy gate would close it); forge buttons at 1280 run slightly past the card edge (check if it predates this); a per-type combine can leave a locked Rare as the survivor; the Town backpack keeps the old rules (Town page does not load mm-gear-stack); beta-g03-sell-guard is timing-flaky on old and new trees.
