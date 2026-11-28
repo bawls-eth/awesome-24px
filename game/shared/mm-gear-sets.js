@@ -38,7 +38,8 @@
   const armorBand = (a) => { const s = MMGear.armorStats(a.id, a.t, a.r); return s ? MMGear.band(s.t) : 0; };
 
   // sigBoost(weapon) -> { id, v } the capped extra value of the weapon's signature affix, or null when it has none (or the cap leaves no room).
-  function sigBoost(w) {
+  // cycle 17 (MMGearStack): `uncapped` returns the full +25% (the caller soft-caps the whole stacked build instead of trimming this boost to 0).
+  function sigBoost(w, uncapped) {
     if (!w || !w.sig || !w.a || w.t < DREAD_MIN_T) return null;
     const list = MMGearAffix.roll(w.id, 'weapon', w.t, w.r, w.a, w.sig);
     const e = list.find((x) => x.id === w.sig && x === list[list.length - 1]); // roll appends the signature last
@@ -46,6 +47,7 @@
     const def = MMGearAffix.get(e.id);
     const q = (v) => (def.unit === 'int' ? Math.round(v) : def.unit === 'pct' ? Math.floor(v * 1000) / 1000 : Math.floor(v * 10) / 10);
     let add = q(e.v * DREAD_SIG);
+    if (uncapped) return add > 0 ? { id: e.id, v: add } : null;
     const capOk = (d) => MMGearAffix.value(list.map((x) => (x === e ? { id: x.id, v: x.v + d } : x))) <= MMGearAffix.cap(w.t) + 1e-12;
     if (!capOk(0)) return null;
     if (!capOk(add)) { // trim the boost so the product sits at the cap (never above it)
@@ -56,8 +58,10 @@
     return add > 0 ? { id: e.id, v: add } : null;
   }
 
-  // active(eqItems) -> frozen [{ id, name, text, bonus: { affixId: value } }], at most MAX_ACTIVE entries, in ORDER.
-  function active(eqItems) {
+  // active(eqItems, opts?) -> frozen [{ id, name, text, bonus: { affixId: value } }], at most MAX_ACTIVE entries, in ORDER.
+  // opts.uncapped (cycle 17, gear stacking on): the Dread pair boost is not trimmed to the weapon's own cap (MMGearStack soft-caps the build).
+  function active(eqItems, opts) {
+    const unc = !!(opts && typeof opts === 'object' && opts.uncapped === true);
     const { weapon, armor } = pick(eqItems), out = [];
     if (weapon && armor) {
       const b = MMGear.band(weapon.t);
@@ -66,7 +70,7 @@
         out.push({ id: 'banded', name: SETS.banded.name, text: 'Banded set: +4% HP' + (bonus.ward ? ', +1 GRD' : ''), bonus: bonus });
       }
       if (DREAD_RE.test(armor.id) && weapon.t >= DREAD_MIN_T) {
-        const sb = sigBoost(weapon);
+        const sb = sigBoost(weapon, unc);
         if (sb) out.push({ id: 'dread', name: SETS.dread.name, text: 'Dread pair: signature ' + sb.id + ' +25%', bonus: { [sb.id]: sb.v } });
       }
     }
