@@ -267,8 +267,8 @@ body.touch-device #realm-stick-aim { right: calc(20px + var(--sr)); }
   .rm-bp8-stat4 .lb { letter-spacing: 0; font-size: 12px; }
 }
 /* cycle 17: the gear stacking before -> after line keeps a fixed height (2 lines; 4 at 195 px), so filling it on a tap never moves the rows below */
-.rm-bp8-cmp4 .s4-ba { display: block; flex: 1 0 100%; font-size: 11px; line-height: 1.35; min-height: 2.7em; overflow-wrap: anywhere; }
-@media (max-width: 260px) { .rm-bp8-cmp4 .s4-ba { min-height: 5.4em; } }
+.rm-bp8-cmp4 .s4-ba { display: block; flex: 1 0 100%; font-size: 12px; line-height: 1.3; min-height: 2.6em; overflow-wrap: anywhere; }
+@media (max-width: 260px) { .rm-bp8-cmp4 .s4-ba { min-height: 5.2em; } }
 
 /* W-05 (b15-11, b15-04, b01-06, b02-07, b02-09, b03-03). <= 360 px: Leave wraps to the right end of its row, clear of the XP bar on the left.
    The "New best tier" toast (realm.js chaseToast, inline top:12%) gets its own slot away from the boss bar, zone and goal lines: above the
