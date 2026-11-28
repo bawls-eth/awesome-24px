@@ -1,0 +1,129 @@
+// MMGearStack (cycle 17, owner request "Realm should stack armour and weapon upgrades"): the one pure function that adds every gear source together.
+// Every equipped piece and every upgrade on it is a SOURCE ({ key: value }): the armor piece (hp / guard / speed / status), each item's rolled affixes,
+// its forged affix (reforge), the set bonuses (Banded, Dread pair), the weapon tier bonus and the classic charm / ring stats. stack() sums them per key
+// (additive, order-independent: each key's values are sorted before they are added), clamps every key at 0 (speed may go negative: heavy armor),
+// then caps the weapon power affixes (keen / swift / venom / blast) on the SUMMED list (beta/cycle17-stacking.md 2.1 rule 3):
+//  - power product P = MMGearAffix.value of the summed power affixes; knee = the product of the existing per-item power caps (MMGearAffix.cap(t)) of the
+//    pieces that carry power (a T7+ weapon, a signature relic), so everything that fitted before is untouched and a relic pair is never nerfed;
+//  - above the knee: P' = knee + room x (1 - exp(-(P - knee) / room)), room = (knee - 1) x headroom. The default headroom is 0 (D's ceiling = today's cap:
+//    the DPS pins of gear-balance-sim leave no offence room), so P' = min(P, knee); a non-zero `opts.headroom` gives the soft curve (< knee + room, monotonic);
+//  - the power affixes are scaled pro rata (the MMGearAffix.roll rule) so their product is P'. Other hard caps are in HARD (crit 50%, resist 40%, pierce 3);
+//    HP / vital / guard / speed / mend go through D's knee-and-ceiling CURVES (identity up to today's best-in-slot).
+// Before cycle 17 an over-cap forged affix (review F6) and the Dread pair boost were trimmed against the weapon's OWN rolls, often to 0 (the upgrade was
+// lost); now they join the summed list and the one cap is shared pro rata, so every source contributes.
+// ?stack=0 (isOn) restores that old path exactly: realm.js then never calls this module.
+// Pure: no DOM, no clock, no Math.random; frozen output; hostile input is skipped; inputs are never mutated.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MMGearStack = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const num = (v) => typeof v === 'number' && Number.isFinite(v);
+  const CAPS = Object.freeze([1.06, 1.10, 1.14]); // = MMGearAffix.CAPS (T7-8, T9-10, T11-12); checked by the node test
+  const HEADROOM = 0; // D (beta/cycle17-stacking.md 2.2): power ceiling = today's cap; the pin "T12 Epic / old Epic Spark Wand <= 1.9" sits at 1.81-1.84
+  // Per-stat knee H (today's best-in-slot: one T12 Epic weapon + armour + sets, measured by D in beta/cycle17-stacking.md 2.2) and ceiling C. Identity up
+  // to H, so no loadout reachable today changes; soft above it, always < C. `with` folds a second key into the same curve (scaled pro rata);
+  // `floor` is the lowest total (speed: heavy stacks never stall the hero).
+  const CURVES = Object.freeze({
+    hp: Object.freeze({ H: 112, C: 128.8 }), vital: Object.freeze({ H: 0.16, C: 0.184 }), guard: Object.freeze({ H: 11, C: 12.65, with: 'ward' }),
+    speed: Object.freeze({ H: 24, C: 27.6, with: 'fleet', floor: -12 }), mend: Object.freeze({ H: 1.2, C: 1.38 }),
+  });
+  const POWER_IDS = Object.freeze(['keen', 'swift', 'venom', 'blast']);
+  const KEYS = Object.freeze(['keen', 'blast', 'venom', 'swift', 'reach', 'leech', 'pierce', 'vital', 'ward', 'fleet', 'resist', 'mend', 'hp', 'guard', 'speed', 'status', 'dmg', 'rate', 'shards', 'xp', 'iframes']);
+  const SIGNED = Object.freeze(['speed']); // armor speed may be negative (heavy armor); every other key is floored at 0
+  const HARD = Object.freeze({ keen: 0.5, resist: 0.4, pierce: 3 }); // the existing hard caps (crit 50%, resist 40%, pierce 3); realm.js applies them too
+  const isInt = (v) => num(v) && Math.floor(v) === v;
+  function capOf(t) { return isInt(t) && t >= 7 && t <= 12 ? CAPS[t >= 11 ? 2 : t >= 9 ? 1 : 0] : 1; }
+  // knee(tiers) -> the product of the per-item power caps of the power-carrying pieces (1 with none).
+  function knee(tiers) {
+    if (!Array.isArray(tiers)) return 1;
+    let k = 1; tiers.slice(0, 8).forEach((t) => { k *= capOf(t); });
+    return k;
+  }
+  function factor(id, v) {
+    switch (id) {
+      case 'keen': case 'swift': return 1 + v;
+      case 'venom': return 1 + 0.5 * v;
+      case 'blast': return 1 + Math.min(0.45, 0.25 * 0.30 * (v / 24));
+      default: return 1;
+    }
+  }
+  // power(totals) -> the weapon power product of the summed power affixes (same weights as MMGearAffix.value).
+  function power(tot) {
+    let p = 1; if (!tot || typeof tot !== 'object') return p;
+    POWER_IDS.forEach((k) => { if (has(tot, k) && num(tot[k]) && tot[k] > 0) p *= factor(k, tot[k]); });
+    return p;
+  }
+  // soft(P, k, headroom?) -> the soft-capped product (identity at or below k; < k + (k - 1) x headroom above it).
+  function soft(P, k, hr) {
+    const h = num(hr) && hr >= 0 ? hr : HEADROOM;
+    if (!num(P) || !num(k) || k < 1 || P <= k) return num(P) ? Math.max(1, P) : 1;
+    const room = (k - 1) * h;
+    if (room <= 0) return k;
+    return k + room * Math.min(1 - 1e-9, 1 - Math.exp(-(P - k) / room)); // the min keeps float rounding strictly under the hard cap
+  }
+  // eff(stat, raw) -> the knee-and-ceiling value of one stat (identity for a stat without a curve, and at or below its knee H).
+  function eff(stat, raw) {
+    if (!num(raw)) return 0;
+    const c = typeof stat === 'string' && has(CURVES, stat) ? CURVES[stat] : null;
+    if (!c) return raw;
+    const x = c.floor !== undefined ? Math.max(c.floor, raw) : raw;
+    if (x <= c.H) return x;
+    const room = c.C - c.H;
+    return c.H + room * Math.min(1 - 1e-9, 1 - Math.exp(-(x - c.H) / room));
+  }
+  // stack(sources, opts) -> frozen { totals, raw, power: { raw, knee, hard, eff, scale } }.
+  //  sources: [{ key: number }] (unknown keys and non-finite values are skipped); opts: { knee (product, default 1), headroom }.
+  //  raw = the plain sums (floored); totals = raw with the power soft cap and the HARD caps applied.
+  function stack(sources, opts) {
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const lists = {}; KEYS.forEach((k) => { lists[k] = []; });
+    (Array.isArray(sources) ? sources.slice(0, 64) : []).forEach((s) => {
+      if (!s || typeof s !== 'object' || Array.isArray(s)) return;
+      KEYS.forEach((k) => { if (has(s, k) && num(s[k]) && s[k] !== 0) lists[k].push(s[k]); });
+    });
+    const raw = {};
+    KEYS.forEach((k) => {
+      const l = lists[k].sort((a, b) => a - b); let v = 0; for (let i = 0; i < l.length; i++) v += l[i];
+      raw[k] = SIGNED.indexOf(k) >= 0 ? v : Math.max(0, v);
+    });
+    const kn = num(o.knee) && o.knee >= 1 ? o.knee : 1, hr = num(o.headroom) && o.headroom >= 0 ? o.headroom : HEADROOM;
+    const P = power(raw), pe = soft(P, kn, hr);
+    const totals = Object.assign({}, raw);
+    let scale = 1;
+    if (P > kn) { // the one pro-rata scale whose product is exactly eff (bisection: power() grows with the scale)
+      const at = (s) => { const t = {}; POWER_IDS.forEach((k) => { t[k] = raw[k] * s; }); return power(t); };
+      let lo = 0, hi = 1; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (at(mid) <= pe) lo = mid; else hi = mid; }
+      scale = lo; POWER_IDS.forEach((k) => { totals[k] = raw[k] * scale; });
+      // `blast` is whole pixels everywhere else: round it to the nearest integer (never above raw), then fit the fractional power affixes
+      // (keen / swift / venom) under the same product by a second pro-rata scale; if they cannot absorb it, floor blast instead.
+      if (totals.blast > 0 && totals.blast !== Math.round(totals.blast)) {
+        const fr = ['keen', 'swift', 'venom'];
+        const fit = (b) => { const t = { blast: b }; fr.forEach((k) => { t[k] = raw[k]; }); if (power(t) <= pe) return 1; let l2 = 0, h2 = 1; for (let i = 0; i < 50; i++) { const m = (l2 + h2) / 2; fr.forEach((k) => { t[k] = raw[k] * m; }); if (power(t) <= pe) l2 = m; else h2 = m; } fr.forEach((k) => { t[k] = raw[k] * l2; }); return power(t) <= pe + 1e-12 ? l2 : -1; };
+        let b = Math.min(raw.blast, Math.round(totals.blast)), s2 = fit(b);
+        if (s2 < 0) { b = Math.floor(totals.blast); s2 = fit(b); }
+        if (s2 >= 0) { totals.blast = b; fr.forEach((k) => { totals[k] = raw[k] * s2; }); }
+      }
+    }
+    Object.keys(HARD).forEach((k) => { totals[k] = Math.min(HARD[k], totals[k]); });
+    Object.keys(CURVES).forEach((k) => { // per-stat soft caps (a folded key such as ward / fleet shares its stat's curve, pro rata)
+      const c = CURVES[k], w = c.with || null, x = raw[k] + (w ? raw[w] : 0), e = eff(k, x);
+      if (e === x) return;
+      if (!w || x <= 0 || raw[k] <= 0 || raw[w] <= 0) { totals[k] = e - (w ? raw[w] : 0); if (w && totals[k] < 0 && x > 0) { totals[w] = e; totals[k] = 0; } return; }
+      totals[k] = raw[k] * (e / x); totals[w] = raw[w] * (e / x);
+    });
+    // per-status resist map (`res` sources: { res: { statusId: value } }), summed per id, then the existing 40% hard cap per status
+    const rm = {}; const rl = {};
+    (Array.isArray(sources) ? sources.slice(0, 64) : []).forEach((s) => {
+      const m = s && typeof s === 'object' && s.res && typeof s.res === 'object' && !Array.isArray(s.res) ? s.res : null; if (!m) return;
+      Object.keys(m).forEach((id) => { if (/^[a-zA-Z]{1,16}$/.test(id) && num(m[id]) && m[id] > 0) (rl[id] || (rl[id] = [])).push(m[id]); });
+    });
+    Object.keys(rl).sort().forEach((id) => { const l = rl[id].sort((a, b) => a - b); let v = 0; l.forEach((x) => { v += x; }); rm[id] = Math.min(HARD.resist, v); });
+    return Object.freeze({ totals: Object.freeze(totals), raw: Object.freeze(raw), resMap: Object.freeze(rm), power: Object.freeze({ raw: P, knee: kn, hard: kn + (kn - 1) * hr, eff: power(totals), scale: scale }) });
+  }
+  // isOn(search) -> false only for ?stack=0 (any duplicate 0 wins, like realm.js rmFlag).
+  function isOn(search) {
+    try { if (typeof URLSearchParams === 'undefined') return true; return new URLSearchParams(String(search || '')).getAll('stack').map((v) => String(v).trim()).indexOf('0') < 0; } catch (e) { return true; }
+  }
+  return Object.freeze({ CAPS, HEADROOM, CURVES, POWER_IDS, KEYS, HARD, capOf, knee, power, soft, eff, stack, isOn });
+});

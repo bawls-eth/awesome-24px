@@ -2741,5 +2741,13 @@
   "cyc16-item-icons-map.test.js": {
     "class": "node",
     "tier": "smoke"
+  },
+  "cyc17-gear-stack.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc17-realm-gear-stack.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

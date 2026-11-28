@@ -235,6 +235,10 @@ const RM_GEAR_ON = !rmFlagOff('gear') && typeof MMGear !== 'undefined' && !!MMGe
 // follow RM_FORGE_ON. ?forge=0 is the kill switch (always wins), ?forge=1 still forces it on; ?gear=0 wins over both.
 const RM_FORGE_DEFAULT_ON = true;
 const RM_FORGE_ON = !rmFlagOff('gear') && (rmFlag('forge') === '1' || (RM_FORGE_DEFAULT_ON && rmFlag('forge') !== '0'));
+// Cycle 17 gear stacking (owner: "Realm should stack armour and weapon upgrades"): every gear source (armor piece, rolled + forged affixes, set bonuses)
+// is summed by MMGearStack.stack and the weapon power affixes are soft-capped over the WHOLE build (knee = the old per-item caps), so a forged affix or
+// the Dread pair boost is no longer trimmed to 0. ?stack=0 (or ?gear=0, or no mm-gear-stack.js) = the old path exactly. No save field is involved.
+const RM_STACK_ON = RM_GEAR_ON && !rmFlagOff('stack') && typeof MMGearStack !== 'undefined' && !!MMGearStack && typeof MMGearStack.stack === 'function';
 const RM_SPLASH_ON = RM_GEAR_ON && !rmFlagOff('splash') && typeof MMSplash !== 'undefined' && !!MMSplash && typeof MMSplash.pick === 'function'; // G11 player splash
 const RM_ARMOR_ICON = { light: '🦺', robe: '👘', heavy: '🛡️' };
 (function rmRegisterArmor() {
@@ -988,13 +992,13 @@ class RealmArena {
     if (same) {
       const c = this._stC, cur = this.stats; let ok = cur === c.obj;
       if (ok) { const ks = c.keys; for (let i = 0; i < ks.length; i++) { const k = ks[i], x = cur[k], y = c.vals[k]; if (x !== y && !(x !== x && y !== y)) { ok = false; break; } } }
-      if (!ok) { const st = Object.assign({}, c.vals); Object.defineProperty(st, 'sets', { value: c.sets, enumerable: false }); c.obj = st; this.stats = st; }
+      if (!ok) { const st = Object.assign({}, c.vals); Object.defineProperty(st, 'sets', { value: c.sets, enumerable: false }); if (c.resMap) Object.defineProperty(st, 'resMap', { value: c.resMap, enumerable: false }); c.obj = st; this.stats = st; }
       this.statsHits = (this.statsHits || 0) + 1; // test hook
       return this.stats;
     }
     const st = this._calcStatsNow(null);
     this._stSigA = B; this._stSigB = A; B.length = n; this._stDirty = false;
-    this._stC = { obj: st, vals: Object.assign({}, st), keys: Object.keys(st), sets: st.sets };
+    this._stC = { obj: st, vals: Object.assign({}, st), keys: Object.keys(st), sets: st.sets, resMap: st.resMap };
     this.statsRuns = (this.statsRuns || 0) + 1; // test hook
     return st;
   }
@@ -1029,6 +1033,7 @@ class RealmArena {
     const eq = this._eqFor(o); const free = o && o.eqOverride && typeof o.eqOverride === 'object' ? o.eqOverride : null;
     const gr = { guard: 0, famRes: 0, allRes: 0, resIds: null, status: 0, speed: 0, crit: 0, leech: 0, regen: 0, vital: 0, swift: 0, reach: 0, pierce: 0, blast: 0, venom: 0 }; // tiered gear extras (all 0 without such items)
     const eqItems = { weapon: null, armor: null }; // GB / GW: the equipped, tiered, un-gated weapon + armor the set bonuses read
+    const src = RM_STACK_ON ? [] : null; // cycle 17: the gear sources MMGearStack.stack sums (null = the old in-place sums, ?stack=0)
     RM_SLOTS.forEach((slot) => {
       const uid = eq[slot];
       const it = uid && this.save.items.find((x) => x.n === uid);
@@ -1036,10 +1041,10 @@ class RealmArena {
       const def = RM_ITEM_BY_ID[it.id];
       if (!def || def.slot !== slot) return;
       const gated = RM_GEAR_ON && it.t && !(free && Object.prototype.hasOwnProperty.call(free, slot)) ? !this._gearOk(it) : false;
-      if (def.arm) { if (RM_GEAR_ON && !gated) { this._armorInto(st, gr, it); if (it.t) eqItems.armor = it; } return; } // armor: HP / guard / speed / resists (MMGear.armorStats)
+      if (def.arm) { if (RM_GEAR_ON && !gated) { this._armorInto(st, gr, it, src); if (it.t) eqItems.armor = it; } return; } // armor: HP / guard / speed / resists (MMGear.armorStats)
       const tb = RM_GEAR_ON && it.t && !gated && def.stat === 'dmg' ? MMGear.weaponBonus(def.amount, it.t, it.r) : null; // tier bonus: amount/0.5 x WD[t] x Q[r]
       const v = tb !== null ? tb : def.amount * RM_RARITIES[it.r].mult; // T0 (and a gated / ?gear=0 tiered item): the classic amount x rarity
-      if (tb !== null) { this._affixInto(gr, it, 'weapon'); eqItems.weapon = it; }
+      if (tb !== null) { this._affixInto(gr, it, 'weapon', src); eqItems.weapon = it; }
       if (def.stat === 'hp') st.maxHp += Math.round(v);
       else if (def.stat === 'dmg') st.dmg += v;
       else if (def.stat === 'rate') st.rate += v;
@@ -1052,8 +1057,19 @@ class RealmArena {
     if (sets.length) {
       let sx = null; try { sx = MMGearSets.extras(sets); } catch (e) { sx = null; }
       const n = (k) => (sx && typeof sx[k] === 'number' && Number.isFinite(sx[k]) ? sx[k] : 0);
+      if (src) { if (sx) src.push(sx); } else {
       gr.vital += n('vital'); gr.guard += n('ward'); gr.crit += n('keen'); gr.blast += n('blast'); gr.status += n('venom'); gr.venom += n('venom');
       gr.swift += n('swift'); gr.reach += n('reach'); gr.leech += n('leech'); gr.pierce += n('pierce');
+      }
+    }
+    let stk = null;
+    if (src) { // cycle 17: one additive, order-independent sum of every source, power affixes soft-capped over the build (MMGearStack)
+      const tiers = []; if (eqItems.weapon && eqItems.weapon.t >= 7) tiers.push(eqItems.weapon.t); if (eqItems.armor && MMGear.isSig && MMGear.isSig(eqItems.armor.id)) tiers.push(12);
+      try { stk = MMGearStack.stack(src, { knee: MMGearStack.knee(tiers) }); } catch (e) { stk = null; }
+      const T = stk ? stk.totals : {}; const v = (k) => (typeof T[k] === 'number' && Number.isFinite(T[k]) ? T[k] : 0);
+      st.maxHp += Math.round(v('hp')); st.speed += v('speed'); gr.guard += v('guard') + v('ward'); gr.status += v('status') + v('venom'); gr.venom += v('venom');
+      gr.crit += v('keen'); gr.blast += v('blast'); gr.swift += v('swift'); gr.reach += v('reach'); gr.leech += v('leech'); gr.pierce += v('pierce');
+      gr.vital += v('vital'); gr.regen += v('mend'); gr.allRes += v('resist'); gr.speed += v('fleet');
     }
     if (gr.speed) st.speed += gr.speed; // `fleet` px/s, like armor speed: before the class multipliers
     const hp = this.heroProfile; // additive class profile (setHeroProfile), applied after gear and level; never in duels (returned above)
@@ -1073,7 +1089,9 @@ class RealmArena {
     st.splashR = gr.blast > 0 ? 24 + gr.blast : 0; st.splashFrac = gr.blast > 0 ? 0.3 : 0; st.splashMax = gr.blast > 0 ? 3 : 0; // `blast` grants {r 24, frac .30, max 3} (+ its px); used by the splash slice (G11)
     st.resFam = gr.famRes; st.resAll = gr.allRes; st.resIds = gr.resIds; st.resist = Math.min(0.4, gr.famRes + gr.allRes); // armor family resist (statuses in resIds) + the `resist` affix (every status); _resistFor caps at 40%
     st.guard = this._calcGuard(gr.guard);
+    if (stk) Object.defineProperty(st, 'resMap', { value: stk.resMap, enumerable: false }); // cycle 17: the additive per-status family resist (stacking on)
     Object.defineProperty(st, 'sets', { value: sets, enumerable: false }); // the active set list (non-enumerable: the stats shape stays as it was)
+    if (pure) Object.defineProperty(st, 'stack', { value: stk, enumerable: false }); // cycle 17: the MMGearStack result (null with ?stack=0) for the gear total lines
     if (!pure) this.stats = st;
     return st;
   }
@@ -1084,14 +1102,15 @@ class RealmArena {
     const key = ['weapon', 'armor'].map((k) => { const x = eqItems[k]; return `${x.id}:${x.t}:${x.r}:${x.a || 0}:${x.sig || ''}`; }).join('|');
     const c = this._setC || (this._setC = new Map());
     let v = c.get(key);
-    if (!v) { try { v = MMGearSets.active({ weapon: eqItems.weapon, armor: eqItems.armor }); } catch (e) { v = []; } if (!Array.isArray(v)) v = []; if (c.size > 32) c.clear(); c.set(key, v); }
+    if (!v) { try { v = MMGearSets.active({ weapon: eqItems.weapon, armor: eqItems.armor }, RM_STACK_ON ? { uncapped: true } : undefined); } catch (e) { v = []; } if (!Array.isArray(v)) v = []; if (c.size > 32) c.clear(); c.set(key, v); }
     return v;
   }
   // GW: the canonical value of an item's forged affix `f` (MMGearForge.reforgeOptions; the stored v is never trusted), or null when it is not legal
   // there (unknown id, below T7, an affix the item already rolled, or its signature). Without the forge module: the stored value clamped to the tier range.
-  _forgedOf(it) {
+  // Cycle 17: `raw` (gear stacking only) skips the F6 per-item trim below: the stats pipeline then caps the SUMMED affix list once (MMGearStack).
+  _forgedOf(it, raw) {
     if (!it || !it.f || !(it.t >= 7) || typeof it.f.id !== 'string') return null;
-    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${it.f.id}`;
+    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${it.f.id}${raw ? ':raw' : ''}`;
     const c = this._forC || (this._forC = new Map());
     if (c.has(key)) return c.get(key);
     let out = null;
@@ -1107,7 +1126,7 @@ class RealmArena {
         const rolled = it.a ? MMGearAffix.roll(it.id, it.id.indexOf('arm_') === 0 ? 'armor' : 'weapon', it.t, it.r, it.a, it.sig).map((e) => e.id) : [];
         out = rg && Number.isFinite(v) && v > 0 && rolled.indexOf(it.f.id) < 0 ? { id: it.f.id, v: Math.min(rg[1], v) } : null;
       }
-      if (out && it.id.indexOf('arm_') !== 0 && typeof MMGearAffix !== 'undefined' && MMGearAffix && typeof MMGearAffix.value === 'function' && typeof MMGearAffix.cap === 'function') {
+      if (out && !raw && it.id.indexOf('arm_') !== 0 && typeof MMGearAffix !== 'undefined' && MMGearAffix && typeof MMGearAffix.value === 'function' && typeof MMGearAffix.cap === 'function') {
         // review F6: the forged affix sits inside the weapon power cap (MMGearAffix.cap) like every rolled one: trim it on its unit grid until the product fits
         const rolled = it.a ? MMGearAffix.roll(it.id, 'weapon', it.t, it.r, it.a, it.sig) : [];
         const cp = MMGearAffix.cap(it.t) + 1e-9; const d = MMGearAffix.get(out.id);
@@ -1151,18 +1170,25 @@ class RealmArena {
     if (it.t && MMGear.gate(it.t) > this.heroGateLevel()) return 'level';
     return '';
   }
-  _armorInto(st, gr, it) {
+  _armorInto(st, gr, it, src) {
     let s = null; try { s = MMGear.armorStats(it.id, it.t, it.r); } catch (e) { s = null; }
     if (!s) return;
+    if (src) { // cycle 17 stacking: the piece is one more source; family resist stays as it was (one body piece)
+      const res = {}; if (s.res > 0) MMGear.FAMILIES[s.family].resists.forEach((id) => { res[id] = s.res; }); // per-status, summed by MMGearStack (D audit 2.3)
+      src.push({ hp: s.hp, speed: s.speed, guard: s.guard, status: s.statusChance, res });
+      if (s.res > 0) { gr.resIds = MMGear.FAMILIES[s.family].resists; gr.famRes = s.res; } // kept for the Stats row (one body piece: same value)
+      this._affixInto(gr, it, 'armor', src);
+      return;
+    }
     st.maxHp += s.hp; st.speed += s.speed; gr.guard += s.guard; gr.status += s.statusChance;
     if (s.res > 0) { gr.resIds = MMGear.FAMILIES[s.family].resists; gr.famRes = s.res; }
     this._affixInto(gr, it, 'armor');
   }
   // T7+ affixes (MMGearAffix.roll: seeded by id + t + a, power cap applied there) summed into the gear extras. Cached per item identity.
   // GW: `sig` (T12 weapon boss signature) is passed through, and the one forged affix `f` is added on top (never replacing a rolled one).
-  _affixInto(gr, it, slot) {
+  _affixInto(gr, it, slot, src) {
     if (!(it.t >= 7) || typeof MMGearAffix === 'undefined') return;
-    const fg = this._forgedOf(it);
+    const fg = this._forgedOf(it, !!src);
     if (!it.a && !fg) return;
     const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${fg ? fg.id + '=' + fg.v : ''}`; const c = this._affC || (this._affC = new Map());
     let sm = c.get(key);
@@ -1170,6 +1196,7 @@ class RealmArena {
       try { const list = it.a ? MMGearAffix.roll(it.id, slot, it.t, it.r, it.a, it.sig).slice() : []; if (fg) list.push(fg); sm = MMGearAffix.sum(list); } catch (e) { sm = {}; }
       if (c.size > 64) c.clear(); c.set(key, sm);
     }
+    if (src) { src.push(sm); return; } // cycle 17: summed (and soft-capped) by MMGearStack in _calcStatsNow
     const v = (k) => (typeof sm[k] === 'number' && Number.isFinite(sm[k]) ? sm[k] : 0);
     gr.crit += v('keen'); gr.blast += v('blast'); gr.status += v('venom'); gr.venom += v('venom'); gr.swift += v('swift'); gr.reach += v('reach'); gr.leech += v('leech'); gr.pierce += v('pierce');
     gr.vital += v('vital'); gr.guard += v('ward'); gr.regen += v('mend'); gr.allRes += v('resist'); gr.speed += v('fleet');
@@ -1194,7 +1221,7 @@ class RealmArena {
   _resistFor(id) {
     const st = this.stats;
     if (!RM_GEAR_ON || !st || (this.team && this.team.isPvp)) return 0;
-    const fam = st.resIds && st.resIds.indexOf(id) >= 0 ? st.resFam || 0 : 0;
+    const fam = st.resMap ? (Object.prototype.hasOwnProperty.call(st.resMap, id) ? st.resMap[id] || 0 : 0) : st.resIds && st.resIds.indexOf(id) >= 0 ? st.resFam || 0 : 0;
     return Math.max(0, Math.min(0.4, fam + (st.resAll || 0)));
   }
 
@@ -5033,11 +5060,29 @@ class RealmArena {
     return `<div id="realm-bp-top" class="rm-bp8-top"><div class="who"><b class="nm">${esc(name)}</b><span class="cl">${esc(C)}</span><span class="px-badge lv">Lv ${sv.level}</span></div>`
       + bar('hp', 'HP', hp, mx, `${hp} / ${mx}`) + bar('xp', 'XP', xp, need, max ? 'MAX' : `${xp} / ${need}`) + '</div>';
   }
+  // Cycle 17 gear stacking: what all the equipped gear adds together (total with gear minus the no-gear base, the four plain stats), or null with
+  // ?stack=0 / gear off / in duels. `power` is the stacked weapon power product (MMGearStack) when a T7+ piece carries power affixes.
+  gearTotal() {
+    if (!RM_STACK_ON || !this.save || (this.team && this.team.isPvp)) return null;
+    let a = null, b = null; try { a = this._calcStats({ eqOverride: {} }); b = this._calcStats({ noGear: true }); } catch (e) { return null; }
+    const x = this._bp4(a), y = this._bp4(b), out = {};
+    Object.keys(x).forEach((k) => { out[k] = Math.round((x[k] - y[k]) * 10) / 10; });
+    const sk = a.stack; out.pw = sk && sk.power ? { raw: sk.power.raw, eff: sk.power.eff, knee: sk.power.knee, hard: sk.power.hard } : null;
+    return out;
+  }
+  _gearTotText(g) {
+    const sg = (n) => (n > 0 ? '+' : '') + n;
+    return `Gear total: PWR ${sg(g.power)} · DEF ${sg(g.defense)} · SPD ${sg(g.speed)} · LCK ${sg(g.luck)}%` + (g.pw && g.pw.raw > g.pw.knee + 1e-9 ? ` (affix power +${Math.round((g.pw.eff - 1) * 1000) / 10}%, soft cap)` : '');
+  }
+  _gearTotHtml(id) {
+    const g = this.gearTotal(); if (!g) return '';
+    return `<div class="rm-gear-tot" id="${id}" data-gear-total="1" style="font-size:12px;line-height:1.35;overflow-wrap:anywhere;color:#d2a8ff;margin:2px 0">${this._gearTotText(g)}</div>`;
+  }
   // The stat block: four plain stats, each with a one-line meaning and (data-d) the +/- of the item being looked at.
   _bpStatBlockHtml() {
     const v = this._bp4(this.stats || {});
     const rows = [['power', 'Power', 'P', 'How hard each shot hits'], ['defense', 'Defense', 'D', 'How much hurt you can take'], ['speed', 'Speed', 'S', 'How fast you move'], ['luck', 'Luck', 'L', 'Chance of a critical hit (%)']];
-    return `<div id="realm-bp-stat4" class="rm-bp8-stat4" aria-live="polite">${rows.map(([k, lab, ch, mean]) => `<div class="s4" data-s4="${k}"><span class="ic" aria-hidden="true">${ch}</span><span class="lb">${lab}</span><b class="vl">${v[k]}</b><span class="dd" data-d=""></span><span class="mn">${mean}</span></div>`).join('')}<div class="s4-for dim" id="realm-bp-stat4-for">Tap an item on the Gear tab to see its +/-</div></div>`;
+    return `<div id="realm-bp-stat4" class="rm-bp8-stat4" aria-live="polite">${rows.map(([k, lab, ch, mean]) => `<div class="s4" data-s4="${k}"><span class="ic" aria-hidden="true">${ch}</span><span class="lb">${lab}</span><b class="vl">${v[k]}</b><span class="dd" data-d=""></span><span class="mn">${mean}</span></div>`).join('')}<div class="s4-for dim" id="realm-bp-stat4-for">Tap an item on the Gear tab to see its +/-</div>${this._gearTotHtml('realm-bp-gear-total')}</div>`;
   }
   // Fill the stat block's +/- for one item (uid) or clear it (0). The block shows on the Stats tab and as a strip on the Gear tab.
   bpShowDelta(uid) {
@@ -5050,12 +5095,18 @@ class RealmArena {
     const txt = def ? (this.save.eq[def.slot] === it.n ? 'Taking off: ' : 'Wearing: ') + def.name : 'Hover or tap an item to see its +/-';
     document.querySelectorAll('#realm-bp-stat4-for, #realm-bp-cmp4 .s4-for').forEach((f) => { f.textContent = !def && f.id === 'realm-bp-stat4-for' ? 'Tap an item on the Gear tab to see its +/-' : txt; }); // the Stats tab has no items to tap
     this._bpDeltaUid = d ? Number(uid) : 0;
+    const ba = document.getElementById('realm-bp-ba'); // cycle 17: before -> after of the four stats for the looked-at item (stacking on only)
+    if (ba) {
+      let txt = '';
+      if (d && def) { const a = this._bp4(this._calcStats({ eqOverride: {} })); const lb = { power: 'PWR', defense: 'DEF', speed: 'SPD', luck: 'LCK' }; txt = 'Before → after: ' + Object.keys(lb).map((k) => `${lb[k]} ${a[k]}→${Math.round((a[k] + d[k]) * 10) / 10}${k === 'luck' ? '%' : ''}`).join(' · '); }
+      ba.textContent = txt || 'Before → after: tap an item'; ba.dataset.ba = d ? String(uid) : '';
+    }
     return d;
   }
   // A compact strip of the same four stats over the item list (Gear tab), so compare-on-tap needs no tab switch.
   _bpCmpStripHtml() {
     const v = this._bp4(this.stats || {});
-    return `<div id="realm-bp-cmp4" class="rm-bp8-cmp4" aria-live="polite">${[['power', 'PWR'], ['defense', 'DEF'], ['speed', 'SPD'], ['luck', 'LCK']].map(([k, l]) => `<span class="s4" data-s4="${k}"><span class="lb">${l}</span><b class="vl">${v[k]}</b><span class="dd" data-d=""></span></span>`).join('')}<span class="s4-for dim">Hover or tap an item to see its +/-</span></div>`;
+    return `<div id="realm-bp-cmp4" class="rm-bp8-cmp4" aria-live="polite">${[['power', 'PWR'], ['defense', 'DEF'], ['speed', 'SPD'], ['luck', 'LCK']].map(([k, l]) => `<span class="s4" data-s4="${k}"><span class="lb">${l}</span><b class="vl">${v[k]}</b><span class="dd" data-d=""></span></span>`).join('')}<span class="s4-for dim">Hover or tap an item to see its +/-</span>${RM_STACK_ON ? '<span class="s4-ba dim" id="realm-bp-ba" data-ba="">Before → after: tap an item</span>' : ''}${this._gearTotHtml('realm-bp-cmp-total')}</div>`;
   }
   // A small badge: rarity letter in a rarity-shaped chip (shape + letter, never colour alone).
   _bpBadge(it) {
@@ -5182,6 +5233,7 @@ class RealmArena {
       h += `<tr data-stat="${r.key}"${r.gear ? ' data-gear="1"' : ''}><th scope="row" style="text-align:left;font-weight:600;${td}">${this._statIco(r.ico)}${esc(r.label)}</th><td class="tt" style="text-align:right;${td}">${esc(r.total)}</td><td class="bs" style="text-align:right;color:#8b949e;${td}">${esc(r.base)}</td><td class="gd ${r.dir}" style="text-align:right;color:${col};${td}" aria-label="${esc(lab)}"><span aria-hidden="true">${ar}</span> ${esc(r.delta)}</td></tr>`;
     });
     h += '</tbody></table>';
+    h += this._gearTotHtml('realm-bp-stats-gear-total');
     const sets = this.activeSets();
     if (sets.length) h += `<div class="rm-stats-sets" style="margin-top:6px;font-size:12px"><div style="color:#8b949e;margin-bottom:2px">Sets</div>${sets.map((x) => `<div data-set="${esc(x.id)}" style="padding:2px 0;color:#7ee787;overflow-wrap:anywhere">${esc(x.text)}</div>`).join('')}</div>`;
     h += '<div class="rm-stats-eq" style="margin-top:6px;font-size:12px"><div style="color:#8b949e;margin-bottom:2px">Equipped</div><ul style="list-style:none;margin:0;padding:0">';
