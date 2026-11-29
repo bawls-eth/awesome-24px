@@ -34,23 +34,25 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
     const bugs = s.bugs.filter((b) => b.alive && b.sprite.visible).map((b) => b.sprite);
     const per = bugs.map(() => ({ inLine: 0, measured: 0 }));
     let last = s._cullPass, passes = 0, measured = 0, onScreenCulled = 0, framesN = 0;
+    const SP = s.sys.displayList.list.filter((o) => o.type === 'Sprite'), PX = new Float64Array(SP.length), PY = new Float64Array(SP.length), PR = new Float64Array(SP.length); let mvSeen = 0, mvMax = 0, mvSlack = Infinity; const mvPass = () => { let m = 0; for (let k = 0; k < SP.length; k++) { const o = SP[k]; if (o.visible && (o.x !== PX[k] || o.y !== PY[k] || o.rotation !== PR[k])) m++; PX[k] = o.x; PY[k] = o.y; PR[k] = o.rotation; } if (mvSeen++) { if (m > mvMax) mvMax = m; if (s._cullMeasured - m < mvSlack) mvSlack = s._cullMeasured - m; } }; // cycle 23 (owner: measured >= MOVING sprites): sprites whose box moved since the last pass, counted on every pass
     const f = () => {
       framesN++;
       const v = cam.worldView;
       bugs.forEach((o) => { const w = o.displayWidth, h = o.displayHeight; const l = o.x - w / 2, t = o.y - h / 2; const on = !(l + w < v.x || l > v.right || t + h < v.y || t > v.bottom); if (on && (o.cameraFilter & bit)) onScreenCulled++; });
       if (s._cullPass !== last) {
-        last = s._cullPass; passes++; measured += s._cullMeasured;
+        last = s._cullPass; passes++; measured += s._cullMeasured; mvPass();
         const M = 320, x0 = v.x - M, y0 = v.y - M, x1 = v.right + M, y1 = v.bottom + M;
         bugs.forEach((o, k) => { const w = o.displayWidth, h = o.displayHeight; const l = o.x - w / 2, t = o.y - h / 2; const inside = !(l + w < x0 || l > x1 || t + h < y0 || t > y1); if (inside && !(o.cameraFilter & bit)) { per[k].inLine++; if (o._cv === last || o._cdv === last) per[k].measured++; } });
       }
-      if (passes >= 80) res({ passes, measured: measured / passes, objects: L.length, sprites: L.filter((o) => o.type === 'Sprite').length, bugs: bugs.length, per, onScreenCulled, framesN });
+      if (passes >= 80) res({ passes, measured: measured / passes, objects: L.length, sprites: L.filter((o) => o.type === 'Sprite').length, moving: mvMax, movingPasses: mvSeen, slack: mvSlack, bugs: bugs.length, per, onScreenCulled, framesN });
       else requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
   }));
   console.log(`INFO Town with the Bug-Off live, standing still: ${r.objects} objects, ${r.measured.toFixed(1)} measured per pass, ${r.sprites} sprites, ${r.bugs} bugs out`);
   check('the Bug-Off is live with 16 bugs out', live === 16 && r.bugs === 16, `${live} / ${r.bugs}`);
-  check('[1] a pass measures under 20.5% of the objects and still at least every sprite', r.passes >= 80 && r.measured < r.objects * 0.205 && r.measured >= r.sprites, JSON.stringify({ measured: r.measured, objects: r.objects, sprites: r.sprites }));
+  // cycle 23 (owner decision "Change."): was r.measured >= r.sprites; now at least every MOVING sprite on every pass
+  check('[1] a pass measures under 20.5% of the objects and on every pass at least every moving sprite', r.passes >= 80 && r.measured < r.objects * 0.205 && r.movingPasses >= r.passes - 1 && r.slack >= 0, JSON.stringify({ measured: r.measured, objects: r.objects, sprites: r.sprites, moving: r.moving, slack: r.slack }));
   const watched = r.per.filter((p) => p.inLine >= 20);
   check('[2] every live bug inside the cull line is measured on at most 1 pass in 4 (before: every pass)', watched.length >= 4 && watched.every((p) => p.measured <= Math.ceil(p.inLine / 4)), JSON.stringify(r.per));
   check('[3] no bug is ever culled while it is on screen', r.onScreenCulled === 0 && r.framesN >= 300, JSON.stringify({ onScreenCulled: r.onScreenCulled, frames: r.framesN }));
@@ -80,10 +82,11 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
 
   const sp = await page.evaluate(() => new Promise((res) => {
     const s = window.__g.scene.getScene('Town'); const bit = s.cameras.main.id;
-    const o = s.sys.displayList.list.find((x) => x.type === 'Sprite' && !x._cstill && x.visible && (x.cameraFilter & bit) && x.scrollFactorX === 1);
+    // cycle 23: a far Sprite that is not a resting animal (_crest), and it IS walking (1 px per frame, back and forth)
+    const o = s.sys.displayList.list.find((x) => x.type === 'Sprite' && !x._cstill && x._crest !== 1 && x.visible && (x.cameraFilter & bit) && x.scrollFactorX === 1);
     if (!o) return res(null);
-    let last = s._cullPass, n = 0, m = 0;
-    const f = () => { if (s._cullPass !== last) { last = s._cullPass; n++; if (o._cv === last) m++; } if (n >= 24) res({ n, m }); else requestAnimationFrame(f); };
+    let last = s._cullPass, n = 0, m = 0, d = 1, k = 0;
+    const f = () => { o.x += d; if (++k % 30 === 0) d = -d; if (s._cullPass !== last) { last = s._cullPass; n++; if (o._cv === last) m++; } if (n >= 24) res({ n, m }); else requestAnimationFrame(f); };
     requestAnimationFrame(f);
   }));
   check('[5] a far walking Sprite is still measured on every pass', !!sp && sp.m === sp.n, JSON.stringify(sp));

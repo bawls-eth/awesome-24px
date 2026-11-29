@@ -57,6 +57,7 @@
     // that every cull pass measures. Both together measured 203.8 per pass of 978 objects, over cyc14-lead-town-cull-rooted's 20.5%
     // line (200.5); the salamander alone stays under it. So the daddy longlegs is STAGED: its art ships, but it is wired only with
     // ?ffstaged=1 (review / owner decision on the cull budget); without it the species keeps its SVG as before.
+    // Cycle 23: default-on (far resting strips are cheap now, see stagedOn); `staged` now only marks what ?ffstaged=0 switches off.
     salamander: { code: true, cell: 16, fps: { idle: 2, move: 6 } },
     daddy_longlegs: { code: true, cell: 16, fps: { idle: 2, move: 6 }, staged: true },
     // Cycle 16 art (G): the tarantula (5 land specimens, so +5 Sprites per cull pass like the daddy longlegs): staged the same way, wired only with ?ffstaged=1.
@@ -421,8 +422,10 @@
   // Cycle 12: the strips a species must load (T13 has no caught_down; its front caught frame aliases the profile one).
   const stripsFor = (id) => STRIPS.filter((s) => !(SPECS[id].noCaughtDown && s.file === 'caught_down'));
   const enabled = () => { try { return !/[?&]ffstrips=0(&|$)/.test(root.location.search); } catch (e) { return true; } };
-  // Cycle 15: a staged species (art done, not wired for the cull budget) bakes only with ?ffstaged=1.
-  const stagedOn = () => { try { return /[?&]ffstaged=1(&|$)/.test(root.location.search); } catch (e) { return false; } };
+  // Cycle 15: a staged species (art done, not wired for the cull budget) baked only with ?ffstaged=1.
+  // Cycle 23 (L, owner decision on the Town sprite budget: "Change."): far resting strip animals are no longer measured on every
+  // cull pass (main.js cullOffscreen, _crest), so the staged species ship by default; ?ffstaged=0 (or ?ffstrips=0) keeps their SVG.
+  const stagedOn = () => { try { return !/[?&]ffstaged=0(&|$)/.test(root.location.search); } catch (e) { return true; } };
   const srcKey = (id, file) => `ffsrc_${id}_${file}`;
   const url = (id, file) => `${BASE}${SPECS[id].batch}/fauna/ff_${id}_${file}.png`;
   const lum = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;

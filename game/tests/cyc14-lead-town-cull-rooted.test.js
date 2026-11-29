@@ -35,14 +35,15 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
   // ---- [1] the count ----
   const info = await page.evaluate(() => new Promise((res) => {
     const s = window.__g.scene.getScene('Town'); let i = 0, passes = 0, measured = 0, last = s._cullPass;
+    const SP = s.sys.displayList.list.filter((o) => o.type === 'Sprite'), PX = new Float64Array(SP.length), PY = new Float64Array(SP.length), PR = new Float64Array(SP.length); let mvSeen = 0, mvMax = 0, mvSlack = Infinity; const mvPass = () => { let m = 0; for (let k = 0; k < SP.length; k++) { const o = SP[k]; if (o.visible && (o.x !== PX[k] || o.y !== PY[k] || o.rotation !== PR[k])) m++; PX[k] = o.x; PY[k] = o.y; PR[k] = o.rotation; } if (mvSeen++) { if (m > mvMax) mvMax = m; if (s._cullMeasured - m < mvSlack) mvSlack = s._cullMeasured - m; } }; // cycle 23 (owner: measured >= MOVING sprites): sprites whose box moved since the last pass, counted on every pass
     const f = () => {
-      if (s._cullPass !== last) { last = s._cullPass; passes++; measured += s._cullMeasured; }
+      if (s._cullPass !== last) { last = s._cullPass; passes++; measured += s._cullMeasured; mvPass(); }
       if (++i >= 320) {
         const L = s.sys.displayList.list; const fix = L.filter((o) => o._cfix);
         // a walker (Image animal) may be declared only while it rests far from the camera: not active, its last step ended
         const walkers = new Set(s.ffSpecimens.filter((x) => x.move && x.move !== 'still' && (x.active || x.moving || s.ffNear.indexOf(x) >= 0)).map((x) => x.sprite));
         const always = new Set(s.treeGraphics.concat(Object.values(s.treeFruit).filter(Boolean), s.ffSpecimens.filter((x) => !x.move || x.move === 'still').map((x) => x.sprite)));
-        res({ passes, measured: measured / Math.max(1, passes), objects: L.length, sprites: L.filter((o) => o.type === 'Sprite').length, fix: fix.length,
+        res({ passes, measured: measured / Math.max(1, passes), objects: L.length, sprites: L.filter((o) => o.type === 'Sprite').length, moving: mvMax, movingPasses: mvSeen, slack: mvSlack, fix: fix.length,
           fixSprites: fix.filter((o) => o.type === 'Sprite').length, fixWalkers: fix.filter((o) => walkers.has(o)).length, rooted: fix.filter((o) => always.has(o)).length, resting: fix.filter((o) => !always.has(o)).length,
           trees: s.treeGraphics.filter((g) => g._cfix).length, treeCount: s.treeGraphics.length, fixSettled: fix.filter((o) => o.visible && o._cs === 3).length });
       } else requestAnimationFrame(f);
@@ -50,7 +51,7 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
     requestAnimationFrame(f);
   }));
   console.log(`INFO Town standing still: ${info.objects} objects, ${info.measured.toFixed(1)} measured per pass (212 before), ${info.sprites} sprites, ${info.fix} rooted`);
-  check('[1] the cull ran; a pass measures under 20.5% of the objects (was 21.7%: 212 of 978; 23.2% with the cycle 14 insects and no fix) and still at least every sprite', info.passes >= 70 && info.measured < info.objects * 0.205 && info.measured >= info.sprites, JSON.stringify(info));
+  check('[1] the cull ran; a pass measures under 20.5% of the objects (was 21.7%: 212 of 978; 23.2% with the cycle 14 insects and no fix) and on every pass at least every moving sprite', info.passes >= 70 && info.measured < info.objects * 0.205 && info.movingPasses >= info.passes - 1 && info.slack >= 0, JSON.stringify(info)); // cycle 23 (owner): was info.measured >= info.sprites
   check('[1] >= 180 images are declared rooted (every tree) and >= 40 Image animals resting far from the camera; no Sprite, no animal that is near the camera or mid-step', info.rooted >= 180 && info.resting >= 40 && info.trees === info.treeCount && info.treeCount >= 50 && info.fixSprites === 0 && info.fixWalkers === 0, JSON.stringify(info));
 
   // ---- [2] a far rooted image: how often is it measured ----

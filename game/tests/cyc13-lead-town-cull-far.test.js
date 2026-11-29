@@ -75,8 +75,10 @@ const BASE = process.env.BASE || 'http://localhost:8440/game/index.html';
       out.walk = { wrong, frames, entered }; walker.destroy();
       // [6] a walking sprite far away: measured on every pass
       const L = s.sys.displayList.list;
-      const sp = L.find((o) => o.type === 'Sprite' && !o._cstill && o.visible && (o.cameraFilter & bit) && o.scrollFactorX === 1);
-      out.sprite = sp ? await watch(sp, null, 24) : null;
+      // cycle 23 (owner: measured >= MOVING sprites): a far Sprite that is not a resting animal (_crest), and it IS walking
+      const sp = L.find((o) => o.type === 'Sprite' && !o._cstill && o._crest !== 1 && o.visible && (o.cameraFilter & bit) && o.scrollFactorX === 1);
+      let dsp = 1, ksp = 0;
+      out.sprite = sp ? await watch(sp, () => { sp.x += dsp; if (++ksp % 30 === 0) dsp = -dsp; }, 24) : null;
       // [7] the Town's own far movers, and what a pass costs with and without the marks
       const avg = (clear, passes) => new Promise((ok) => { let last = s._cullPass, n = 0, tot = 0; const f = () => { if (clear) L.forEach((o) => { if (o._cf) o._cf = 0; }); if (s._cullPass !== last) { last = s._cullPass; n++; tot += s._cullMeasured; } if (n >= passes) ok(tot / n); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await avg(false, 12);

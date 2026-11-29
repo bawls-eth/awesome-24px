@@ -2508,7 +2508,7 @@ class TownScene extends Phaser.Scene {
       // in 32 frames, 600 px/s, to be missed). Only while its cull bit is still set: uncull(), hiding it or a forced pass wake it at
       // once. In view, or on its way out, it is measured on every pass as before. Sprites never take this path.
       if (!full && o._cf === 1 && pass - o._cv < 8 && (o.cameraFilter & bit)) { culled++; continue; }
-      let mv = false;
+      let mv = false, rs = false; // rs: a resting far Sprite re-read on its 8th pass (cycle 23)
       // cycle 9 (L): an object that only sways around its home spot (shore foam, wave crests: 235 images on shared yoyo tweens) never
       // "settled", so 120 of them were measured on every pass, in view or far out at sea. It declares its reach (o._cpad, px) and its
       // box grown by that reach is pinned (_cs 4) on its first measure. While the pinned box is outside the cull line the true box
@@ -2521,12 +2521,23 @@ class TownScene extends Phaser.Scene {
       // cycle 10 (L, stamp fix): a Sprite that is plain decor and never moves (flower beds, rocks: 38 of 116 sprites) declares it
       // (o._cstill) and settles like an image: it was measured on every pass for nothing, and with the cycle 10 insects and strip
       // animals the pass went over its budget. Sprites that can walk are measured on every pass exactly as before.
+      // cycle 23 (L, owner decision "Change.": the pin rule is now "measured >= MOVING sprites"): a strip animal resting far from the
+      // camera (~117 of the Town's animated fauna Sprites at any time, measured on every pass for nothing) declares it (o._crest, set
+      // and cleared by refreshFloraFaunaNear / stepFloraFauna, which only move an animal within 160 px of the view). One measured and
+      // found beyond the cull line keeps that box (_cs 5) and is read again on the 8th pass. While its kept box is beyond the line it
+      // is culled unmeasured; the pass the line reaches it (the camera arrives) it is measured at once, so nothing on screen can be
+      // culled. uncull(), hiding it, a forced pass or the end of its rest (a step starts) read it at once. Every other Sprite (anything
+      // walking, any resting one inside the line) is measured on every pass exactly as before.
+      if (!full && o._cs === 5 && o._crest === 1 && pass - o._cv < 8 && (o.cameraFilter & bit)) {
+        if (o._cr < x0 || o._cl > x1 || o._cb < y0 || o._ct > y1) { culled++; continue; }
+      }
       if (!full && o._cs === 3 && (o.type !== 'Sprite' || o._cstill) && pass - o._cv < 8) { if (o._cz) continue; l = o._cl; t = o._ct; r2 = o._cr; b = o._cb; } // _cz: it had no size (an empty label), skipped as before
       else if (o.type === 'Sprite' && !o._cstill) {
         // cycle 10 (L): sprites (players, villagers, animals) are measured on every pass. Reading their fields at the load sites all
         // ~980 objects of every type go through returned a fresh boxed number per read. They are measured in a helper only sprites
         // reach, and one that has not moved since its last measure keeps its box (see _cullSpriteBox). Same box, same bits as before.
         measured++;
+        rs = o._cs === 5;
         if (!this._cullSpriteBox(o, pass)) continue; // no size: nothing to cull (bit left as it is, as before)
         l = o._cl; t = o._ct; r2 = o._cr; b = o._cb;
       }
@@ -2562,6 +2573,7 @@ class TownScene extends Phaser.Scene {
       const out = r2 < x0 || l > x1 || b < y0 || t > y1;
       if (mv && out) { if (o._cf !== 1) o._cf = 1; } else if (o._cf) o._cf = 0;
       if (out) { if (!(o.cameraFilter & bit)) o.cameraFilter |= bit; culled++; } else if (o.cameraFilter & bit) o.cameraFilter &= ~bit;
+      if (o._crest === 1 && out && o.type === 'Sprite') { o._cs = 5; o._cv = rs ? pass : pass - (i & 7); } // cycle 23: resting far (see above); staggered first wait, then every 8th pass
       if (o._cdraw === 1) o._cdv = out ? 0 : pass; // cycle 16: a slow ambient mover found inside the cull line (drawn) may skip re-reads, see above
     }
     this._cullMeasured = measured; // test hook: objects measured (not taken from the remembered box) on the last pass
@@ -7519,6 +7531,7 @@ class TownScene extends Phaser.Scene {
       .setDisplaySize(shown, shown).setDepth(fly ? s.y + 40 : s.y);
     if (strip) { sprite.ffDir = i % 2 ? 'right' : 'down'; sprite.setFlipX(i % 3 === 1); MMTownFauna.play(sprite, a.id, 'idle', sprite.ffDir); }
     if (!strip) sprite._cfix = 0; // cull: declared up front (rooted below; a walker while it rests far from the camera, see refreshFloraFaunaNear)
+    else sprite._crest = 0; // cycle 23 cull: a strip animal resting far from the camera (see refreshFloraFaunaNear / cullOffscreen)
     const inWater = !!s.pond && FF_IN_WATER.has(a.id);
     const spec = {
       id: a.id, name: a.name, x: s.x, y: s.y, px: s.x, py: s.y, sprite, move, pond: s.pond, ocean: s.ocean, strip,
@@ -7597,6 +7610,12 @@ class TownScene extends Phaser.Scene {
       if (!spec.strip && !spec.idle) {
         const rest = !inView && !spec.moving;
         if (rest !== (spec.sprite._cfix === 1)) { spec.sprite._cfix = rest ? 1 : 0; if (!rest) this.uncull(spec.sprite); }
+      } else if (spec.strip) {
+        // cycle 23 (L, owner decision "Change."): the same for a strip animal (an animated Sprite). Resting away from the camera it
+        // says so (_crest); the cull then keeps its box while it is beyond the cull line (see cullOffscreen). Near again, or the moment
+        // a step starts (stepFloraFauna), it takes it back and is measured on the next pass.
+        const rest = !inView && !spec.moving;
+        if (rest !== (spec.sprite._crest === 1)) { spec.sprite._crest = rest ? 1 : 0; if (!rest) this.uncull(spec.sprite); }
       }
       if (spec.idle) {
         if (spec.active && spec.idle.isPaused()) spec.idle.resume();
@@ -7652,6 +7671,7 @@ class TownScene extends Phaser.Scene {
       return;
     }
     const sprite = spec.sprite;
+    if (sprite._crest === 1) { sprite._crest = 0; this.uncull(sprite); } // cycle 23: a resting strip animal that starts to move is measured at once
     const [tx, ty] = target;
     const dx = tx - spec.px;
     const dist = Math.hypot(dx, ty - spec.py);

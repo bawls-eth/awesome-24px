@@ -57,7 +57,8 @@ const oracle = (page) => page.evaluate(() => {
   await cdp.send('HeapProfiler.startSampling', { samplingInterval: 128, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
   const passInfo = await page.evaluate((n) => new Promise((res) => {
     const s = window.__g.scene.getScene('Town'); let i = 0, passes = 0, measured = 0, last = s._cullPass;
-    const f = () => { if (s._cullPass !== last) { last = s._cullPass; passes++; measured += s._cullMeasured; } if (++i >= n) res({ passes, measured: measured / Math.max(1, passes), objects: s.sys.displayList.list.length, sprites: s.sys.displayList.list.filter((o) => o.type === 'Sprite').length }); else requestAnimationFrame(f); };
+    const SP = s.sys.displayList.list.filter((o) => o.type === 'Sprite'), PX = new Float64Array(SP.length), PY = new Float64Array(SP.length), PR = new Float64Array(SP.length); let mvSeen = 0, mvMax = 0, mvSlack = Infinity; const mvPass = () => { let m = 0; for (let k = 0; k < SP.length; k++) { const o = SP[k]; if (o.visible && (o.x !== PX[k] || o.y !== PY[k] || o.rotation !== PR[k])) m++; PX[k] = o.x; PY[k] = o.y; PR[k] = o.rotation; } if (mvSeen++) { if (m > mvMax) mvMax = m; if (s._cullMeasured - m < mvSlack) mvSlack = s._cullMeasured - m; } }; // cycle 23 (owner: measured >= MOVING sprites): sprites whose box moved since the last pass, counted on every pass
+    const f = () => { if (s._cullPass !== last) { last = s._cullPass; passes++; measured += s._cullMeasured; mvPass(); } if (++i >= n) res({ passes, measured: measured / Math.max(1, passes), objects: s.sys.displayList.list.length, sprites: s.sys.displayList.list.filter((o) => o.type === 'Sprite').length, moving: mvMax, movingPasses: mvSeen, slack: mvSlack }); else requestAnimationFrame(f); };
     requestAnimationFrame(f);
   }), N);
   const { profile } = await cdp.send('HeapProfiler.stopSampling');
@@ -72,7 +73,7 @@ const oracle = (page) => page.evaluate(() => {
   const per = (v) => Math.round(v / N);
   console.log(`Town standing still, ${passInfo.objects} objects (${passInfo.sprites} sprites), ${passInfo.passes} cull passes in ${N} frames, ${passInfo.measured.toFixed(0)} objects measured per pass: cullOffscreen ${per(self)} B/frame (with callees ${per(under)}), main.js in all ${per(main)} B/frame`);
   check('the cull ran: a pass about every 4th frame', passInfo.passes >= N / 4 - 2 && passInfo.passes <= N / 4 + 2, JSON.stringify(passInfo));
-  check('a pass measures under a third of the objects (was every one: about 800 of 970)', passInfo.measured < passInfo.objects / 3 && passInfo.measured >= passInfo.sprites, JSON.stringify(passInfo));
+  check('a pass measures under a third of the objects (was every one: about 800 of 970)', passInfo.measured < passInfo.objects / 3 && passInfo.movingPasses >= passInfo.passes - 1 && passInfo.slack >= 0, JSON.stringify(passInfo)); // cycle 23 (owner): was measured >= sprites, now >= the moving sprites on every pass
   check('cullOffscreen itself allocates under 7000 B per frame (was 14612)', per(self) < 7000, per(self) + ' B/frame');
   check('cullOffscreen with its callees (the size getters) allocates under 8500 B per frame (was 17308)', per(under) < 8500, per(under) + ' B/frame');
 
