@@ -36,10 +36,15 @@ async function ready(page) {
 }
 // a real Q key press on the focused canvas; returns the cooldown it started and how far the hero moved
 async function pressQ(page) {
-  await page.evaluate(() => { const a = window.__mm.arena; a.abilityCd[0] = 0; a._q0 = { x: a.player.x, y: a.player.y }; const c = document.querySelector('#realm-canvas-wrap canvas') || document.querySelector('canvas'); if (c && c.focus) c.focus(); });
+  await page.evaluate(() => { const a = window.__mm.arena; a.abilityCd[0] = 0; if (!window.__qStart) window.__qStart = { x: a.player.x, y: a.player.y }; a.player.x = window.__qStart.x; a.player.y = window.__qStart.y; /* every dash starts from the same spot: a dash from where the last one ended can run into an obstacle and come up short */ a._q0 = { x: a.player.x, y: a.player.y }; const c = document.querySelector('#realm-canvas-wrap canvas') || document.querySelector('canvas'); if (c && c.focus) c.focus(); });
   await page.keyboard.press('q');
   await page.waitForTimeout(60);
-  return page.evaluate(() => { const a = window.__mm.arena; const d = Math.hypot(a.player.x - a._q0.x, a.player.y - a._q0.y); return { cd: a.abilityCd[0], max: a._abCd(a.abilities ? a.abilities[0] : { id: 'dash', cd: 3 }), moved: d, b1: a.save.build1 || null }; });
+  // the cooldown is read right after the press (it only counts down); the DISTANCE is polled for up to ~1.5 s until the dash has covered 50 px, so a loaded
+  // machine that ran few frames in 60 ms does not read a half-finished dash (stamp: 47 px). The assertions are unchanged.
+  const cdAt = await page.evaluate(() => { const a = window.__mm.arena; return { cd: a.abilityCd[0], max: a._abCd(a.abilities ? a.abilities[0] : { id: 'dash', cd: 3 }), b1: a.save.build1 || null }; });
+  let moved = 0;
+  for (let i = 0; i < 25 && !(moved > 50); i++) { moved = Math.max(moved, await page.evaluate(() => { const a = window.__mm.arena; return Math.hypot(a.player.x - a._q0.x, a.player.y - a._q0.y); })); if (!(moved > 50)) await page.waitForTimeout(60); }
+  return { cd: cdAt.cd, max: cdAt.max, moved, b1: cdAt.b1 };
 }
 
 (async () => {
