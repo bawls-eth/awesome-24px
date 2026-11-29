@@ -32,9 +32,10 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
   await cdp.send('HeapProfiler.startSampling', { samplingInterval: 128, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
   const info = await page.evaluate((n) => new Promise((res) => {
     const s = window.__g.scene.getScene('Town'); let i = 0, passes = 0, measured = 0, last = s._cullPass;
+    const SP = s.sys.displayList.list.filter((o) => o.type === 'Sprite'), PX = new Float64Array(SP.length), PY = new Float64Array(SP.length), PR = new Float64Array(SP.length); let mvSeen = 0, mvMax = 0, mvSlack = Infinity; const mvPass = () => { let m = 0; for (let k = 0; k < SP.length; k++) { const o = SP[k]; if (o.visible && (o.x !== PX[k] || o.y !== PY[k] || o.rotation !== PR[k])) m++; PX[k] = o.x; PY[k] = o.y; PR[k] = o.rotation; } if (mvSeen++) { if (m > mvMax) mvMax = m; if (s._cullMeasured - m < mvSlack) mvSlack = s._cullMeasured - m; } }; // cycle 23 (owner: measured >= MOVING sprites): sprites whose box moved since the last pass, counted on every pass
     const f = () => {
-      if (s._cullPass !== last) { last = s._cullPass; passes++; measured += s._cullMeasured; }
-      if (++i >= n) { const L = s.sys.displayList.list; res({ passes, measured: measured / Math.max(1, passes), objects: L.length, sway: L.filter((o) => o._cpad > 0).length, pinned: L.filter((o) => o._cpad > 0 && o._cs === 4).length, sprites: L.filter((o) => o.type === 'Sprite').length }); } else requestAnimationFrame(f);
+      if (s._cullPass !== last) { last = s._cullPass; passes++; measured += s._cullMeasured; mvPass(); }
+      if (++i >= n) { const L = s.sys.displayList.list; res({ passes, measured: measured / Math.max(1, passes), objects: L.length, sway: L.filter((o) => o._cpad > 0).length, pinned: L.filter((o) => o._cpad > 0 && o._cs === 4).length, sprites: L.filter((o) => o.type === 'Sprite').length, moving: mvMax, movingPasses: mvSeen, slack: mvSlack }); } else requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
   }), N);
@@ -43,7 +44,9 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
   let self = 0; (function walk(n) { if (n.callFrame.functionName === 'cullOffscreen') self += n.selfSize; n.children.forEach(walk); })(profile.head);
   console.log(`INFO Town standing still: ${info.objects} objects, ${info.measured.toFixed(0)} measured per pass, cullOffscreen ${Math.round(self / N)} B/frame (not asserted: swings with machine load; 4,717 before, same machine)`);
   check('[1] the cull ran and >= 100 swaying shore images declare a reach and are pinned', info.passes >= N / 4 - 2 && info.sway >= 100 && info.pinned >= info.sway * 0.9, JSON.stringify(info));
-  check('[1] a pass measures under 22% of the objects (was 27%) and still every sprite', info.measured < info.objects * 0.22 && info.measured >= info.sprites, JSON.stringify(info));
+  // cycle 23 (owner decision "Change."): was `info.measured >= info.sprites`; far resting animals now settle, so every pass must measure
+  // at least the sprites that MOVED since the last pass (slack = the smallest measured - moving over all passes)
+  check('[1] a pass measures under 22% of the objects (was 27%) and on every pass at least every moving sprite', info.measured < info.objects * 0.22 && info.movingPasses >= info.passes - 1 && info.passes >= 10 && info.slack >= 0, JSON.stringify(info));
 
   // [2] at the shore: camera on a foam dash, exact rule evaluated fresh for every object
   const shore = await page.evaluate(() => new Promise((res) => {

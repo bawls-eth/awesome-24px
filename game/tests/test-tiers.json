@@ -2789,5 +2789,9 @@
   "cyc22-realm-build1-chooser.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc23-lead-town-cull-rest.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

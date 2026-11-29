@@ -5,6 +5,7 @@
 // Also the ID-62 treat bubble's final art (fft_treat_flower / fft_treat_fruit, same 16 x 15 contract as S's placeholder), which
 // main.js makeTreatBubble now uses. ?ffstrips=0 keeps the two animals on their SVG; the treat art is baked either way.
 // Cull budget: only the salamander is wired by default; the daddy longlegs is staged (wired with ?ffstaged=1, art checked there).
+// Cycle 23 L (owner): both are wired by default now; ?ffstaged=0 keeps the daddy longlegs on its SVG (checked there).
 // Serve the repo root first:  python3 -m http.server 8440 &
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/cyc15-art-forest-floor.test.js
 // Firebase blocked (offlineStub), offline join as an ADMIN bot, nothing written to any DB, no save written by this test.
@@ -91,16 +92,18 @@ async function sample(browser, q) {
 
 (async () => {
   const browser = await chromium.launch();
-  const def = await sample(browser, '');
-  const on = await sample(browser, '?ffstaged=1');
+  // cycle 23 (owner decision on the Town sprite budget: "Change."): the staged daddy longlegs ships by default; ?ffstaged=0 is the off
+  // switch. The old "default" check now runs on ?ffstaged=0 and the art checks on the default Town, unchanged otherwise.
+  const def = await sample(browser, '?ffstaged=0');
+  const on = await sample(browser, '');
   const off = await sample(browser, '?ffstrips=0');
   const ids = Object.keys(NEW); const P = on.px;
   // Default Town: the salamander is wired; the daddy longlegs is staged (cull budget, see SPECS) and keeps its SVG Image.
-  check('default Town: salamander wired as a 16 px animated Sprite; daddy longlegs (staged) still the SVG Image, not baked',
+  check('?ffstaged=0: salamander wired as a 16 px animated Sprite; daddy longlegs (staged) still the SVG Image, not baked',
     def.st && def.st.ids.includes('salamander') && !def.st.ids.includes('daddy_longlegs') && def.sp.salamander.length > 0 && def.sp.salamander.every((p) => p.type === 'Sprite' && p.tex === 'fft_salamander' && p.w === 16)
     && def.sp.daddy_longlegs.length > 0 && def.sp.daddy_longlegs.every((p) => p.type === 'Image' && !p.strip), JSON.stringify([def.sp.salamander[0], def.sp.daddy_longlegs[0]]));
   // ?ffstaged=1: both wired; the art checks below run on this sample.
-  check('?ffstaged=1: daddy longlegs / salamander are code art baked at 16 / 16 px', on.st && ids.every((id) => on.st.ids.includes(id) && on.st.cells[id] === NEW[id]), JSON.stringify(on.st && on.st.cells));
+  check('default Town: daddy longlegs / salamander are code art baked at 16 / 16 px', on.st && ids.every((id) => on.st.ids.includes(id) && on.st.cells[id] === NEW[id]), JSON.stringify(on.st && on.st.cells));
   check('every daddy longlegs / salamander specimen is an animated Sprite on fft_<id> at its cell', ids.every((id) => on.sp[id].length > 0
     && on.sp[id].every((p) => p.type === 'Sprite' && p.strip && p.tex === `fft_${id}` && p.w === NEW[id])), JSON.stringify(ids.map((id) => [id, on.sp[id].length, on.sp[id][0]])));
   check('anims: idle + move, right + down, 2 frames each and the down anims use their own front frames', ids.every((id) => ['idle_right', 'idle_down', 'move_right', 'move_down'].every((a) => (on.anims[`${id}_${a}`] || []).length === 2)

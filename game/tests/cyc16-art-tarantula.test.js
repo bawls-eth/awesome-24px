@@ -2,6 +2,8 @@
 // profile and a true front view (head at the bottom, legs splayed), 2 frames per action. Cull budget: it has 5 land specimens, so wiring it by
 // default would add 5 animated Sprites per cull pass (measured 197.5 -> 209.6 with the daddy longlegs also staged); it is STAGED like the daddy longlegs:
 // wired only with ?ffstaged=1; without it (and with ?ffstrips=0) the species keeps its SVG and the Town sprite count does not change.
+// Cycle 23 L (owner decision "Change."): far resting strip animals are no longer measured every cull pass, so both staged species ship by
+// default; ?ffstaged=0 and ?ffstrips=0 keep the SVG.
 // Run: BASE=http://localhost:9103/game/index.html NODE_PATH=$(npm root -g) node game/tests/cyc16-art-tarantula.test.js   (SHOTS=<dir> saves a 1280x720 zoom)
 // OFFLINE (offlineStub), ADMIN bot, literal 0 database attempts.
 const { chromium } = require('playwright');
@@ -45,23 +47,26 @@ async function sample(browser, q) {
 
 (async () => {
   const browser = await chromium.launch();
-  const D = await sample(browser, ''); await D.ctx.close();
-  check('default: tarantula keeps its SVG (staged: not baked, no Sprites, not in ffStrips)', D.r.n === 5 && !D.r.ids.includes('tarantula') && !D.r.tex.some((t) => t === 'fft_tarantula') && D.r.types.every((t) => t !== 'Sprite'), JSON.stringify(D.r));
-  check('default: salamander is still the only converted forest-floor strip (Town sprite count unchanged)', D.r.ids.includes('salamander') && !D.r.ids.includes('daddy_longlegs'), JSON.stringify(D.r.ids));
-  check('default: 0 database attempts, no page errors', D.db === 0 && D.errors.length === 0, D.db + ' ' + D.errors.join('|'));
+  // cycle 23 (owner decision on the Town sprite budget: "Change."): the staged species ship by default; ?ffstaged=0 is the off switch.
+  // The old "default" checks now run on ?ffstaged=0 and the old "?ffstaged=1" art checks on the default Town, unchanged otherwise.
+  const D = await sample(browser, '?ffstaged=0'); await D.ctx.close();
+  check('?ffstaged=0: tarantula keeps its SVG (staged: not baked, no Sprites, not in ffStrips)', D.r.n === 5 && !D.r.ids.includes('tarantula') && !D.r.tex.some((t) => t === 'fft_tarantula') && D.r.types.every((t) => t !== 'Sprite'), JSON.stringify(D.r));
+  check('?ffstaged=0: salamander is still the only converted forest-floor strip (Town sprite count unchanged)', D.r.ids.includes('salamander') && !D.r.ids.includes('daddy_longlegs'), JSON.stringify(D.r.ids));
+  check('?ffstaged=0: 0 database attempts, no page errors', D.db === 0 && D.errors.length === 0, D.db + ' ' + D.errors.join('|'));
   const O = await sample(browser, '?ffstrips=0'); await O.ctx.close();
   check('?ffstrips=0: tarantula stays on its SVG', O.r.n === 5 && !O.r.ids.includes('tarantula') && O.r.types.every((t) => t !== 'Sprite'), JSON.stringify(O.r));
-  const S = await sample(browser, '?ffstaged=1'); const r = S.r;
-  check('?ffstaged=1: 5 tarantula specimens are animated Sprites on fft_tarantula, cell 16', r.n === 5 && r.types.every((t) => t === 'Sprite') && r.tex.every((t) => t === 'fft_tarantula') && r.cell === 16, JSON.stringify({ n: r.n, types: r.types, cell: r.cell }));
-  check('?ffstaged=1: 16 x 16 frames, 1:1 (no semi-transparent pixels), >= 7 colours, two eye pixels, feet reach the ground area', !!r.px && [r.px.R0, r.px.D0].every((p) => p.w === 16 && p.h === 16 && p.semi === 0 && p.colours >= 7 && p.eyes >= 2 && p.y1 >= 13), JSON.stringify(r.px));
-  check('?ffstaged=1: profile is wider than tall; the front view is not the profile', !!r.px && r.px.R0.wid >= 13 && r.px.R0.hei <= 14 && r.distinct.frontNotProfile, JSON.stringify([r.px && r.px.R0, r.distinct]));
-  check('?ffstaged=1: every action has two distinct frames and an animation', !!r.distinct && r.distinct.idleR && r.distinct.moveR && r.distinct.idleD && r.distinct.moveD && r.anims.every(Boolean), JSON.stringify([r.distinct, r.anims]));
+  const S = await sample(browser, ''); const r = S.r;
+  check('default: the daddy longlegs ships too (baked strip)', r.ids.includes('daddy_longlegs') && r.ids.includes('tarantula') && r.ids.includes('salamander'), JSON.stringify(r.ids));
+  check('default: 5 tarantula specimens are animated Sprites on fft_tarantula, cell 16', r.n === 5 && r.types.every((t) => t === 'Sprite') && r.tex.every((t) => t === 'fft_tarantula') && r.cell === 16, JSON.stringify({ n: r.n, types: r.types, cell: r.cell }));
+  check('default: 16 x 16 frames, 1:1 (no semi-transparent pixels), >= 7 colours, two eye pixels, feet reach the ground area', !!r.px && [r.px.R0, r.px.D0].every((p) => p.w === 16 && p.h === 16 && p.semi === 0 && p.colours >= 7 && p.eyes >= 2 && p.y1 >= 13), JSON.stringify(r.px));
+  check('default: profile is wider than tall; the front view is not the profile', !!r.px && r.px.R0.wid >= 13 && r.px.R0.hei <= 14 && r.distinct.frontNotProfile, JSON.stringify([r.px && r.px.R0, r.distinct]));
+  check('default: every action has two distinct frames and an animation', !!r.distinct && r.distinct.idleR && r.distinct.moveR && r.distinct.idleD && r.distinct.moveD && r.anims.every(Boolean), JSON.stringify([r.distinct, r.anims]));
   if (SHOTS) {
     await S.page.evaluate(() => { const s = window.__g.scene.getScene('Town'); const t = s.ffSpecimens.find((p) => p.id === 'tarantula'); s.cameras.main.stopFollow(); s.cameras.main.centerOn(t.sprite.x, t.sprite.y); s.cameras.main.setZoom(6); });
     await S.page.waitForTimeout(600);
     await S.page.screenshot({ path: require('path').join(SHOTS, 'cyc16-art-tarantula-1280x720.jpg'), type: 'jpeg', quality: 80 });
   }
-  check('?ffstaged=1: 0 database attempts, no page errors', S.db === 0 && S.errors.length === 0, S.db + ' ' + S.errors.join('|'));
+  check('default: 0 database attempts, no page errors', S.db === 0 && S.errors.length === 0, S.db + ' ' + S.errors.join('|'));
   await S.ctx.close();
   await browser.close();
   done();

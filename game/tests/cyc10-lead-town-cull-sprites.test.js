@@ -53,14 +53,15 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
         // stamp fix: decor sprites that never move (flower beds, rocks) declare o._cstill and settle like images; every other sprite
         // (anything that can walk) is still measured on every pass
         const all = s.sys.displayList.list.filter((o) => o.type === 'Sprite' && o.visible && o.scrollFactorX === 1 && o.scrollFactorY === 1);
-        const L = all.filter((o) => !o._cstill); const still = all.filter((o) => o._cstill);
-        res({ helper: true, passes, calls, sprites: L.length, missed: L.filter((o) => !seen.has(o)).length, notSprite: [...seen].filter((o) => o.type !== 'Sprite').length,
+        // cycle 23 (owner decision "Change."): a strip animal resting far from the camera (_crest) is re-read on the 8th pass, not every pass
+        const L = all.filter((o) => !o._cstill && o._crest !== 1); const still = all.filter((o) => o._cstill); const rest = all.filter((o) => !o._cstill && o._crest === 1);
+        res({ helper: true, passes, calls, sprites: L.length, resting: rest.length, missed: L.filter((o) => !seen.has(o)).length, notSprite: [...seen].filter((o) => o.type !== 'Sprite').length,
           still: still.length, stillSettled: still.filter((o) => o._cs === 3).length, stillKinds: [...new Set(still.map((o) => o.texture.key))].sort().join(','), stillInHelper: still.filter((o) => seen.has(o)).length });
       } else requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
   }));
-  check('[1] sprites are measured in their own helper: once per visible world sprite per pass, and nothing else goes through it', one.helper && one.passes >= 6 && one.sprites >= 60 && one.missed === 0 && one.notSprite === 0 && Math.abs(one.calls - one.passes * one.sprites) <= one.sprites, JSON.stringify(one));
+  check('[1] sprites are measured in their own helper: once per visible world sprite (not resting far) per pass, and nothing else goes through it', one.helper && one.passes >= 6 && one.sprites >= 60 && one.missed === 0 && one.notSprite === 0 && one.calls >= one.passes * one.sprites - one.sprites && one.calls <= one.passes * one.sprites + one.sprites + one.resting * (Math.ceil(one.passes / 8) + 1), JSON.stringify(one)); // cycle 23: was |calls - passes * sprites| <= sprites over every non-still sprite; resting far animals may add at most one read per 8 passes
 
   check('[1] only decor sprites that never move (flower beds, rocks; cycle 12: statues and punk rocks) are declared still; all of them are settled and none goes through the walkers\' helper', one.helper && one.still >= 38 && one.stillKinds === 'mooncats,punkrocks,rocks,tulips' && one.stillSettled === one.still && one.stillInHelper === 0, JSON.stringify(one));
 
