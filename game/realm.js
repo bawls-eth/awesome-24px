@@ -409,6 +409,13 @@ function rmKnownSame(known, it) {
 }
 function rmTagged(it) { if (it && typeof it === 'object') it.u = rmItemTag(); return it; } // stamp a NEW item entry (returns it)
 
+// ID-64 (cycle 15 D spec, cycle 21 S): the class ability 1 (Dash) build choice, account-level in `realm.build1`. Only build B ships: "b" = quick dash,
+// cooldown x0.90 (3.00 -> 2.70 s, Dash II 2.50 -> 2.25 s), distance unchanged, everywhere except duels. "a" (long dash, solo only) is KEPT by the cleaner
+// (the spec's save rule) but has no effect yet. Missing = the default Dash. `realm.build1Ask` (0..2) = how often the choice card was put off.
+// ?build1=0 is the kill switch (the default Dash; the keys stay in the save).
+const RM_BUILD1 = { b: { cd: 0.9, dist: 1 } };
+function rmCleanBuild1(v) { return v === 'a' || v === 'b' ? v : ''; }
+function rmCleanBuild1Ask(v) { const k = Math.floor(Number(v)); return typeof v === 'number' && Number.isFinite(k) ? Math.max(0, Math.min(2, k)) : 0; }
 // Everything read back from localStorage goes through here (additive fields: old saves load as level 1).
 function rmCleanSave(s) {
   s = s && typeof s === 'object' ? s : {};
@@ -458,6 +465,7 @@ function rmCleanSave(s) {
   if (s.dust !== undefined) out.dust = rmCleanCount(s.dust); // GW forge dust: only when present (old saves stay byte-identical); corrupt -> 0
   if (s.gp !== undefined) { const gp = s.gp && typeof s.gp === 'object' && !Array.isArray(s.gp) ? s.gp : {}; out.gp = { b: Math.min(rmCleanCount(gp.b), 9999), d: Math.min(rmCleanCount(gp.d), 9999) }; }
   if (s.firstEndSeen === 1) out.firstEndSeen = 1; // cycle 10 S (ID-55): the first-session ending card was shown (additive, only when set; anything else = absent)
+  { const b1 = rmCleanBuild1(s.build1); if (b1) out.build1 = b1; const k = rmCleanBuild1Ask(s.build1Ask); if (k) out.build1Ask = k; } // ID-64 (additive, only when set)
   return out;
 }
 
@@ -482,12 +490,57 @@ function rmGearHintOwn(sv) {
   } catch (e) { /* storage full or blocked: the hint is only advice */ }
 }
 
+// cycle 21 S (stale-tab fx): a tab still running pre-cycle-19 code cleans `realm` with a cleaner that does not know `fx` and writes `realm` back whole, so
+// forged perks 2 and 3 vanish from storage (the `f` / GW problem again, but fx already shipped, so a one-deploy gate cannot help any more). Every page
+// writes the Town save with `{ ...stored, realm }` (main.js townLayerSave, mad-maze.js writeSave): the other TOP-LEVEL keys survive any old writer. So a
+// modern tab mirrors fx into the top-level additive key `realmFx` = { v: 1, m: { "<n>|<id>|<r>|<t>|<a>|<f.id>": { fx, u? } } } (only while some item has
+// fx; absent otherwise, so a save without fx stays byte-identical), and every read puts a lost fx back onto THE SAME item: same uid, id, rarity, tier, seed
+// and first perk, and the same UR tag when both carry one. A deliberate change (forge add / replace, combine) always gives the item a fresh uid + tag, so a
+// stale mirror entry never matches a changed item; the mirror is rebuilt from the live save on every write, so sold / salvaged items drop out.
+const RM_FX_KEEP_KEY = 'realmFx';
+function rmFxKey(it) { return it && it.f ? [it.n, it.id, it.r, it.t || 0, it.a || 0, it.f.id].join('|') : ''; }
+// realm save (any shape) -> the mirror record, or null when no item has fx.
+function rmFxKeepOf(sv) {
+  const c = rmCleanSave(sv); const m = {}; let any = false;
+  c.items.forEach((it) => { if (it.fx && it.f) { const e = { fx: it.fx.map((p) => ({ id: p.id, v: p.v })) }; if (it.u) e.u = it.u; m[rmFxKey(it)] = e; any = true; } });
+  return any ? { v: 1, m } : null;
+}
+// Put mirrored fx back onto items that lost it. Returns `sv` itself when nothing was restored (so callers can compare by identity), else a cleaned copy.
+function rmFxRestore(sv, keep) {
+  const m = keep && typeof keep === 'object' && !Array.isArray(keep) && keep.v === 1 && keep.m && typeof keep.m === 'object' && !Array.isArray(keep.m) ? keep.m : null;
+  if (!m || !sv || typeof sv !== 'object' || !Array.isArray(sv.items)) return sv;
+  const c = rmCleanSave(sv); let hit = false;
+  c.items.forEach((it) => {
+    if (it.fx || !it.f || !it.t) return;
+    const k = rmFxKey(it); if (!Object.prototype.hasOwnProperty.call(m, k)) return;
+    const e = m[k]; if (!e || typeof e !== 'object' || Array.isArray(e)) return;
+    if (it.u && rmCleanTag(e.u) && e.u !== it.u) return; // UR: a different item reused the uid
+    const fx = rmCleanForgedX(it.t, e.fx, it.f); if (fx) { it.fx = fx; hit = true; }
+  });
+  return hit ? rmCleanSave(c) : sv;
+}
+function rmReadFxKeep() {
+  try { const raw = localStorage.getItem(RM_SAVE_KEY); const p = raw ? JSON.parse(raw) : null; return p && typeof p === 'object' && !Array.isArray(p) ? p[RM_FX_KEEP_KEY] || null : null; } catch (e) { return null; }
+}
+// Rewrite the mirror from what storage holds now (after this tab's write). Only touches `realmFx`; never writes when nothing changes or no fx exists.
+function rmWriteFxKeep() {
+  try {
+    const raw = localStorage.getItem(RM_SAVE_KEY); const p = raw ? JSON.parse(raw) : null;
+    if (!p || typeof p !== 'object' || Array.isArray(p) || !p.realm || typeof p.realm !== 'object') return;
+    const keep = rmFxKeepOf(rmFxRestore(p.realm, p[RM_FX_KEEP_KEY]));
+    const was = p[RM_FX_KEEP_KEY] === undefined ? undefined : JSON.stringify(p[RM_FX_KEEP_KEY]);
+    if (!keep) { if (was === undefined) return; delete p[RM_FX_KEEP_KEY]; } else { if (was === JSON.stringify(keep)) return; p[RM_FX_KEEP_KEY] = keep; }
+    localStorage.setItem(RM_SAVE_KEY, JSON.stringify(p));
+  } catch (e) { /* storage full or blocked: the mirror is only a safety net */ }
+}
+
 function rmReadStoredRealm() {
   try {
     const raw = localStorage.getItem(RM_SAVE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     const r = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed.realm : null;
-    return r && typeof r === 'object' && !Array.isArray(r) ? r : null;
+    if (!(r && typeof r === 'object' && !Array.isArray(r))) return null;
+    return rmFxRestore(r, parsed[RM_FX_KEEP_KEY]); // cycle 21: fx an old tab stripped comes back on the same item
   } catch (e) { return null; }
 }
 
@@ -554,6 +607,8 @@ function rmMergeSave(mine, stored, opts) {
   out.items = items; out.nextUid = next; out.eq = eq; // equipment is per-tab
   if (a.gv || b.gv) out.gv = 1;
   if (a.firstEndSeen || b.firstEndSeen) out.firstEndSeen = 1; // ID-55: once seen in any tab, seen for good (union)
+  if (a.build1 || b.build1) out.build1 = a.build1 || b.build1; // ID-64: both set and different = this tab's (a deliberate latest choice)
+  if (a.build1Ask || b.build1Ask) out.build1Ask = Math.max(a.build1Ask || 0, b.build1Ask || 0); // ID-64: the card's put-off count only grows
   if (a.dust !== undefined || b.dust !== undefined) { const ad = a.dust || 0; const bs = Number.isFinite(opts.baseDust) ? opts.baseDust : ad; const bd = b.dust !== undefined ? b.dust : (a.dust !== undefined ? bs : 0); out.dust = Math.max(0, bd + (ad - bs)); } // three-way like shards. SV1: a stored save WITHOUT the key was rewritten by a pre-535faf6 tab (a modern cleaner keeps `dust: 0`), so it says nothing about dust: read it as unchanged (the base), never as 0
   if (a.gp || b.gp) { const ga = a.gp || { b: 0, d: 0 }, gb = b.gp || { b: 0, d: 0 }; const bs = opts.baseGp; // storage's gp at this tab's last sync: three-way like shards, so an in-tab reset / increment survives while another tab's change is added
     out.gp = bs ? { b: Math.max(0, gb.b + (ga.b - bs.b)), d: Math.max(0, gb.d + (ga.d - bs.d)) } : { b: Math.max(ga.b, gb.b), d: Math.max(ga.d, gb.d) }; }
@@ -563,10 +618,11 @@ function rmMergeSave(mine, stored, opts) {
 class RealmArena {
   constructor({ container, save, onSave, onExit, seed }) {
     this.container = container;
-    this._onSave = onSave || (() => {});
+    const pageSave = onSave || (() => {});
+    this._onSave = (s) => { const r = pageSave(s); if (r !== false) rmWriteFxKeep(); return r; }; // cycle 21: after the page's write, mirror fx into the top-level `realmFx` an old tab never strips
     this.onSave = (sv) => { this._saveDirty = false; if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = 0; } this.saveWrites = (this.saveWrites || 0) + 1; return this._persist(sv); }; // every save goes through the cross-tab merge first (and covers a pending saveSoon, review F16)
     this.onExit = onExit || (() => {});
-    this.save = rmCleanSave(save);
+    this.save = rmCleanSave(rmFxRestore(save, rmReadFxKeep())); // cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
     this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
     this._hitFxOff = rmFlagOff('hitfx'); this._ebTrails = 0; this.dungeon = null; this.fixedWorld = null; this._dv = null; this._dvOff = rmFlagOff('dview'); // optional run controller + fixed-size world (Mad Maze dungeons); null = classic waves
     this.world = null; this.mode = 'waves'; this.camera = { x: 0, y: 0, vw: 960, vh: RM_SHORT }; this._camF = { x: 0, y: 0 }; // setWorld / setMode: a scrolling world with a camera (null = the screen is the world, today's behaviour)
@@ -1830,14 +1886,33 @@ class RealmArena {
   // Nova bolts: 16, or 20 once Nova II is unlocked (L11). A co-op guest keeps 16 (the host fires a guest's Nova with 16).
   _novaBolts() { return this._unl() && this.role !== 'guest' && typeof MMUnlocks.novaBolts === 'function' ? MMUnlocks.novaBolts(this.heroLevel()) : 16; }
   // An ability's cooldown after the unlock nodes: Dash II (L16: 3 -> 2.5 s) and `ab` cooldown mods (e.g. trickster Slippery x0.87). 'set' first, then 'mul'.
+  // ID-64: the build multiplier applies AFTER the clamp to the base cooldown (cycle 15 trap 1) and also with no hero / ?unlocks=0 (trap 2: an account choice).
   _abCd(ab) {
     const u = ab && ab.id === 'dash' ? this._unl() : null;
-    if (!u) return ab.cd;
-    let cd = typeof MMUnlocks.dashCooldown === 'function' ? MMUnlocks.dashCooldown(this.heroLevel()) : ab.cd;
-    u.ab.forEach((m) => { if (m.ability === 'dash' && m.field === 'cooldown' && m.mode === 'set' && Number.isFinite(m.v)) cd = m.v; });
-    u.ab.forEach((m) => { if (m.ability === 'dash' && m.field === 'cooldown' && m.mode === 'mul' && Number.isFinite(m.v)) cd *= m.v; });
-    cd = Math.max(1, Math.min(ab.cd, cd));
+    const bm = ab && ab.id === 'dash' ? this.build1Mul().cd : 1;
+    if (!u && bm === 1) return ab.cd;
+    let cd = ab.cd;
+    if (u) {
+      cd = typeof MMUnlocks.dashCooldown === 'function' ? MMUnlocks.dashCooldown(this.heroLevel()) : ab.cd;
+      u.ab.forEach((m) => { if (m.ability === 'dash' && m.field === 'cooldown' && m.mode === 'set' && Number.isFinite(m.v)) cd = m.v; });
+      u.ab.forEach((m) => { if (m.ability === 'dash' && m.field === 'cooldown' && m.mode === 'mul' && Number.isFinite(m.v)) cd *= m.v; });
+      cd = Math.max(1, Math.min(ab.cd, cd));
+    }
+    cd = Math.max(1, cd * bm);
     return this.role === 'guest' ? Math.max(2.4, cd) : cd; // the host enforces 2.4 s between a guest's dashes
+  }
+  // ID-64: the Dash build's { cd, dist } multipliers. Default (no build1, "a" not shipped yet, a duel, ?build1=0) = { cd: 1, dist: 1 }.
+  build1Mul() {
+    const b = this.save ? rmCleanBuild1(this.save.build1) : '';
+    if (!b || !RM_BUILD1[b] || (this.team && this.team.isPvp) || rmFlagOff('build1')) return { cd: 1, dist: 1 };
+    return RM_BUILD1[b];
+  }
+  // ID-64: choose the Dash build ("b" = quick dash). Free, any time; written at once through the cross-tab merge. Returns false for anything else.
+  setBuild1(v) {
+    if (!this.save || v !== 'b' || !RM_BUILD1[v]) return false;
+    this.save.build1 = v;
+    this.onSave(this.save);
+    return true;
   }
   // Additive hook: the class signature ability from MMClasses.arenaSignature(classId). It replaces the F slot (Overdrive) at its level.
   // null / unknown kind = today's behaviour. Never active in team duels (the Dash is the only ability there).

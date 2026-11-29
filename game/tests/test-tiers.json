@@ -2765,5 +2765,21 @@
   "cyc20-ui-forge-cap.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc21-fx-keep.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc21-realm-fx-stale-tab.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
+  "cyc21-id64-dash-build.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc21-realm-dash-build.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
