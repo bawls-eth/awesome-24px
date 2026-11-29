@@ -83,7 +83,7 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
       // back home: the player again
       cam.startFollow(s.localBody || s.player, true); for (let k = 0; k < 16; k++) await nextPass();
       // [5] a resting animal starts to walk (far from the camera): measured on every pass while it walks
-      const b = resting()[0]; b.active = true; s.stepFloraFauna(b);
+      const b = resting()[0]; b.active = true; b.moving = true; s.stepFloraFauna(b); // as refreshFloraFaunaNear starts a walk
       out.walk = { crestNow: b.sprite._crest, passes: 0, measured: 0, moved: 0 };
       const x0 = b.sprite.x, y0 = b.sprite.y;
       for (let k = 0; k < 5; k++) { await nextPass(); out.walk.passes++; if (read.has(b.sprite)) out.walk.measured++; }

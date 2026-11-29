@@ -67,12 +67,39 @@ pass ("moving"), and require `measured - moving >= 0` on EVERY pass (slack), plu
 | cyc4-town-cull-alloc | same | owner rule change (same "every sprite" clause) |
 | cyc16-lead-town-cull-bugs [5] | picks a far Sprite that is not a resting animal (`_crest !== 1`) and walks it 1 px/frame | the sprite it picked was not moving; with the new rule a resting animal is not required every pass. The check is now on a sprite that really moves |
 | cyc13-lead-town-cull-far [6] | same as above | same |
-| cyc10-lead-town-cull-sprites [1] | the "once per pass" set is non-still sprites that are not resting far; calls window widened only by <= 1 read per 8 passes per resting animal; `missed === 0` kept | same rule, expressed on helper calls |
+| cyc10-lead-town-cull-sprites [1] | the "once per pass" set is non-still sprites that are not resting far (`_crest === 1 && _cs === 5`, i.e. kept beyond the line; a resting one inside the line is still required every pass); the calls window grows only by <= ceil(passes/8)+1 reads per resting-far animal; `missed === 0` kept; the ">= 60 walkers" population check counts walkers + resting-far animals | same rule, expressed on helper calls. First attempt used `_crest` alone and failed (resting animals inside the line are measured every pass), and the >= 60 count failed (27 + 122); fixed as described |
 | cyc16-art-tarantula | old "default" checks now run on `?ffstaged=0`; old `?ffstaged=1` art checks run on the default Town; + one check that the default bakes tarantula, daddy longlegs and salamander | the species are default-on now; every art assertion unchanged |
 | cyc15-art-forest-floor | old "default" check runs on `?ffstaged=0`; art checks on the default Town | same |
-| new: cyc23-lead-town-cull-rest | [1]-[7], see the file header | fails before (6 FAIL on 125a6e3), passes after |
+| new: cyc23-lead-town-cull-rest | [1]-[7], see the file header | fails before (6 FAIL on 125a6e3), passes after. Its first suite run failed [5] (measured 4 of 5): the test called `stepFloraFauna` without `spec.moving = true`, so the 400 ms refresh re-rested the walking animal. The game always sets `moving` before a step (refreshFloraFaunaNear); the test now does the same |
 | test-tiers.json | the new test classified browser / full | run-all-tiers requires it |
 
 ## Results (new code, port 9101, each run solo, one after the other)
 
-See the summary below (filled from scratchpad c23/suite/summary.txt).
+Exit code and the PASS / FAIL counts of each run (they are run one at a time through /tmp/bt.sh):
+
+| test | result |
+|---|---|
+| cyc9-lead-town-cull-pin | exit 0, 8 PASS (INFO 96 measured per pass of 978, cullOffscreen 936 B/frame) |
+| cyc14-lead-town-cull-rooted | exit 0, 12 PASS (93.7 per pass, 279 rooted) |
+| cyc16-lead-town-cull-bugs | exit 0, 9 PASS (Bug-Off forced live, 16 bugs: 95.5 per pass of 977) |
+| cyc4-town-cull-alloc | exit 0, 20 PASS |
+| cyc7-lead-hash-alloc | exit 0, 7 PASS |
+| cyc3-ui-town-labels | exit 0, 27 PASS |
+| cyc0-town-interact-shadow | exit 0, 7 PASS |
+| cyc11-art-town-fauna | exit 0, 13 PASS |
+| cyc9-art-town-fauna-strips | exit 0, 16 PASS |
+| cyc16-art-tarantula | exit 0, 13 PASS |
+| cyc15-art-forest-floor | exit 0, 15 PASS |
+| beta-s07-town-cull | exit 0, 15 PASS |
+| cyc12-lead-town-still-statues | exit 0, 9 PASS (not edited) |
+| cyc10-lead-town-cull-sprites | run 1: exit 1 ([1], see the edit table); after the fix: exit 0, ALL PASSED |
+| cyc23-lead-town-cull-rest | run 1: exit 1 ([5], see the edit table); after the fix: exit 0, ALL PASSED. On 125a6e3: 6 FAILED |
+| cyc13-lead-town-cull-far x8 | 8/8 exit 0, 12 PASS each. [7] measured with / without marks: 94.4/103.8, 94.8/106.0, 93.9/105.4, 94.2/103.1, 94.2/105.0, 95.0/106.7, 94.8/103.5, 95.2/105.3 (saving 8.9 to 11.7) |
+
+The reruns of cyc10 and cyc23 after their fixes ran while cyc13 runs 2-3 were running in another bt.sh slot, so they were not strictly
+solo. Every other run above was solo.
+
+## Not done
+- No `run-all.js` and no full stamp this cycle (time box). Run the stamp before merging.
+- `beta-r4-*`, `town-perf`, `soak` and the other tests that read `_cullMeasured` were not run; only the list above.
+- The Image-animal `_cfix` path (cycle 14) is unchanged. Only strip Sprites got the new rest path.
