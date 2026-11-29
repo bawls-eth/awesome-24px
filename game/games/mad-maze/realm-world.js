@@ -3182,6 +3182,68 @@
     }
     function onFeKey(ev) { if (feOpen && ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); feClose('esc'); } }
 
+    // ---------- cycle 22 S, ID-64: the Dash choice card (cycle 15 D spec + cycle 13 U card rules) ----------
+    // A level-up to Lv 5+ while no Dash choice exists (realm.build1 absent; old saves) and realm.build1Ask < 2 queues ONE card: "Quick dash" / "Normal dash"
+    // (both real choices: Normal is stored as "n") and "Decide later" (build1Ask + 1, so the card comes back at most once more, at a later level-up, never a
+    // third time). It waits until the Level banner is gone (2.2 s) and the moment is quiet (feQuietWhy: no enemy within 420 px, no boss / event / Trial /
+    // dungeon / team room / panel), and never while the ID-55 card or an ID-53 hint is up. It sits at the TOP of the screen (the hero stays visible in the
+    // middle), focus goes to the first option, Esc = Decide later, focus returns to the game. An enemy within 300 px closes it without counting as a put-off
+    // (it comes back at the next quiet moment, up to 2 times per level-up). ?build1card=0 turns the card off (the Settings line stays).
+    const B1_ON = !/[?&]build1card=0(&|$)/.test(qs0) && typeof arena.setBuild1 === 'function';
+    const b1 = { lv: arena.save ? arena.save.level | 0 : 0, due: false, wait: 0, open: false, shown: 0, retry: 0, sec: 0, why: '' };
+    const b1El = document.createElement('section'); b1El.id = 'rw-build1'; b1El.hidden = true; b1El.setAttribute('role', 'dialog'); b1El.setAttribute('aria-labelledby', 'rw-b1-head');
+    if (B1_ON) {
+      const st = document.createElement('style'); st.id = 'rw-build1-css';
+      st.textContent = '#rw-build1{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;box-sizing:border-box;width:min(360px,calc(100vw - 12px));'
+        + 'max-height:44vh;overflow:auto;padding:8px;background:#1c1830;border:2px solid #c9a7ff;border-radius:6px;color:#fff;font:13px/1.3 monospace;box-shadow:0 2px 0 #000}'
+        + '#rw-build1[hidden]{display:none}#rw-build1 h3{margin:0 0 6px;font-size:13px;text-align:center}#rw-build1 .b1-opts{display:flex;gap:6px}'
+        + '#rw-build1 button{flex:1 1 0;min-width:0;min-height:44px;font:12px/1.25 monospace;color:#fff;background:#3a2f63;border:2px solid #8f7ad6;border-radius:4px;padding:4px;cursor:pointer}'
+        + '#rw-build1 button:focus-visible{outline:3px solid #ffe27a;outline-offset:1px}#rw-build1 .b1-later{display:block;width:100%;margin-top:6px;background:#2a2440;border-color:#5d5180}'
+        + '@media (max-width:300px),(max-height:480px){#rw-build1 .b1-d{display:none}#rw-build1{padding:6px}}'; // a small phone: the short labels, so all three buttons fit without scrolling
+      document.head.appendChild(st); ov.appendChild(b1El);
+    }
+    const b1Fmt = (v) => (Math.round(v * 10) / 10).toFixed(1) + ' s';
+    function b1Need() { const sv = arena.save; return !!sv && !sv.build1 && (sv.build1Ask | 0) < 2 && (sv.level | 0) >= 5; }
+    function b1Close(why) {
+      if (!b1.open) return; b1.open = false; b1.why = why; b1El.hidden = true; window.removeEventListener('keydown', onB1Key, true);
+      if (why === 'danger' && b1.retry < 2 && b1Need()) { b1.retry++; b1.due = true; b1.wait = 10; }
+      const cw = document.getElementById('realm-canvas-wrap'); if (cw) { try { cw.focus({ preventScroll: true }); } catch (e) { cw.focus(); } }
+    }
+    function b1Pick(v) { try { arena.setBuild1(v); } catch (e) { /* storage blocked: chosen for this visit */ } b1.due = false; b1Close('pick-' + v); try { arena._syncAbilities(); } catch (e) { /* cosmetic */ } }
+    function b1Later() { try { arena.build1Later(); } catch (e) { /* storage blocked */ } b1.due = false; b1Close('later'); }
+    function b1Show() {
+      const cds = arena.build1Cds(); b1El.textContent = '';
+      const h = document.createElement('h3'); h.id = 'rw-b1-head'; h.textContent = 'Choose your Dash'; const hs = document.createElement('span'); hs.className = 'b1-d'; hs.textContent = ' (change it any time in Settings)'; h.appendChild(hs);
+      const row = document.createElement('div'); row.className = 'b1-opts';
+      const mk = (id, txt, fn, cls, d) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = txt; if (d) { const sp = document.createElement('span'); sp.className = 'b1-d'; sp.textContent = d; b.appendChild(sp); } if (cls) b.className = cls; b.addEventListener('click', fn); return b; };
+      const q = mk('rw-b1-quick', 'Quick dash (' + b1Fmt(cds.b) + ')', () => b1Pick('b'), '', ': ready a little sooner');
+      const n = mk('rw-b1-normal', 'Normal dash (' + b1Fmt(cds.n) + ')', () => b1Pick('n'), '', ': as it is');
+      row.append(q, n);
+      b1El.append(h, row, mk('rw-b1-later', 'Decide later', () => b1Later(), 'b1-later'));
+      b1El.hidden = false; b1.open = true; b1.shown++; b1.sec = 1; window.addEventListener('keydown', onB1Key, true);
+      try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); }
+    }
+    function onB1Key(ev) { if (b1.open && ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); b1Later(); } }
+    function b1Tick(dt) {
+      if (!B1_ON || !arena.save) return;
+      const lv = arena.save.level | 0;
+      if (lv > b1.lv) { b1.lv = lv; if (b1Need() && !arena.team) { b1.due = true; b1.wait = 2.2; b1.retry = 0; } } // a level-up (the banner shows 2 s)
+      if (b1.open) {
+        if (arena.save.build1 || (arena.save.build1Ask | 0) >= 2) { b1.due = false; b1Close('other-tab'); return; } // chosen in another tab
+        b1.sec -= dt; if (b1.sec > 0) return; b1.sec = 0.5;
+        const p = arena.player; const es = arena.enemies || [];
+        for (let i = 0; i < es.length; i++) { const e = es[i]; if (e && e.active && Math.hypot(e.x - p.x, e.y - p.y) < FE_NEAR) { b1Close('danger'); return; } }
+        if (arena.state !== 'play' || bossRect() || rush.on) b1Close('danger');
+        return;
+      }
+      if (!b1.due) return;
+      if (!b1Need()) { b1.due = false; return; }
+      b1.wait -= dt; if (b1.wait > 0) return; b1.wait = 0.5;
+      if (feOpen || jh.on) { b1.why = 'card'; return; }
+      b1.why = feQuietWhy(); if (b1.why) return;
+      b1Show();
+    }
+
     const hooks = {
       onStart() {
         exploreLive = false; exploreCells = 0; exploreT = 0;
@@ -3214,7 +3276,7 @@
           bossT -= dt; if (bossT <= 0) { bossT = 0.5; bossTick(); }
           sweepT -= dt; if (sweepT <= 0) { sweepT = 1; sweepLost(); }
         }
-        restTick(); jhTick(dt); feTick(dt); portalTick(); pickTick(dt); nexusTick(); keyTick(dt); fbTick(dt); exploreTick(dt); quietTick(dt); rushTick(dt);
+        restTick(); jhTick(dt); feTick(dt); b1Tick(dt); portalTick(); pickTick(dt); nexusTick(); keyTick(dt); fbTick(dt); exploreTick(dt); quietTick(dt); rushTick(dt);
         if (save.questBags) deliverQuestBags();
         if (SITES) siteTick(dt);
         lastEvClock = eventClock();
@@ -3287,6 +3349,7 @@
 
     const api = {
       seed, world, genMs, SAVE_KEY, TILE, CPX, MAX_CHUNKS,
+      build1Card: () => ({ on: B1_ON, open: b1.open, due: b1.due, shown: b1.shown, why: b1.why, retry: b1.retry }), // cycle 22 S (ID-64) test hook
       chunkCount: () => chunks.size, chunkBuilds: () => chunkBuilds, fieldStats: () => Object.assign({ on: FIELD_DETAIL }, fieldStat), treeFix: () => treeFixApi(), bakeChunk: (cx, cy) => buildChunk(cx, cy).cv, terrainName: (tx, ty) => TN[terrain[ty * ww + tx]] || '', hasTransition: (tx, ty) => !!transitionAt(tx, ty, drawT[ty * ww + tx]), drawName: (tx, ty) => TN[drawT[ty * ww + tx]] || '', smoothStats: () => Object.assign({}, smoothStat, { corners: cornerStat.filled, icorners: icornerStat.filled, icornerOn: icornerStat.on }), bakeStats: () => ({ edge: Object.assign({}, edgeStat), shade: Object.assign({}, shadeStat) }),  artTiles: () => artTiles, miniDraws: () => miniDraws, // W-03 hooks: bakeChunk / terrainName / hasTransition / bakeStats
       slam: { on: SLAM_ON, hits: () => slamHits, winds: () => slamWinds }, zone: () => lastZone, fireBudget: { on: FB_ON, capFor: ebCapFor, now: () => (arena.fireBudget ? Object.assign({}, arena.fireBudget) : null), live: () => arena._ebLive, capped: () => arena._ebCapped }, danger: () => ({ on: DANGER_ON, now: dangerNow, hidden: dangerEl.classList.contains('hidden'), el: dangerEl.isConnected }), zoneGrad: { on: ZGRAD, bands: world.bands || 'classic', recLv, last: () => lastCross, crossings: () => crossN, slowLeft: () => Math.max(0, slowUntil - arena.clock), moveScale: () => moveScaleAt(arena.player.x, arena.player.y) }, hudText: () => ({ zone: zName.textContent, coords: zCoords.textContent, arrow: arrowDeg }),
       tileAt: (x, y) => O.tileAt(world, Math.floor(x / TILE), Math.floor(y / TILE)), solidAt, shotSolidAt, nearestFree,

@@ -810,6 +810,7 @@
       else if (k === 'autoFire' && AX2) { arena.setAutoFire(!arena.access2().autoFire); axRender(); }
       else if (k === 'aimToggle' && AX2) { arena.setAimToggle(!arena.access2().aimToggle); axRender(); }
       else if (k === 'shapes' && AX2) { arena.setBulletShapes(!arena.access2().shapes); axRender(); }
+      else if (k === 'build1') { if (arena.setBuild1(v === 'b' ? 'b' : 'n')) { try { arena._syncAbilities(); } catch (e2) { /* cosmetic */ } } axRender(); const nb = axEl.querySelector('button[data-ax="build1"][data-v="' + v + '"]'); if (nb) nb.focus({ preventScroll: true }); }
       else if (k === 'shared') { const P = SHARED ? SHARED.panel() : null; if (P) { axClose(); P.open(); } }
       else if (k === 'done') axClose();
       else axSet(k, !axPrefs[k]);
@@ -837,6 +838,11 @@
       tog('autoFire', 'Auto-fire at the nearest enemy', c.autoFire);
       tog('aimToggle', 'Aim: tap to toggle (instead of hold)', c.aimToggle);
       tog('shapes', 'Bullet shapes', c.shapes || p.palette !== 'normal', p.palette !== 'normal' ? ' (always with this palette)' : '');
+    }
+    if (typeof arena.setBuild1 === 'function' && arena.save) { // cycle 22 S, ID-64: the Dash choice line (free, any time; the newest choice wins in every tab)
+      const cds = arena.build1Cds(); const f = (v) => (Math.round(v * 10) / 10).toFixed(1) + ' s'; const cur = arena.save.build1 === 'b' ? 'b' : 'n';
+      const g = sec('Dash (Q)'); g.id = 'mm-set-build1';
+      choice(g, 'build1', 'n', 'Normal dash ' + f(cds.n), cur === 'n'); choice(g, 'build1', 'b', 'Quick dash ' + f(cds.b), cur === 'b');
     }
     if (SHARED) { const sb = mkEl('button', 'rm-tog', '🔊 Sound, music, aim assist...'); sb.type = 'button'; sb.id = 'mm-settings-shared'; sb.dataset.ax = 'shared'; axBody.appendChild(sb); }
     const d = mkEl('button', 'rm-btn', 'Done'); d.type = 'button'; d.dataset.ax = 'done'; axBody.appendChild(d);

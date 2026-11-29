@@ -2781,5 +2781,13 @@
   "cyc21-realm-dash-build.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc22-build1-choice.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc22-realm-build1-chooser.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
