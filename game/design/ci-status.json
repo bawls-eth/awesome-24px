@@ -1,9 +1,9 @@
 {
-  "sha": "70e539d7ef0d5e43d23c680f1ced8b93bc1cc401",
-  "generated_utc": "2026-11-29T11:03:19Z",
+  "sha": "d4c9ef42989658ae4c96bb0f6457c713c64a1bc6",
+  "generated_utc": "2026-11-29T17:49:44Z",
   "full_suite_green": true,
   "beta_green": null,
-  "suites_passed": 680,
-  "suites_total": 680,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 669/680 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): archipelago-perf.test.js, beta-r4-b08-passive-2min.test.js, beta-r4-replay-doors.test.js, beta-s07-town-cull.test.js, cyc12-lead-realm-listeners.test.js, cyc2-art-isles-field.test.js, cyc21-realm-dash-build.test.js, isles-tundra-mars.test.js, shot-readability.test.js, world-firebudget.test.js, world-gradient.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 682,
+  "suites_total": 682,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 676/682 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): arena-world-hooks.test.js, beta-r4-b08-passive-2min.test.js, cyc12-lead-realm-listeners.test.js, cyc21-realm-dash-build.test.js, cyc5-ui-isles-compact.test.js, isles-access.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
