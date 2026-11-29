@@ -1,0 +1,119 @@
+{
+  "batch": "t19-mountain-goat",
+  "assets": [
+    {
+      "id": "ff_mountain_goat_idle",
+      "path": "fauna/ff_mountain_goat_idle.png",
+      "category": "fauna",
+      "species": "mountain_goat",
+      "class": "ff_mountain_goat",
+      "native_cell": 64,
+      "action": "idle",
+      "dir": "right",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 2,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_mountain_goat_move",
+      "path": "fauna/ff_mountain_goat_move.png",
+      "category": "fauna",
+      "species": "mountain_goat",
+      "class": "ff_mountain_goat",
+      "native_cell": 64,
+      "action": "move",
+      "dir": "right",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_mountain_goat_caught",
+      "path": "fauna/ff_mountain_goat_caught.png",
+      "category": "fauna",
+      "species": "mountain_goat",
+      "class": "ff_mountain_goat",
+      "native_cell": 64,
+      "action": "caught",
+      "dir": "right",
+      "frames": 1,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 0,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_mountain_goat_idle_down",
+      "path": "fauna/ff_mountain_goat_idle_down.png",
+      "category": "fauna",
+      "species": "mountain_goat",
+      "class": "ff_mountain_goat",
+      "native_cell": 64,
+      "action": "idle",
+      "dir": "down",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 2,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_mountain_goat_move_down",
+      "path": "fauna/ff_mountain_goat_move_down.png",
+      "category": "fauna",
+      "species": "mountain_goat",
+      "class": "ff_mountain_goat",
+      "native_cell": 64,
+      "action": "move",
+      "dir": "down",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_mountain_goat_caught_down",
+      "path": "fauna/ff_mountain_goat_caught_down.png",
+      "category": "fauna",
+      "species": "mountain_goat",
+      "class": "ff_mountain_goat",
+      "native_cell": 64,
+      "action": "caught",
+      "dir": "down",
+      "frames": 1,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 0,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    }
+  ]
+}
