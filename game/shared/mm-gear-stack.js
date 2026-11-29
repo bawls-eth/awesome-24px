@@ -34,6 +34,11 @@
   const KEYS = Object.freeze(['keen', 'blast', 'venom', 'swift', 'reach', 'leech', 'pierce', 'vital', 'ward', 'fleet', 'resist', 'mend', 'hp', 'guard', 'speed', 'status', 'dmg', 'rate', 'shards', 'xp', 'iframes']);
   const SIGNED = Object.freeze(['speed']); // armor speed may be negative (heavy armor); every other key is floored at 0
   const HARD = Object.freeze({ keen: 0.5, resist: 0.4, pierce: 3 }); // the existing hard caps (crit 50%, resist 40%, pierce 3); realm.js applies them too
+  // cycle 24 (owner: weapon perks stack as levels "to max weapons to very high levels"): a source may carry `lv` = { key: value }, the EXTRA value of
+  // forge-levelled weapon perks above their level-1 value (MMGearForge levels). It is added AFTER the normal power soft cap, so every source that is not a
+  // levelled perk is capped exactly as before (knee, HEADROOM 0.14), and the power product with the level excess has its own explicit ceiling LEVEL_CEIL.
+  // Then the same HARD caps (crit 50%, pierce 3, ...) apply to the totals. No `lv` source = byte-identical output to cycle 23.
+  const LEVEL_CEIL = 1.9; // weapon power product ceiling for forge-levelled weapons (was 1.1596 at T12): tools/power-headroom-sim.js, beta/cycle24-systems.md
   const isInt = (v) => num(v) && Math.floor(v) === v;
   function capOf(t) { return isInt(t) && t >= 7 && t <= 12 ? CAPS[t >= 11 ? 2 : t >= 9 ? 1 : 0] : 1; }
   // knee(tiers) -> the product of the per-item power caps of the power-carrying pieces (1 with none).
@@ -107,6 +112,23 @@
         if (s2 >= 0) { totals.blast = b; fr.forEach((k) => { totals[k] = raw[k] * s2; }); }
       }
     }
+    // cycle 24: forge-level excess (see LEVEL_CEIL)
+    const lvl = {}; let lvAny = false;
+    (Array.isArray(sources) ? sources.slice(0, 64) : []).forEach((s) => {
+      const m = s && typeof s === 'object' && !Array.isArray(s) && s.lv && typeof s.lv === 'object' && !Array.isArray(s.lv) ? s.lv : null; if (!m) return;
+      KEYS.forEach((k) => { if (has(m, k) && num(m[k]) && m[k] > 0) { (lvl[k] || (lvl[k] = [])).push(m[k]); lvAny = true; } });
+    });
+    let lvInfo = null;
+    if (lvAny) {
+      const lr = {}; Object.keys(lvl).sort().forEach((k) => { const l = lvl[k].sort((a, b) => a - b); let v = 0; l.forEach((x) => { v += x; }); lr[k] = v; });
+      const base = power(totals), withLv = (sc) => { const t = {}; POWER_IDS.forEach((k) => { t[k] = totals[k] + (lr[k] || 0) * sc; }); return t; };
+      const ceil = Math.max(base, LEVEL_CEIL), Praw = power(withLv(1));
+      let sc = 1;
+      if (Praw > ceil) { let lo = 0, hi = 1; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (power(withLv(mid)) <= ceil) lo = mid; else hi = mid; } sc = lo; }
+      POWER_IDS.forEach((k) => { if (lr[k]) totals[k] += k === 'blast' ? Math.floor(lr[k] * sc) : lr[k] * sc; }); // blast stays whole pixels (floored: never above the ceiling)
+      Object.keys(lr).forEach((k) => { if (POWER_IDS.indexOf(k) < 0) totals[k] += lr[k]; }); // reach / leech / pierce: the hard caps below still apply
+      lvInfo = Object.freeze({ raw: Praw, ceil: ceil, eff: power(totals), scale: sc, base: base });
+    }
     Object.keys(HARD).forEach((k) => { totals[k] = Math.min(HARD[k], totals[k]); });
     Object.keys(CURVES).forEach((k) => { // per-stat soft caps (a folded key such as ward / fleet shares its stat's curve, pro rata)
       const c = CURVES[k], w = c.with || null, x = raw[k] + (w ? raw[w] : 0), e = eff(k, x);
@@ -121,11 +143,11 @@
       Object.keys(m).forEach((id) => { if (/^[a-zA-Z]{1,16}$/.test(id) && num(m[id]) && m[id] > 0) (rl[id] || (rl[id] = [])).push(m[id]); });
     });
     Object.keys(rl).sort().forEach((id) => { const l = rl[id].sort((a, b) => a - b); let v = 0; l.forEach((x) => { v += x; }); rm[id] = Math.min(HARD.resist, v); });
-    return Object.freeze({ totals: Object.freeze(totals), raw: Object.freeze(raw), resMap: Object.freeze(rm), power: Object.freeze({ raw: P, knee: kn, hard: kn + (kn - 1) * hr, eff: power(totals), scale: scale }) });
+    return Object.freeze({ totals: Object.freeze(totals), raw: Object.freeze(raw), resMap: Object.freeze(rm), power: Object.freeze({ raw: P, knee: kn, hard: kn + (kn - 1) * hr, eff: power(totals), scale: scale, lv: lvInfo }) });
   }
   // isOn(search) -> false only for ?stack=0 (any duplicate 0 wins, like realm.js rmFlag).
   function isOn(search) {
     try { if (typeof URLSearchParams === 'undefined') return true; return new URLSearchParams(String(search || '')).getAll('stack').map((v) => String(v).trim()).indexOf('0') < 0; } catch (e) { return true; }
   }
-  return Object.freeze({ CAPS, HEADROOM, CURVES, POWER_IDS, KEYS, HARD, capOf, knee, power, soft, eff, stack, isOn });
+  return Object.freeze({ CAPS, HEADROOM, LEVEL_CEIL, CURVES, POWER_IDS, KEYS, HARD, capOf, knee, power, soft, eff, stack, isOn });
 });

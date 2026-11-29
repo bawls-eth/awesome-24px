@@ -2797,5 +2797,17 @@
   "cyc23-lead-town-cull-rest.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc24-forge-levels.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc24-realm-forge-levels.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
+  "cyc24-realm-lv-stale-tab.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

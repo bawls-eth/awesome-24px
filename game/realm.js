@@ -272,21 +272,27 @@ function rmCleanSig(id, t, a, sig) {
   if (typeof MMGear !== 'undefined' && MMGear && typeof MMGear.clean === 'function') { const c = MMGear.clean({ n: 1, id, r: 0, t, a, sig }); return c && c.sig ? c.sig : ''; }
   return (id === 'sparkwand' || RM_WPN_ID.test(id)) && RM_SIG_IDS.indexOf(sig) >= 0 ? sig : '';
 }
-function rmCleanForged(t, f) {
+// cycle 24 (forge levels): `l` = the perk level, kept only on a WEAPON item (id given and not arm_) as an integer 2..RM_PERK_LV_MAX (= MMGearForge.MAX_LEVEL);
+// absent / 1 / hostile -> no `l` (level 1), so an old item stays byte-identical. The stored v stays the level-1 value.
+const RM_PERK_LV_MAX = 10;
+const rmLvOf = (p) => (p && typeof p === 'object' && Number.isInteger(p.l) && p.l >= 2 && p.l <= RM_PERK_LV_MAX ? p.l : 1);
+function rmCleanForged(t, f, id) {
   if (!(t >= 7) || !f || typeof f !== 'object' || Array.isArray(f) || typeof f.id !== 'string') return null;
   const ok = typeof MMGearAffix !== 'undefined' && MMGearAffix && MMGearAffix.AFFIXES ? Object.prototype.hasOwnProperty.call(MMGearAffix.AFFIXES, f.id) : RM_AFFIX_IDS.indexOf(f.id) >= 0;
   const v = Number(f.v);
   if (!ok || !(typeof f.v === 'number' && Number.isFinite(v) && v > 0 && v <= 100)) return null;
-  return { id: f.id, v: Math.round(v * 1000) / 1000 };
+  const o = { id: f.id, v: Math.round(v * 1000) / 1000 };
+  if (typeof id === 'string' && id.indexOf('arm_') !== 0 && Number.isInteger(f.l) && f.l >= 2 && f.l <= RM_PERK_LV_MAX) o.l = f.l;
+  return o;
 }
 // cycle 19: `fx` = up to 2 more forged perks (MMGearForge.MAX_PERKS - 1), kept only next to a valid `f`; each entry passes rmCleanForged, ids are distinct
 // and differ from f.id. Anything else (not an array, junk entries, duplicates, a third entry) is dropped; an item without fx stays byte-identical.
 const RM_FORGED_X_MAX = 2;
-function rmCleanForgedX(t, fx, f) {
+function rmCleanForgedX(t, fx, f, id) {
   if (!f || !Array.isArray(fx)) return null;
   const out = [], seen = [f.id];
   for (let i = 0; i < fx.length && i < 8 && out.length < RM_FORGED_X_MAX; i++) {
-    const c = rmCleanForged(t, fx[i]);
+    const c = rmCleanForged(t, fx[i], id);
     if (c && seen.indexOf(c.id) < 0) { seen.push(c.id); out.push(c); }
   }
   return out.length ? out : null;
@@ -450,8 +456,8 @@ function rmCleanSave(s) {
     if (g.t) {
       o.t = g.t; if (g.a) o.a = g.a;
       const sg = rmCleanSig(id, g.t, g.a, it.sig); if (sg) o.sig = sg; // GB / GW: additive, only when valid
-      const fg = rmCleanForged(g.t, it.f); if (fg) o.f = fg;
-      const fx = rmCleanForgedX(g.t, it.fx, fg); if (fx) o.fx = fx; // cycle 19: stacked forged perks (additive)
+      const fg = rmCleanForged(g.t, it.f, id); if (fg) o.f = fg; // cycle 24: + the weapon perk level `l`
+      const fx = rmCleanForgedX(g.t, it.fx, fg, id); if (fx) o.fx = fx; // cycle 19: stacked forged perks (additive)
     }
     out.items.push(o);
   });
@@ -519,7 +525,7 @@ function rmFxRestore(sv, keep) {
     const k = rmFxKey(it); if (!Object.prototype.hasOwnProperty.call(m, k)) return;
     const e = m[k]; if (!e || typeof e !== 'object' || Array.isArray(e)) return;
     if (it.u && rmCleanTag(e.u) && e.u !== it.u) return; // UR: a different item reused the uid
-    const fx = rmCleanForgedX(it.t, e.fx, it.f); if (fx) { it.fx = fx; hit = true; }
+    const fx = rmCleanForgedX(it.t, e.fx, it.f, it.id); if (fx) { it.fx = fx; hit = true; }
   });
   return hit ? rmCleanSave(c) : sv;
 }
@@ -544,15 +550,47 @@ function rmB1Restore(sv, keep) {
   if (kk > (c.build1Ask || 0)) { c.build1Ask = kk; hit = true; }
   return hit ? rmCleanSave(c) : sv;
 }
-// Both mirrors on a stored realm (any shape).
-function rmKeepRestore(sv, top) { return top && typeof top === 'object' ? rmB1Restore(rmFxRestore(sv, top[RM_FX_KEEP_KEY]), top[RM_B1_KEEP_KEY]) : sv; }
+// cycle 24 S (forge levels): every tab before cycle 24 cleans `l` off f / fx entries, and a cycle 21-23 tab rebuilds `realmFx` from its own (level-less)
+// fields on every write, so the level cannot live inside `realmFx` (the cycle 22 build1 reasoning). It is a SIBLING top-level key
+// `realmLv` = { v: 1, m: { "<rmFxKey>": { p: { perkId: level }, u? } } } (only while some item has a level >= 2; absent otherwise, so an old save stays
+// byte-identical). Restore puts the level back on THE SAME item (same uid, id, rarity, tier, seed, first perk, UR tag) and never lowers one: a level-up
+// always gives the item a fresh uid + tag, so a mirror entry only ever matches the exact item it was written for.
+const RM_LV_KEEP_KEY = 'realmLv';
+const rmPerksOf = (it) => [it.f].concat(Array.isArray(it.fx) ? it.fx : []).filter((p) => p && typeof p === 'object');
+function rmLvKeepOf(sv) {
+  const c = rmCleanSave(sv); const m = {}; let any = false;
+  c.items.forEach((it) => {
+    if (!it.f) return; const p = {}; let lv = false;
+    rmPerksOf(it).forEach((q) => { if (q.l >= 2) { p[q.id] = q.l; lv = true; } });
+    if (!lv) return; const e = { p }; if (it.u) e.u = it.u; m[rmFxKey(it)] = e; any = true;
+  });
+  return any ? { v: 1, m } : null;
+}
+function rmLvRestore(sv, keep) {
+  const m = keep && typeof keep === 'object' && !Array.isArray(keep) && keep.v === 1 && keep.m && typeof keep.m === 'object' && !Array.isArray(keep.m) ? keep.m : null;
+  if (!m || !sv || typeof sv !== 'object' || !Array.isArray(sv.items)) return sv;
+  const c = rmCleanSave(sv); let hit = false;
+  c.items.forEach((it) => {
+    if (!it.f || !it.t || it.id.indexOf('arm_') === 0) return;
+    const k = rmFxKey(it); if (!Object.prototype.hasOwnProperty.call(m, k)) return;
+    const e = m[k]; if (!e || typeof e !== 'object' || Array.isArray(e) || !e.p || typeof e.p !== 'object' || Array.isArray(e.p)) return;
+    if (it.u && rmCleanTag(e.u) && e.u !== it.u) return; // UR: a different item reused the uid
+    rmPerksOf(it).forEach((q) => {
+      if (!Object.prototype.hasOwnProperty.call(e.p, q.id)) return; const l = e.p[q.id];
+      if (Number.isInteger(l) && l >= 2 && l <= RM_PERK_LV_MAX && l > (q.l || 1)) { q.l = l; hit = true; }
+    });
+  });
+  return hit ? rmCleanSave(c) : sv;
+}
+// Every mirror on a stored realm (any shape): fx first (an old tab may have stripped fx and its levels), then the levels, then the Dash choice.
+function rmKeepRestore(sv, top) { return top && typeof top === 'object' ? rmB1Restore(rmLvRestore(rmFxRestore(sv, top[RM_FX_KEEP_KEY]), top[RM_LV_KEEP_KEY]), top[RM_B1_KEEP_KEY]) : sv; }
 // Rewrite the mirror from what storage holds now (after this tab's write). Only touches `realmFx`; never writes when nothing changes or no fx exists.
 function rmWriteFxKeep() {
   try {
     const raw = localStorage.getItem(RM_SAVE_KEY); const p = raw ? JSON.parse(raw) : null;
     if (!p || typeof p !== 'object' || Array.isArray(p) || !p.realm || typeof p.realm !== 'object') return;
     const live = rmKeepRestore(p.realm, p); let dirty = false;
-    [[RM_FX_KEEP_KEY, rmFxKeepOf(live)], [RM_B1_KEEP_KEY, rmB1KeepOf(live)]].forEach(([key, keep]) => { // cycle 22: the Dash-choice mirror rides the same write
+    [[RM_FX_KEEP_KEY, rmFxKeepOf(live)], [RM_LV_KEEP_KEY, rmLvKeepOf(live)], [RM_B1_KEEP_KEY, rmB1KeepOf(live)]].forEach(([key, keep]) => { // cycle 22: the Dash-choice mirror rides the same write
       const was = p[key] === undefined ? undefined : JSON.stringify(p[key]);
       if (!keep) { if (was === undefined) return; delete p[key]; dirty = true; } else { if (was === JSON.stringify(keep)) return; p[key] = keep; dirty = true; }
     });
@@ -611,6 +649,10 @@ function rmMergeSave(mine, stored, opts) {
       if (tagged || !(opts.known && !known.has(it.n))) {
         // FZ issue B: never drop `sig` / `f` (or the UR tag) that storage holds for the same item (this copy may come from an old tab's stripped write); this tab's wins when both have one
         const o = { ...it }; if (!o.sig && other.sig) o.sig = other.sig; if (!o.f && other.f) o.f = { ...other.f }; if (!o.fx && other.fx && o.f && other.f && o.f.id === other.f.id) o.fx = other.fx.map((p) => ({ ...p })); if (!o.u && other.u) o.u = other.u;
+        if (o.f && other.f && o.f.id === other.f.id) { // cycle 24: never drop a forge level storage holds for the same item (an old tab strips `l`); the higher one wins
+          const ol = {}; rmPerksOf(other).forEach((q) => { if (q.l >= 2) ol[q.id] = q.l; });
+          if (Object.keys(ol).length) { o.f = { ...o.f }; if (o.fx) o.fx = o.fx.map((q) => ({ ...q })); rmPerksOf(o).forEach((q) => { if (ol[q.id] > (q.l || 1)) q.l = ol[q.id]; }); }
+        }
         items.push(o); return;
       }
     }
@@ -652,7 +694,7 @@ class RealmArena {
     this._onSave = (s) => { const r = pageSave(s); if (r !== false) rmWriteFxKeep(); return r; }; // cycle 21: after the page's write, mirror fx into the top-level `realmFx` an old tab never strips
     this.onSave = (sv) => { this._saveDirty = false; if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = 0; } this.saveWrites = (this.saveWrites || 0) + 1; return this._persist(sv); }; // every save goes through the cross-tab merge first (and covers a pending saveSoon, review F16)
     this.onExit = onExit || (() => {});
-    this.save = rmCleanSave(rmB1Restore(rmFxRestore(save, rmReadFxKeep()), rmReadFxKeep(RM_B1_KEEP_KEY))); // cycle 22: + the Dash choice; cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
+    this.save = rmCleanSave(rmB1Restore(rmLvRestore(rmFxRestore(save, rmReadFxKeep()), rmReadFxKeep(RM_LV_KEEP_KEY)), rmReadFxKeep(RM_B1_KEEP_KEY))); // cycle 24: + the forge levels // cycle 22: + the Dash choice; cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
     this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
     this._hitFxOff = rmFlagOff('hitfx'); this._ebTrails = 0; this.dungeon = null; this.fixedWorld = null; this._dv = null; this._dvOff = rmFlagOff('dview'); // optional run controller + fixed-size world (Mad Maze dungeons); null = classic waves
     this.world = null; this.mode = 'waves'; this.camera = { x: 0, y: 0, vw: 960, vh: RM_SHORT }; this._camF = { x: 0, y: 0 }; // setWorld / setMode: a scrolling world with a camera (null = the screen is the world, today's behaviour)
@@ -1129,7 +1171,7 @@ class RealmArena {
     for (let k = 0; k < RM_SLOTS.length; k++) {
       const uid = eq[RM_SLOTS[k]]; const it = uid && items ? items.find((x) => x.n === uid) : null;
       b[i++] = uid; b[i++] = it || null; b[i++] = it ? RM_ITEM_BY_ID[it.id] : null;
-      if (it) { b[i++] = it.id; b[i++] = it.t; b[i++] = it.r; b[i++] = it.a; b[i++] = it.sig; const f = it.f; b[i++] = f; b[i++] = f && typeof f === 'object' ? f.id : null; b[i++] = f && typeof f === 'object' ? f.v : null; const fx = it.fx; b[i++] = fx; if (Array.isArray(fx)) for (let j = 0; j < fx.length && j < 4; j++) { const q = fx[j]; b[i++] = q && typeof q === 'object' ? q.id : null; b[i++] = q && typeof q === 'object' ? q.v : null; } }
+      if (it) { b[i++] = it.id; b[i++] = it.t; b[i++] = it.r; b[i++] = it.a; b[i++] = it.sig; const f = it.f; b[i++] = f; b[i++] = f && typeof f === 'object' ? f.id : null; b[i++] = f && typeof f === 'object' ? f.v : null; b[i++] = f && typeof f === 'object' ? f.l : null; const fx = it.fx; b[i++] = fx; if (Array.isArray(fx)) for (let j = 0; j < fx.length && j < 4; j++) { const q = fx[j]; b[i++] = q && typeof q === 'object' ? q.id : null; b[i++] = q && typeof q === 'object' ? q.v : null; b[i++] = q && typeof q === 'object' ? q.l : null; } }
     }
     b[i++] = hp; if (hp) { b[i++] = hp.hp; b[i++] = hp.dmg; b[i++] = hp.rate; b[i++] = hp.speed; b[i++] = hp.iframes; }
     b[i++] = u; if (u) { b[i++] = u.cls; b[i++] = u.level; }
@@ -1263,15 +1305,22 @@ class RealmArena {
   // distinct ids, never rolled / the signature, fixed per-affix values). ?stack=0 (or no forge module): only `f`, exactly as before.
   _forgedListOf(it, raw, f0) {
     const first = f0 !== undefined ? f0 : this._forgedOf(it, raw);
-    if (!RM_STACK_ON || !it || !Array.isArray(it.fx) || !it.fx.length || !first || typeof MMGearForge === 'undefined' || !MMGearForge || typeof MMGearForge.perks !== 'function') return first ? [first] : [];
-    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${first.id}=${first.v}:${it.fx.map((p) => (p && p.id) || '').join(',')}${raw ? ':raw' : ''}`;
+    // cycle 24: an item with only `f` also takes this path when `f` carries a forge level (MMGearForge.perks gives every perk { id, v, l?, base? }:
+    // v = the levelled value, base = the level-1 value). ?stack=0: no levels, exactly as before.
+    const fxs = it && Array.isArray(it.fx) ? it.fx : [];
+    const lvd = !!(it && (rmLvOf(it.f) > 1 || fxs.some((p) => rmLvOf(p) > 1)));
+    if (!RM_STACK_ON || !it || (!fxs.length && !lvd) || !first || typeof MMGearForge === 'undefined' || !MMGearForge || typeof MMGearForge.perks !== 'function') return first ? [first] : [];
+    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${first.id}=${first.v}:${rmLvOf(it.f)}:${fxs.map((p) => ((p && p.id) || '') + '@' + rmLvOf(p)).join(',')}${raw ? ':raw' : ''}`;
     const c = this._forXC || (this._forXC = new Map());
     if (c.has(key)) return c.get(key);
     let out = [first];
     try {
-      const v = { n: 1, id: it.id, r: it.r, t: it.t, f: it.f, fx: it.fx }; if (it.a) v.a = it.a; if (it.sig) v.sig = it.sig;
+      const v = { n: 1, id: it.id, r: it.r, t: it.t, f: it.f }; if (fxs.length) v.fx = fxs; if (it.a) v.a = it.a; if (it.sig) v.sig = it.sig;
       const ps = MMGearForge.perks(v) || [];
-      ps.forEach((p) => { if (p.id !== first.id && out.length < 3) out.push({ id: p.id, v: p.v }); });
+      ps.forEach((p) => {
+        const e = p.l > 1 ? { id: p.id, v: p.v, l: p.l, base: p.base } : { id: p.id, v: p.v };
+        if (p.id === first.id) { if (p.l > 1) out[0] = e; } else if (out.length < 3) out.push(e);
+      });
     } catch (e) { out = [first]; }
     if (c.size > 64) c.clear();
     c.set(key, out);
@@ -1327,13 +1376,19 @@ class RealmArena {
     if (!(it.t >= 7) || typeof MMGearAffix === 'undefined') return;
     const fgs = this._forgedListOf(it, !!src, this._forgedOf(it, !!src)); // cycle 19: every forged perk (only f with ?stack=0)
     if (!it.a && !fgs.length) return;
-    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${fgs.map((fg) => fg.id + '=' + fg.v).join(',')}`; const c = this._affC || (this._affC = new Map());
+    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${fgs.map((fg) => fg.id + '=' + fg.v + (fg.l > 1 ? '@' + fg.l : '')).join(',')}`; const c = this._affC || (this._affC = new Map());
     let sm = c.get(key);
     if (!sm) {
-      try { const list = it.a ? MMGearAffix.roll(it.id, slot, it.t, it.r, it.a, it.sig).slice() : []; fgs.forEach((fg) => list.push(fg)); sm = MMGearAffix.sum(list); } catch (e) { sm = {}; }
+      try {
+        const list = it.a ? MMGearAffix.roll(it.id, slot, it.t, it.r, it.a, it.sig).slice() : [];
+        const lv = {}; let lvAny = false; // cycle 24: a levelled perk counts its level-1 value here (today's caps) and its level excess in `lv` (MMGearStack.LEVEL_CEIL)
+        fgs.forEach((fg) => { if (fg.l > 1 && Number.isFinite(fg.base)) { list.push({ id: fg.id, v: fg.base }); const x = fg.v - fg.base; if (x > 0) { lv[fg.id] = (lv[fg.id] || 0) + x; lvAny = true; } } else list.push(fg); });
+        sm = MMGearAffix.sum(list);
+        if (lvAny) { sm = Object.assign({}, sm); Object.defineProperty(sm, '_lv', { value: Object.freeze(lv), enumerable: false }); }
+      } catch (e) { sm = {}; }
       if (c.size > 64) c.clear(); c.set(key, sm);
     }
-    if (src) { src.push(sm); return; } // cycle 17: summed (and soft-capped) by MMGearStack in _calcStatsNow
+    if (src) { src.push(sm); if (sm._lv) src.push({ lv: sm._lv }); return; } // cycle 17: summed (and soft-capped) by MMGearStack in _calcStatsNow
     const v = (k) => (typeof sm[k] === 'number' && Number.isFinite(sm[k]) ? sm[k] : 0);
     gr.crit += v('keen'); gr.blast += v('blast'); gr.status += v('venom'); gr.venom += v('venom'); gr.swift += v('swift'); gr.reach += v('reach'); gr.leech += v('leech'); gr.pierce += v('pierce');
     gr.vital += v('vital'); gr.guard += v('ward'); gr.regen += v('mend'); gr.allRes += v('resist'); gr.speed += v('fleet');
@@ -4825,8 +4880,9 @@ class RealmArena {
     const ki = sv.items.indexOf(c.keep); const old = c.keep.n;
     const n = Math.max(sv.nextUid || 1, 1 + sv.items.reduce((m, x) => Math.max(m, x.n), 0)); sv.nextUid = n + 1;
     c.keep = Object.assign({}, c.keep, { n, r: c.keep.r + 1, u: rmItemTag() }); // a new entry: a new UR tag
-    if (c.keep.f) c.keep.f = { id: c.keep.f.id, v: c.keep.f.v };
-    if (Array.isArray(c.keep.fx)) c.keep.fx = c.keep.fx.map((p) => ({ id: p.id, v: p.v })); // cycle 19: the survivor keeps every forged perk
+    const ent = (p) => (p.l >= 2 ? { id: p.id, v: p.v, l: p.l } : { id: p.id, v: p.v }); // cycle 24: and every perk level
+    if (c.keep.f) c.keep.f = ent(c.keep.f);
+    if (Array.isArray(c.keep.fx)) c.keep.fx = c.keep.fx.map(ent); // cycle 19: the survivor keeps every forged perk
     if (ki >= 0) sv.items[ki] = c.keep; else sv.items.push(c.keep);
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === old) sv.eq[slot] = n; });
     if (this._forgeUid === old) this._forgeUid = n;
@@ -4958,7 +5014,7 @@ class RealmArena {
     if (it.a) ne.a = it.a;
     if (it.sig) ne.sig = it.sig;
     ne.f = { id: nf.f.id, v: nf.f.v };
-    if (Array.isArray(it.fx)) { const fx = it.fx.filter((p) => p && p.id !== ne.f.id).map((p) => ({ id: p.id, v: p.v })); if (fx.length) ne.fx = fx; } // cycle 19: never drop the other perks
+    if (Array.isArray(it.fx)) { const fx = it.fx.filter((p) => p && p.id !== ne.f.id).map((p) => (p.l >= 2 ? { id: p.id, v: p.v, l: p.l } : { id: p.id, v: p.v })); if (fx.length) ne.fx = fx; } // cycle 19: never drop the other perks (cycle 24: nor their levels)
     const undo = this._dustTxnStart();
     sv.items[i] = ne;
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === uid) sv.eq[slot] = n; });
@@ -4979,7 +5035,42 @@ class RealmArena {
     const it = this.save.items.find((x) => x.n === uid);
     if (!it || !(it.t >= 7)) return null;
     let p = null; try { p = MMGearForge.perks(this._forgeView(it)); } catch (e) { p = null; }
-    return p ? p.map((x) => ({ id: x.id, v: x.v })) : null;
+    return p ? p.map((x) => (x.l > 1 ? { id: x.id, v: x.v, l: x.l } : { id: x.id, v: x.v })) : null; // cycle 24: + the level (weapons)
+  }
+  // ---------- cycle 24 (owner: "stacked perks so you can max weapons to very high levels"): forge levels on WEAPON perks (gear stacking on only) ----------
+  forgeLevelOn() { return this.forgeStackOn() && typeof MMGearForge.levelOptions === 'function' && typeof MMGearForge.levelUp === 'function'; }
+  // _gearDps(st) -> the single-target damage/s proxy of a stats object: dmg x rate x (1 + crit) x (1 + venom / 2) (the gear-balance-sim weights).
+  _gearDps(st) { return st ? st.dmg * st.rate * (1 + (st.crit || 0)) * (1 + 0.5 * (st.venom || 0)) : 0; }
+  // _dpsWith(uid, item) -> the damage/s proxy with `item` in place of the backpack entry `uid`, worn as the weapon (pure: the save is restored at once).
+  _dpsWith(uid, item) {
+    const sv = this.save; const i = sv.items.findIndex((x) => x.n === uid); if (i < 0) return 0;
+    const was = sv.items[i]; let d = 0;
+    try { if (item) sv.items[i] = Object.assign({}, item, { n: uid }); d = this._gearDps(this._calcStats({ eqOverride: { weapon: uid } })); } catch (e) { d = 0; } finally { sv.items[i] = was; }
+    return d;
+  }
+  // forgeLevelOptions(uid) -> [{ index, id, l, max, next, v, vNext, text, textNext, cost, afford, dps, dpsNext }] for a forged WEAPON, else null.
+  forgeLevelOptions(uid) {
+    if (!this.forgeLevelOn()) return null;
+    const it = this.save.items.find((x) => x.n === uid);
+    if (!it || !(it.t >= 7) || it.id.indexOf('arm_') === 0) return null;
+    let o = null; try { o = MMGearForge.levelOptions(this._forgeView(it)); } catch (e) { o = null; }
+    if (!o || !o.length) return null;
+    const sv = this.save, dps = this._dpsWith(uid, null);
+    return o.map((x) => {
+      let nx = null; if (x.next !== null) { try { nx = MMGearForge.levelUp(this._forgeView(it), x.index); } catch (e) { nx = null; } }
+      return { index: x.index, id: x.id, l: x.l, max: x.max, next: x.next, v: x.v, vNext: x.vNext, text: x.text, textNext: x.textNext, cost: x.cost ? { dust: x.cost.dust, shards: x.cost.shards } : null,
+        afford: !!x.cost && (sv.dust || 0) >= x.cost.dust && sv.shards >= x.cost.shards, dps, dpsNext: nx ? this._dpsWith(uid, nx) : dps };
+    });
+  }
+  // forgeLevelUp(uid, index) -> the new uid, or 0. The same dust transaction as forgeAdd (resync, exact price, fresh uid + tag, write at once).
+  forgeLevelUp(uid, index) {
+    if (!this.forgeLevelOn()) return 0;
+    this.resyncSave();
+    const opts = this.forgeLevelOptions(uid); const o = opts ? opts.find((x) => x.index === index) : null;
+    if (!o || !o.cost || !o.afford) return 0;
+    const it = this.save.items.find((x) => x.n === uid);
+    let nf = null; try { nf = MMGearForge.levelUp(this._forgeView(it), index); } catch (e) { nf = null; }
+    return this._forgeCommit(uid, nf, o.cost);
   }
   // forgeAddOptions(uid) -> { k, max, opts: [{ id, v, text, cost, afford, current }] }: every legal affix; the ones already forged read current (not
   // offered), the rest cost costFor x (k + 1). null when the forge cannot act on the item.
@@ -5003,6 +5094,7 @@ class RealmArena {
     if (!RM_STACK_ON) return false;
     let st = null; try { st = this._calcStats({ eqOverride: {} }); } catch (e) { st = null; }
     const p = st && st.stack && st.stack.power;
+    if (p && p.lv) return p.lv.raw >= p.lv.ceil - 1e-9; // cycle 24: a forge-levelled weapon has its own, higher ceiling (MMGearStack.LEVEL_CEIL)
     return !!(p && p.hard > 1 && p.raw >= p.hard - 1e-9);
   }
   forgeReplaceOptions(uid, index) {
@@ -5041,8 +5133,9 @@ class RealmArena {
     const ne = { n, id: it.id, r: it.r, u: rmItemTag(), t: it.t };
     if (it.a) ne.a = it.a;
     if (it.sig) ne.sig = it.sig;
-    ne.f = { id: nf.f.id, v: nf.f.v };
-    if (nf.fx && nf.fx.length) ne.fx = nf.fx.map((p) => ({ id: p.id, v: p.v }));
+    const ent = (p) => (p.l >= 2 ? { id: p.id, v: p.v, l: p.l } : { id: p.id, v: p.v }); // cycle 24: the perk level travels with the perk
+    ne.f = ent(nf.f);
+    if (nf.fx && nf.fx.length) ne.fx = nf.fx.map(ent);
     const undo = this._dustTxnStart();
     sv.items[i] = ne;
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === uid) sv.eq[slot] = n; });
@@ -5115,6 +5208,16 @@ class RealmArena {
           r.appendChild(yes); r.appendChild(btn('Cancel', { forgeNo: 1 }));
           box.appendChild(r);
         }
+      } else if (ask && ask.kind === 'lv' && this.forgeLevelOn()) { // cycle 24: level up one forged weapon perk (asks first, like every forge spend)
+        const lo = (this.forgeLevelOptions(it.n) || []).find((x) => x.index === ask.index);
+        if (lo && lo.next !== null) {
+          box.appendChild(mk('div', 'rm-forge-q', `Level up ${lo.text} to Lv ${lo.next}/${lo.max} (${lo.textNext}) for ${cost(lo.cost)}? Damage/s ${lo.dps.toFixed(1)} → ${lo.dpsNext.toFixed(1)}.`));
+          capNote(box, lo.id);
+          const r = row();
+          const yes = btn(`Confirm: pay ${cost(lo.cost)}`, { forgeYes: 'level', forgeIdx: ask.index, uid: it.n }); if (!lo.afford) yes.disabled = true;
+          r.appendChild(yes); r.appendChild(btn('Cancel', { forgeNo: 1 }));
+          box.appendChild(r);
+        }
       } else if (ask && (ask.kind === 'rep' || ask.kind === 'repPick') && this.forgeStackOn()) { // cycle 19: replace ONE chosen perk
         const have = this.forgePerks(it.n) || []; const old = have[ask.index];
         const opts = this.forgeReplaceOptions(it.n, ask.index) || [];
@@ -5166,7 +5269,24 @@ class RealmArena {
           }
           if (add.cur.length) {
             box.appendChild(mk('div', 'rm-forge-h rm-forge-perks', `Forged perks (${add.k} of ${add.max}):`));
-            add.cur.forEach((p, i) => { box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)); capNote(box, p.id); });
+            const lvo = this.forgeLevelOptions(it.n); // cycle 24: weapon perks level up (null for armour / ?stack=0)
+            add.cur.forEach((p, i) => {
+              const lo = lvo ? lvo.find((x) => x.index === i) : null;
+              if (lo) { // "Swift Lv 4/10" + the next level's value, cost and the damage/s it adds, then a Level up button
+                const pct = (a, b) => (a > 0 ? Math.round((b / a - 1) * 1000) / 10 : 0);
+                const ln = mk('div', 'rm-forge-lv', lo.next === null ? `${lo.text} · Lv ${lo.l}/${lo.max} (max level)` : `${lo.text} · Lv ${lo.l}/${lo.max} → Lv ${lo.next}: ${lo.textNext}`);
+                ln.dataset.lvIdx = String(i); ln.dataset.lv = String(lo.l); box.appendChild(ln);
+                if (lo.next !== null) {
+                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${lo.dps.toFixed(1)} → ${lo.dpsNext.toFixed(1)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}`);
+                  dl.dataset.dps = String(lo.dps); dl.dataset.dpsNext = String(lo.dpsNext); box.appendChild(dl);
+                  const name = (lo.text.split(' ')[0] || lo.id);
+                  const lb = btn(`⬆ Level up ${name} → Lv ${lo.next} · ${cost(lo.cost)}${!lo.afford ? ' · not enough' : ''}`, { forgeLv: i, uid: it.n }, `Level up the forged ${lo.text} to level ${lo.next} for ${cost(lo.cost)} (asks first)`);
+                  lb.dataset.dust = String(lo.cost.dust); lb.dataset.shards = String(lo.cost.shards); if (!lo.afford) lb.disabled = true;
+                  box.appendChild(lb);
+                }
+              }
+              box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)); capNote(box, p.id); // the cycle 20 note stays under the perk's Replace row
+            });
           }
           if (add.k >= add.max) box.appendChild(mk('div', 'dim rm-forge-full', `All ${add.max} perk slots are forged. Replace one to change it.`));
           if (salBtn) box.appendChild(salBtn);
@@ -5196,13 +5316,15 @@ class RealmArena {
       { // cyc5 (b02-r3-01): a tap chain starts on "Confirm reforge" and runs while taps keep coming less than RM_FORGE_RHYTHM_MS apart;
         // a Salvage / Confirm salvage tap inside it is ignored. Taps outside a chain (Forge, then Salvage) are not affected.
         const now = rmNowMs(), inChain = Number.isFinite(this._forgeChainAt) && now - this._forgeChainAt < RM_FORGE_RHYTHM_MS;
-        if (inChain || d.forgeYes === 'reforge') this._forgeChainAt = now;
+        if (inChain || d.forgeYes === 'reforge' || d.forgeYes === 'level') this._forgeChainAt = now; // cycle 24: a level-up confirm starts a chain too
         if (inChain && (d.forgeSalvage || d.forgeYes === 'salvage')) return; }
       if ((d.forgeYes || d.forgeSalvage) && rmNowMs() < (this._forgeArmUntil || 0)) return; // b02-12: too soon after a re-render
       if (d.forgeYes === 'salvage' && rmNowMs() < (this._forgeSalYesUntil || 0)) return; // cyc5: too soon after the salvage ask opened
       if (d.forgeOpen) { const u = Number(d.forgeOpen); this._forgeUid = this._forgeUid === u ? 0 : u; this._forgeAsk = null; }
       else if (d.forgeSalvage) this._forgeAsk = { kind: 'salvage' };
       else if (d.forgePick) this._forgeAsk = { kind: 'reforge', id: d.forgePick };
+      else if (d.forgeLv !== undefined) this._forgeAsk = { kind: 'lv', index: Number(d.forgeLv) }; // cycle 24
+      else if (d.forgeYes === 'level') { this.forgeLevelUp(Number(d.uid), Number(d.forgeIdx)); return; }
       else if (d.forgeRep !== undefined) this._forgeAsk = { kind: 'rep', index: Number(d.forgeRep) }; // cycle 19: replace one chosen perk
       else if (d.forgeRepPick) this._forgeAsk = { kind: 'repPick', index: Number(d.forgeIdx), id: d.forgeRepPick };
       else if (d.forgeNo) this._forgeAsk = null;
@@ -5318,7 +5440,7 @@ class RealmArena {
     if (!list || !list.length) return '';
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     let h = '';
-    list.forEach((x) => { let t = ''; try { t = (MMGearAffix.describe([x]) || [])[0] || ''; } catch (e) { t = ''; } if (t && /^[a-z]+$/.test(x.id)) h += `<span class="rm-afx-i" data-affix="${x.id}"${fgs.indexOf(x) >= 0 ? ' data-forged="1"' : ''} style="margin-right:6px;white-space:nowrap">${this._gearIco('ui_affix_' + x.id)}${fgs.indexOf(x) >= 0 ? '⚒ ' : ''}${esc(t)}${fgs.indexOf(x) >= 0 ? ' (forged)' : ''}</span>`; });
+    list.forEach((x) => { let t = ''; try { t = (MMGearAffix.describe([x]) || [])[0] || ''; } catch (e) { t = ''; } if (t && /^[a-z]+$/.test(x.id)) h += `<span class="rm-afx-i" data-affix="${x.id}"${fgs.indexOf(x) >= 0 ? ' data-forged="1"' : ''} style="margin-right:6px;white-space:nowrap">${this._gearIco('ui_affix_' + x.id)}${fgs.indexOf(x) >= 0 ? '⚒ ' : ''}${esc(t)}${fgs.indexOf(x) >= 0 ? (x.l > 1 ? ` (forged, Lv ${x.l}/${RM_PERK_LV_MAX})` : ' (forged)') : ''}</span>`; }); // cycle 24: the forge level
     return h ? `<span class="rm-afx" style="display:block;font-size:11px;opacity:.9">${h}</span>` : '';
   }
 
@@ -5726,7 +5848,7 @@ class RealmArena {
     else if (!c.deltas.length) d = '<span class="dl eqd">same as equipped</span>';
     else d = c.deltas.map((x) => `<span class="dl ${x.up ? 'up' : 'dn'}">${x.ico ? this._gearIco(x.ico) : ''}${esc(x.text)}</span>`).join('');
     let fp = ''; // cycle 19: every forged perk of the looked-at weapon (gear stacking on only)
-    if (RM_STACK_ON) { const fl = this._forgedListOf(it, true); let tx = []; try { tx = fl.map((x) => (MMGearAffix.describe([x]) || [])[0] || x.id); } catch (e) { tx = []; } if (tx.length) fp = `<span class="dl fgd" data-forged-n="${tx.length}">⚒ ${esc(tx.join(' · '))}</span>`; }
+    if (RM_STACK_ON) { const fl = this._forgedListOf(it, true); let tx = []; try { tx = fl.map((x) => ((MMGearAffix.describe([x]) || [])[0] || x.id) + (x.l > 1 ? ` Lv ${x.l}` : '')); } catch (e) { tx = []; } if (tx.length) fp = `<span class="dl fgd" data-forged-n="${tx.length}">⚒ ${esc(tx.join(' · '))}</span>`; } // cycle 24: + the forge level
     return `<span class="rm-cmp" data-cmp="${it.n}"><span class="pat">${esc(c.pattern)}</span>${d}${fp}</span>`;
   }
   // Long-press (touch) toggles a row's compare line; hover / keyboard focus show it on desktop (realm-ui.css). Bound once per element.
