@@ -8,5 +8,13 @@
   "approx_half_distinct": true,
   "remote_decode": "pending",
   "repository_audit": "not run",
-  "repository_tests": "not run"
+  "repository_tests": "not run",
+  "horn_v2": {
+    "changed_native_pixels": 1812,
+    "frames": 14,
+    "local_roundtrip": "pass",
+    "approx_half_distinct": true,
+    "remote": "pending",
+    "repository_audit": "not run"
+  }
 }

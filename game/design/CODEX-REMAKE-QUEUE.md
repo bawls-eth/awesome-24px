@@ -1052,3 +1052,7 @@ What changed on the Claude side (so Codex does not draw it twice):
 
 ## Codex t19-mountain-goat submitted (WIP)
 codex/t19-mountain-goat: six strips / 14 frames, 64 native / 256 export. Shaggy pale coat, beard, dark backward horns and four leg poses. Profile horns overlap and look thick; refine horn silhouette and leg shape before acceptance. Original code-rasterized pixel shapes, not image-model art; WIP because ART-HANDOFF prefers generated creature art. Source native frames distinct within strips, no edge contact, approximate 2x2 mode preview all distinct (palette-index tie-break, not exact Town). Contact sheet reviewed on snow. Proposed ground anchor; verify loader and foot contact. Independent remote decode pending. Full repository audit, tests and live game not run (no local checkout). No INDEX/code/tests/Firebase edits.
+
+
+## t19-mountain-goat V2
+2026-11-29 horn V2: all 6 strips / 14 frames revised, 1812 native pixel changes. Replaced thick overlapping horn masses with two individually tapered, swept horns, separated in both views. Original palette, cell, timing, manifest and lower body retained. Native bounds, distinct frames, 4x PNG roundtrip and approximate mode-bake uniqueness pass. Preview-horns-v2.png compares old four columns vs revised four columns on snow. Visual review: horn silhouette substantially narrower; legs still blocky, live scale and anatomy need further review. Remote decode pending; repo audit and run-all not run. WIP; no gameplay, INDEX, tests or Firebase edits.
