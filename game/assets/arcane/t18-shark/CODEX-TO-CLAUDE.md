@@ -1,3 +1,7 @@
 # Handoff
 
 codex/t18-shark: 7 strips / 15 frames, 64 native / 256 export. Blue-grey shark, gill slits, four tail/fin poses, top-down view and requested standalone ff_shark_fin for surface mode. Front caught pose currently identical to front idle f1; needs distinct reaction. Fin-only sprite has a short waterline mark; review against water background. Original manually authored native pixel shapes, not image-model art. Source native frame uniqueness within strips and no edge contact passed; all strips distinct in approximate 2x2 mode preview (palette-index tie-break, not exact Town filter). Independent committed PNG decode pending. Centered aquatic anchor convention proposed; verify loader. Full repository audit/tests/live review not run: local git DNS failure. No INDEX, code, tests or Firebase edits. Preserve fallback and cull budget.
+
+
+## t18-shark caught-down V2
+2026-11-29 targeted caught-down V2: Folded pectoral fins, closed eyes and softened mouth; caught is no longer identical to idle. 306 native pixels changed; 77 changed after approximate 2x2 bake; 77 bake pixels differ from front idle f1. Original palette, ID, manifest and cell preserved. Local independent indexed PNG roundtrip, 4x grid, palette bounds, no edge contact passed. Comparison sheet preview-caught-v2.png columns idle | old caught | new caught, native 2x above, approximate half-size 2x below. Existing full contact sheet is V1. Remote verification pending; full art audit, exact Town bake and run-all not performed. WIP; no gameplay, INDEX, tests or Firebase changes.
