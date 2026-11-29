@@ -1,9 +1,9 @@
 {
-  "sha": "9f8fff9af2adf2dc25b578575ba0145010395e95",
-  "generated_utc": "2026-11-28T19:23:18Z",
+  "sha": "66fffa23fe872454fb83ac094e731f66c5e7f9bb",
+  "generated_utc": "2026-11-29T01:43:15Z",
   "full_suite_green": true,
   "beta_green": null,
-  "suites_passed": 674,
-  "suites_total": 674,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 666/674 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): a11y-viewport-sweep.test.js, beta-r4-b08-passive-2min.test.js, cyc11-art-town-fauna.test.js, cyc16-ui-isles-toast.test.js, cyc6-art-realm-hit-cue.test.js, realm-access2.test.js, world-firebudget.test.js, world-perf.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 676,
+  "suites_total": 676,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 670/676 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): a11y-viewport-sweep.test.js, beta-r4-b08-passive-2min.test.js, cyc12-lead-realm-listeners.test.js, cyc3-ui-landscape-audit.test.js, isles-access.test.js, world-bosskey.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
