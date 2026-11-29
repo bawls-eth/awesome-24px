@@ -4996,8 +4996,9 @@ class RealmArena {
     return { k: have.length, max, opts, cur };
   }
   // cycle 20 U: is the stacked weapon power already at its cap? (MMGearStack power { raw, hard }: raw is the plain sum of every power affix of the build,
-  // hard is the ceiling the stack allows, = the knee while the headroom is 0.) At the cap another keen / swift / venom / blast adds almost nothing, so the
-  // forge says so. false with ?stack=0, gear off, no T7+ weapon (hard 1) or below the cap. Reads the stack only: no balance number is touched.
+  // hard is the ceiling the stack allows, = knee + (knee - 1) x MMGearStack.HEADROOM: 0.14 since cycle 23.) Once the plain sum is past that ceiling the
+  // soft curve has already given most of the room and another keen / swift / venom / blast adds little, so the forge says so (between the knee and the
+  // ceiling a perk still adds: no note). false with ?stack=0, gear off, no T7+ weapon (hard 1) or below the cap. Reads the stack only: no balance number is touched.
   powerAtCap() {
     if (!RM_STACK_ON) return false;
     let st = null; try { st = this._calcStats({ eqOverride: {} }); } catch (e) { st = null; }

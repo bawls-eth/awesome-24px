@@ -2789,5 +2789,9 @@
   "cyc22-realm-build1-chooser.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc23-power-headroom.test.js": {
+    "class": "node",
+    "tier": "smoke"
   }
 }

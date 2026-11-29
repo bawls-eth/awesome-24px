@@ -138,7 +138,8 @@ if (R.rmCombinePlan) {
       const three = K.stack([A.sum(list.concat(F.perks(it)))], { knee: K.knee([t]) });
       addP += three.power.eff - one.power.eff; cnt++;
       if (three.power.eff >= K.knee([t]) - 1e-9) capped++;
-      if (three.power.eff > K.knee([t]) + 1e-9 || three.totals.keen > 0.5 + 1e-12 || three.totals.pierce > 3) over++;
+      // cycle 23 (owner "Raise it."): the power cap is now the stack's hard cap (knee + (knee - 1) x 0.14), it was the knee (headroom 0)
+      if (three.power.eff > three.power.hard + 1e-9 || !(Math.abs(three.power.hard - (K.knee([t]) + (K.knee([t]) - 1) * 0.14)) < 1e-12) || three.totals.keen > 0.5 + 1e-12 || three.totals.pierce > 3) over++;
     }
     const c = F.addOptions({ n: 1, id: 'sparkwand', r, t, a: 1 })[0].cost; // first perk (base)
     const extra = { dust: c.dust * 2 + c.dust * 3, shards: c.shards * 2 + c.shards * 3 };

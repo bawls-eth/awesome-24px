@@ -5,8 +5,10 @@
 // then caps the weapon power affixes (keen / swift / venom / blast) on the SUMMED list (beta/cycle17-stacking.md 2.1 rule 3):
 //  - power product P = MMGearAffix.value of the summed power affixes; knee = the product of the existing per-item power caps (MMGearAffix.cap(t)) of the
 //    pieces that carry power (a T7+ weapon, a signature relic), so everything that fitted before is untouched and a relic pair is never nerfed;
-//  - above the knee: P' = knee + room x (1 - exp(-(P - knee) / room)), room = (knee - 1) x headroom. The default headroom is 0 (D's ceiling = today's cap:
-//    the DPS pins of gear-balance-sim leave no offence room), so P' = min(P, knee); a non-zero `opts.headroom` gives the soft curve (< knee + room, monotonic);
+//  - above the knee: P' = knee + room x (1 - exp(-(P - knee) / room)), room = (knee - 1) x headroom (< knee + room, monotonic). Cycle 23 (owner: "Raise
+//    it."): the default headroom is 0.14 (was 0, P' = min(P, knee)), so a forged power perk or a second power source on a capped weapon still adds: T12
+//    1.14 -> 1.1596, T9-10 1.10 -> 1.114, T7-8 1.06 -> 1.0684. 0.14 is the largest headroom whose stacked T12 Epic DPS ratio stays >= 0.02 under the
+//    1.9 pin for every class with 1-3 forged perks (beta/cycle23-systems.md, tools/power-headroom-sim.js); `opts.headroom: 0` is the old hard cap;
 //  - the power affixes are scaled pro rata (the MMGearAffix.roll rule) so their product is P'. Other hard caps are in HARD (crit 50%, resist 40%, pierce 3);
 //    HP / vital / guard / speed / mend go through D's knee-and-ceiling CURVES (identity up to today's best-in-slot).
 // Before cycle 17 an over-cap forged affix (review F6) and the Dread pair boost were trimmed against the weapon's OWN rolls, often to 0 (the upgrade was
@@ -20,7 +22,7 @@
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const num = (v) => typeof v === 'number' && Number.isFinite(v);
   const CAPS = Object.freeze([1.06, 1.10, 1.14]); // = MMGearAffix.CAPS (T7-8, T9-10, T11-12); checked by the node test
-  const HEADROOM = 0; // D (beta/cycle17-stacking.md 2.2): power ceiling = today's cap; the pin "T12 Epic / old Epic Spark Wand <= 1.9" sits at 1.81-1.84
+  const HEADROOM = 0.14; // cycle 23 (was 0, D beta/cycle17-stacking.md 2.2): stacked T12 Epic / old Epic Spark Wand worst class 1.851 -> 1.879 (pin <= 1.9)
   // Per-stat knee H (today's best-in-slot: one T12 Epic weapon + armour + sets, measured by D in beta/cycle17-stacking.md 2.2) and ceiling C. Identity up
   // to H, so no loadout reachable today changes; soft above it, always < C. `with` folds a second key into the same curve (scaled pro rata);
   // `floor` is the lowest total (speed: heavy stacks never stall the hero).

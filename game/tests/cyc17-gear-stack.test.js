@@ -35,17 +35,18 @@ check('order-independent: 300 random shuffles of 7 float sources give identical 
 
 // ---- caps ----
 check('at or below the knee nothing changes (scale 1, totals = raw)', (() => { const r = K.stack([{ keen: 0.04 }, { venom: 0.03 }], { knee: 1.10 }); return r.power.scale === 1 && r.totals.keen === 0.04 && r.totals.venom === 0.03 && r.power.eff === r.power.raw; })());
-check('default (D: power headroom 0): the summed power product is min(raw, knee), monotonic, never above the knee', (() => {
-  let prev = 0;
-  for (let x = 0; x <= 2; x += 0.01) { const r = K.stack([{ keen: 0.06 }, { swift: x }], { knee: 1.10 }); const e = r.power.eff; if (e + 1e-12 < prev || e > 1.10 + 1e-9 || r.power.hard !== 1.10 || Math.abs(e - Math.min(r.power.raw, 1.10)) > 1e-9) return false; prev = e; }
-  return K.HEADROOM === 0 && prev > 1.0999;
+// cycle 23 (owner "Raise it."): the default power headroom is 0.14 (was 0); this check now pins the new cap with the same strictness (closed form).
+check('default (cycle 23: power headroom 0.14): the summed power product is raw up to the knee, then knee + room x (1 - exp(-(raw - knee) / room)), room = 0.1 x 0.14, monotonic, never above the hard cap 1.114', (() => {
+  let prev = 0; const room = 0.10 * 0.14;
+  for (let x = 0; x <= 2; x += 0.01) { const r = K.stack([{ keen: 0.06 }, { swift: x }], { knee: 1.10 }); const e = r.power.eff; const want = r.power.raw <= 1.10 ? r.power.raw : 1.10 + room * (1 - Math.exp(-(r.power.raw - 1.10) / room)); if (e + 1e-12 < prev || e >= 1.10 + room || Math.abs(r.power.hard - (1.10 + room)) > 1e-12 || Math.abs(e - want) > 1e-9) return false; prev = e; }
+  return K.HEADROOM === 0.14 && prev > 1.1139;
 })());
 check('with a headroom (opts): diminishing returns above the knee, strictly below the hard cap, monotonic', (() => {
   let prev = 0;
   for (let x = 0; x <= 2; x += 0.01) { const r = K.stack([{ keen: 0.06 }, { swift: x }], { knee: 1.10, headroom: 0.2 }); const e = r.power.eff; if (e + 1e-12 < prev || e >= r.power.hard || (r.power.raw > 1.10 && e < 1.10 - 1e-12)) return false; prev = e; }
   return prev > 1.119 && prev < 1.12;
 })());
-check('the scaled affixes stay at or under the cap (within 1% of it) when the summed list is over it', (() => { const r = K.stack([{ keen: 0.09, swift: 0.06 }, { venom: 0.12, blast: 12 }], { knee: 1.14 }); const p = K.power(r.totals); return r.power.raw > 1.14 && p <= 1.14 + 1e-9 && p > 1.14 * 0.99 && r.totals.blast === Math.round(r.totals.blast); })());
+check('the scaled affixes stay at or under the cap (within 1% of it) when the summed list is over it (cycle 23: the cap is the hard cap 1.1596, was 1.14)', (() => { const r = K.stack([{ keen: 0.09, swift: 0.06 }, { venom: 0.12, blast: 12 }], { knee: 1.14 }); const p = K.power(r.totals), cap = 1.14 + 0.14 * 0.14; return r.power.raw > cap && Math.abs(r.power.hard - cap) < 1e-12 && p <= cap + 1e-9 && p > cap * 0.99 && r.totals.blast === Math.round(r.totals.blast); })());
 check('hard caps kept: crit (keen) <= 50%, resist <= 40%, pierce <= 3', (() => { const r = K.stack([{ keen: 0.4, resist: 0.3, pierce: 2 }, { keen: 0.4, resist: 0.3, pierce: 2 }], { knee: 99 }); return r.totals.keen === 0.5 && r.totals.resist === 0.4 && r.totals.pierce === 3; })());
 
 // ---- D's per-stat knee-and-ceiling curves (beta/cycle17-stacking.md 2.2) ----
@@ -81,7 +82,7 @@ check('old saves: 400 random T7-T12 weapon + armor pairs without f / sig stack t
 const roll57 = A.roll('sparkwand', 'weapon', 9, 2, 57); const sw = F.reforgeOptions({ n: 1, id: 'sparkwand', r: 2, t: 9, a: 57 }).find((o) => o.id === 'swift');
 const oldTrim = (() => { let v = sw.v, g = 0; while (v > 0 && A.value(roll57.concat([{ id: 'swift', v }])) > A.cap(9) + 1e-9 && g++ < 2000) v = Math.round((v - 0.001) * 1000) / 1000; return v; })();
 const st57 = K.stack([A.sum(roll57), { swift: sw.v }], { knee: K.knee([9]) });
-check('forge: T9 Rare wand (a 57) + forged Swift 3.7%: the old cap trim left 0 of it; stacked: it counts in the summed list, power 1.0991 -> 1.1000 (the T9 cap) and swift > 0', oldTrim <= 0 && Math.abs(A.value(roll57) - 1.099142) < 1e-6 && Math.abs(st57.power.eff - 1.10) < 1e-9 && st57.totals.swift > 0.02, JSON.stringify({ oldTrim, p: st57.power }));
+check('forge: T9 Rare wand (a 57) + forged Swift 3.7%: the old cap trim left 0 of it; stacked: it counts in the summed list, power 1.0991 -> 1.1132 (cycle 23: the T9 soft cap, hard 1.114; was 1.1000) and swift > 0', oldTrim <= 0 && Math.abs(A.value(roll57) - 1.099142) < 1e-6 && Math.abs(st57.power.eff - (1.10 + 0.014 * (1 - Math.exp(-(st57.power.raw - 1.10) / 0.014)))) < 1e-9 && st57.power.eff > 1.113 && st57.power.eff < 1.114 && st57.totals.swift > 0.02, JSON.stringify({ oldTrim, p: st57.power }));
 const W20 = { n: 1, id: 'sparkwand', r: 0, t: 12, a: 20, sig: 'blast' }, D20 = { n: 2, id: 'arm_heavy_dread', r: 0, t: 12 };
 check('Dread pair: the default (capped) call is unchanged (a 20: no Dread pair), uncapped gives the full +25% blast', !S.active({ weapon: W20, armor: D20 }).some((x) => x.id === 'dread') && (S.active({ weapon: W20, armor: D20 }, { uncapped: true }).find((x) => x.id === 'dread') || { bonus: {} }).bonus.blast === 2);
 
