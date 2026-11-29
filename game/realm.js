@@ -4874,6 +4874,15 @@ class RealmArena {
     const cur = have.map((p) => { let t = ''; try { t = MMGearAffix.describe([p])[0] || p.id; } catch (e) { t = p.id; } return { id: p.id, v: p.v, text: t, cost: null, afford: false, current: true }; });
     return { k: have.length, max, opts, cur };
   }
+  // cycle 20 U: is the stacked weapon power already at its cap? (MMGearStack power { raw, hard }: raw is the plain sum of every power affix of the build,
+  // hard is the ceiling the stack allows, = the knee while the headroom is 0.) At the cap another keen / swift / venom / blast adds almost nothing, so the
+  // forge says so. false with ?stack=0, gear off, no T7+ weapon (hard 1) or below the cap. Reads the stack only: no balance number is touched.
+  powerAtCap() {
+    if (!RM_STACK_ON) return false;
+    let st = null; try { st = this._calcStats({ eqOverride: {} }); } catch (e) { st = null; }
+    const p = st && st.stack && st.stack.power;
+    return !!(p && p.hard > 1 && p.raw >= p.hard - 1e-9);
+  }
   forgeReplaceOptions(uid, index) {
     if (!this.forgeStackOn() || typeof MMGearForge.replaceOptions !== 'function') return null;
     const it = this.save.items.find((x) => x.n === uid);
@@ -4950,6 +4959,9 @@ class RealmArena {
     };
     const cost = (c) => `${c.dust} dust + ${c.shards} 💎`;
     const row = () => { const r = mk('div'); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px'; return r; };
+    // cycle 20 U: with the weapon power already at its cap (MMGearStack) a power perk (keen / swift / venom / blast) adds almost nothing: say so under it
+    const capOn = this.powerAtCap(); const POW = (typeof MMGearStack !== 'undefined' && MMGearStack && MMGearStack.POWER_IDS) || ['keen', 'swift', 'venom', 'blast'];
+    const capNote = (box, id) => { if (capOn && POW.indexOf(id) >= 0) { const n = mk('div', 'rm-forge-cap', 'Power is at its cap: this perk adds little'); n.dataset.capNote = id; box.appendChild(n); } };
     sv.items.forEach((it) => {
       if (!it.t) return;
       const li = root.querySelector(`#realm-bp-list li[data-uid="${it.n}"]`);
@@ -4959,6 +4971,7 @@ class RealmArena {
       tg.setAttribute('aria-expanded', open ? 'true' : 'false'); tg.style.gridColumn = '1 / -1'; tg.style.justifySelf = 'start';
       const cmpEl = li.querySelector('.rm-cmp'); if (cmpEl) li.insertBefore(tg, cmpEl); else li.appendChild(tg); // above the hover / long-press compare line, so showing it never moves the toggle
       if (!open) return;
+      li.classList.add('rm-forge-open'); // cycle 20 U: realm-ui.css gives an open-forge row one column of its own width (the forge box no longer runs past the card)
       const box = mk('div', 'rm-forge'); box.id = 'realm-bp-forge'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Forge');
       box.style.cssText = 'grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:12px;line-height:1.35;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
       box.appendChild(mk('div', 'rm-forge-wallet', `You have ${sv.dust || 0} dust · ${sv.shards} 💎`));
@@ -4974,6 +4987,7 @@ class RealmArena {
         const a = this.forgeAddOptions(it.n); const o = a ? a.opts.find((x) => x.id === ask.id) : null;
         if (o) {
           box.appendChild(mk('div', 'rm-forge-q', a.k ? `Forge ${o.text} onto this item as perk ${a.k + 1} of ${a.max} for ${cost(o.cost)}? Your other forged perks stay.` : `Forge ${o.text} onto this item for ${cost(o.cost)}?`));
+          capNote(box, o.id);
           const r = row();
           const yes = btn(`Confirm: pay ${cost(o.cost)}`, { forgeYes: 'reforge', forgeMode: 'add', uid: it.n, affix: o.id }); if (!o.afford) yes.disabled = true;
           r.appendChild(yes); r.appendChild(btn('Cancel', { forgeNo: 1 }));
@@ -4986,13 +5000,14 @@ class RealmArena {
         const o = ask.kind === 'repPick' ? opts.find((x) => x.id === ask.id) : null;
         if (o) {
           box.appendChild(mk('div', 'rm-forge-q', `Replace the forged ${ot} with ${o.text} for ${cost(o.cost)}? Your other forged perks stay.`));
+          capNote(box, o.id);
           const r = row();
           const yes = btn(`Confirm: pay ${cost(o.cost)}`, { forgeYes: 'reforge', forgeMode: 'replace', forgeIdx: ask.index, uid: it.n, affix: o.id }); if (!o.afford) yes.disabled = true;
           r.appendChild(yes); r.appendChild(btn('Cancel', { forgeNo: 1 }));
           box.appendChild(r);
         } else if (old) {
           box.appendChild(mk('div', 'rm-forge-h', `Replace the forged ${ot} with (the other perks stay):`));
-          opts.forEach((x) => { const b = btn(`${x.text} · ${cost(x.cost)}${!x.afford ? ' · not enough' : ''}`, { forgeRepPick: x.id, forgeIdx: ask.index, uid: it.n }); if (!x.afford) b.disabled = true; box.appendChild(b); });
+          opts.forEach((x) => { const b = btn(`${x.text} · ${cost(x.cost)}${!x.afford ? ' · not enough' : ''}`, { forgeRepPick: x.id, forgeIdx: ask.index, uid: it.n }); if (!x.afford) b.disabled = true; box.appendChild(b); capNote(box, x.id); });
           box.appendChild(btn('Cancel', { forgeNo: 1 }));
         }
       } else if (ask && ask.kind === 'reforge') {
@@ -5024,11 +5039,12 @@ class RealmArena {
               b.dataset.v = String(o.v);
               if (o.current || !o.afford) b.disabled = true;
               box.appendChild(b);
+              if (!o.current) capNote(box, o.id); // a perk already forged gets its note in the "Forged perks" rows below
             });
           }
           if (add.cur.length) {
             box.appendChild(mk('div', 'rm-forge-h rm-forge-perks', `Forged perks (${add.k} of ${add.max}):`));
-            add.cur.forEach((p, i) => box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)));
+            add.cur.forEach((p, i) => { box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)); capNote(box, p.id); });
           }
           if (add.k >= add.max) box.appendChild(mk('div', 'dim rm-forge-full', `All ${add.max} perk slots are forged. Replace one to change it.`));
           if (salBtn) box.appendChild(salBtn);

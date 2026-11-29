@@ -483,3 +483,15 @@ html body #rw-more-btn.rw-more-warn::after { content: '!'; position: absolute; t
 @media (max-width: 260px) {
   #realm-bp-list li.cbr button.cb { grid-column: 1 / -1; grid-row: auto; width: 100%; }
 }
+
+/* cycle 20 U: an item row with its Forge open is ONE column that is exactly the row's width. The normal row grid (name | rarity | Equip | Sell) has
+   tracks that cannot shrink (nowrap affix text, 64 px buttons), so the forge box that spans them ran past the card's right border (31 px at 1280,
+   6 px at 195). Everything stacks in the row's own width instead; the forge box sits right under Forge / Equip / Sell. */
+#realm-bp-list li.rm-forge-open { grid-template-columns: minmax(0, 1fr); }
+#realm-bp-list li.rm-forge-open > * { grid-column: 1 / -1 !important; grid-row: auto !important; min-width: 0; max-width: 100%; box-sizing: border-box; }
+#realm-bp-list li.rm-forge-open > button.eq, #realm-bp-list li.rm-forge-open > button.dc, #realm-bp-list li.rm-forge-open > button.cb { order: 2; width: 100%; }
+#realm-bp-list li.rm-forge-open > .rm-forge { order: 3; }
+#realm-bp-list li.rm-forge-open > .rm-cmp { order: 4; }
+#realm-bp-list li.rm-forge-open .rm-afx-i { white-space: normal !important; }
+/* cycle 20 U: the "Power is at its cap" line under a power perk in the Forge (12 px, readable on the dark forge box) */
+#realm-bp-forge .rm-forge-cap { font-size: 12px; line-height: 1.35; color: var(--px-9, #ffa300); margin: -2px 0 2px; overflow-wrap: anywhere; }

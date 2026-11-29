@@ -2757,5 +2757,13 @@
   "cyc19-realm-forge-stack.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc20-ui-forge-fit.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
+  "cyc20-ui-forge-cap.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
