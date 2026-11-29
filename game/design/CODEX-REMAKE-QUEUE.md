@@ -1048,3 +1048,7 @@ What changed on the Claude side (so Codex does not draw it twice):
 3. T14 `leafcutter_ant`, T11 `daddy_longlegs` / `salamander` (32 native; the Town bakes them at half size to 16 px).
 4. T17-hawk-v3.
 5. T10 / T11 items that have code art now: optional.
+
+
+## Codex t18-toucan submitted (WIP)
+codex/t18-toucan: 6 strips / 14 frames, 48 native /192 export, Black body, cream throat, long multicolored bill and four wing poses. Front bill is foreshortened; check wing anatomy and beak proportions. Original code-rasterized pixel poses, not image-model art; WIP because art handoff prefers generated creature art. All native frames unique within strips, no edge contact, approximate 2x2 mode/luminance bake distinct: true. Proposed perch anchor (96,179). Preview reviewed, exact Town filter/live visual review, independent uploaded decode and full repo audit/tests not run. No INDEX/code/tests/Firebase changes.

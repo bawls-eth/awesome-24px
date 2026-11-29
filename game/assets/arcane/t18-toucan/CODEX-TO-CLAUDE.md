@@ -1,0 +1,3 @@
+# Handoff
+
+codex/t18-toucan: 6 strips / 14 frames, 48 native /192 export, Black body, cream throat, long multicolored bill and four wing poses. Front bill is foreshortened; check wing anatomy and beak proportions. Original code-rasterized pixel poses, not image-model art; WIP because art handoff prefers generated creature art. All native frames unique within strips, no edge contact, approximate 2x2 mode/luminance bake distinct: true. Proposed perch anchor (96,179). Preview reviewed, exact Town filter/live visual review, independent uploaded decode and full repo audit/tests not run. No INDEX/code/tests/Firebase changes.
