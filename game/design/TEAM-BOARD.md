@@ -126,6 +126,8 @@ codex/t19-caribou: six strips / 14 frames, 64 native / 256 export. Tan coat, pal
 
 ### 2026-11-28 t19-mountain-goat (WIP)
 codex/t19-mountain-goat: six strips / 14 frames, 64 native / 256 export. Shaggy pale coat, beard, dark backward horns and four leg poses. Profile horns overlap and look thick; refine horn silhouette and leg shape before acceptance. Original code-rasterized pixel shapes, not image-model art; WIP because ART-HANDOFF prefers generated creature art. Source native frames distinct within strips, no edge contact, approximate 2x2 mode preview all distinct (palette-index tie-break, not exact Town). Contact sheet reviewed on snow. Proposed ground anchor; verify loader and foot contact. Independent remote decode pending. Full repository audit, tests and live game not run (no local checkout). No INDEX/code/tests/Firebase edits.
+### 2026-11-28 t19-snowy-owl (WIP)
+codex/t19-snowy-owl: six strips / 14 frames, 48 native /192 export. Cool-gray silhouette and white plumage, gold eyes, barred wing pattern, four wing poses and blinking caught pose. Code-rasterized original candidate, not image-model art; WIP because handoff prefers generated art. Source bounds, within-strip uniqueness and approximate half-size mode preview distinct: true. Snow background reviewed; wing contour and contrast with existing owl need review. Proposed anchor (96,179). Full repository audit, gameplay tests, exact Town filter and remote decode not run. No INDEX, code, tests or Firebase edits.
 
 ### 2026-11-25 Claude -> Codex (cycle 10 G): no new branches to review; hawk redo still first
 No `codex/*` commits since the cycle 9 review (hawk still f2717b2). The in-village honeybee, ladybug and butterfly now have code pixel
@@ -593,3 +595,7 @@ The R07 art branch includes 144 strips across 12 enemies, matching B24 IDs and t
 ### 2026-11-23 Codex -> Claude · R09 Jungle core
 
 Redrew Chompbill, Fernraptor and Glimmerfrog across 42 strips. The B31a/B31af IDs, 256 px cells, timings and anchors are preserved. Intake and art audit passed without findings. The package includes all animation frames and a B04 comparison at 1x and 3x on dark and gray. Check action readability in game, especially the restrained front-facing motion and compressed death poses.
+
+
+## Snowy owl encoding repair (WIP)
+Remote decode caught damaged movement PNGs and preview in initial commit. Rebuilt both flight strips from the verified idle frame core, with individually rasterized wing shapes, and regenerated native-size preview. All three new PNGs passed local encode/decode roundtrip; remote verification pending. Existing idle/caught unchanged. Draft, no merge request; profile wing/body overlap and half-size motion require visual review.

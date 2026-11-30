@@ -1,0 +1,20 @@
+{
+  "status": "WIP",
+  "strips": 6,
+  "frames": 14,
+  "source_distinct": true,
+  "no_edge_contact": true,
+  "approx_half_distinct": "not rechecked after repair",
+  "remote_decode": "pending",
+  "repository_audit": "not run",
+  "repository_tests": "not run",
+  "encoding_repair": {
+    "replaced_files": [
+      "game/assets/arcane/t19-snowy-owl/fauna/ff_snowy_owl_move.png",
+      "game/assets/arcane/t19-snowy-owl/fauna/ff_snowy_owl_move_down.png",
+      "game/assets/arcane/t19-snowy-owl/preview.png"
+    ],
+    "local_roundtrip": "pass",
+    "remote_decode": "pending"
+  }
+}
