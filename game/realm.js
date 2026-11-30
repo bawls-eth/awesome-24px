@@ -5628,7 +5628,7 @@ class RealmArena {
                   lb.insertAdjacentHTML('afterbegin', this._perkIco(p.id, lo.next));
                   box.appendChild(lb);
                 } else if (lo.next !== null) {
-                  const dl = mk('div', 'rm-forge-lvdps dim', `${lo.noGain ? `no visible change: at its limit (${lo.limit}) · ` : ''}Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}`);
+                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}${lo.noGain ? ` · no visible change: at its limit (${lo.limit})` : ''}`);
                   if (!lo.afford) dl.classList.add('rm-cost-no'); dl.dataset.dps = String(lo.dps); dl.dataset.dpsNext = String(lo.dpsNext); if (lo.noGain) dl.dataset.noGain = '1'; box.appendChild(dl);
                   const name = (lo.text.split(' ')[0] || lo.id);
                   const lb = btn(`⬆ Level up ${name} → Lv ${lo.next} · ${cost(lo.cost)}${lo.noGain ? ' · no visible change: at its limit' : ''}${!lo.afford ? ' · not enough' : ''}`, { forgeLv: i, uid: it.n }, `Level up the forged ${lo.text} to level ${lo.next} for ${cost(lo.cost)}${lo.noGain ? ` (no visible change: ${lo.limit} is reached)` : ''} (asks first)`);
@@ -5817,7 +5817,7 @@ class RealmArena {
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     let h = '';
     list.forEach((x) => { let t = ''; try { t = (MMGearAffix.describe([x]) || [])[0] || ''; } catch (e) { t = ''; } if (t && /^[a-z]+$/.test(x.id)) h += `<span class="rm-afx-i" data-affix="${x.id}"${fgs.indexOf(x) >= 0 ? ' data-forged="1"' : ''} style="margin-right:6px;white-space:nowrap">${(fgs.indexOf(x) >= 0 && this._perkIco(x.id, x.l)) || this._gearIco('ui_affix_' + x.id)}${fgs.indexOf(x) >= 0 ? '⚒ ' : ''}${esc(t)}${fgs.indexOf(x) >= 0 ? (x.l > 1 ? ` (forged, Lv ${x.l}/${RM_PERK_LV_MAX})` : ' (forged)') : ''}</span>`; }); // cycle 24: the forge level
-    return h ? `<span class="rm-afx" style="display:block;font-size:11px;opacity:.9">${h}</span>` : '';
+    return h ? `<span class="rm-afx" style="display:block;font-size:12px;opacity:.9">${h}</span>` : '';
   }
 
   _itemText(it) {
