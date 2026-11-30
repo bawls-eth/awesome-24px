@@ -49,10 +49,18 @@ async function join(page) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const db = await offlineStub(ctx);
-  await ctx.route('**/main.js*', async (route) => {
-    const resp = await route.fetch();
-    const body = (await resp.text()).replace('const game = new Phaser.Game(config);', 'const game = window.__g = new Phaser.Game(config);');
-    route.fulfill({ response: resp, body });
+  // cycle 25 flakes: the renamed restore reloads tab B at the very end, so its main.js fetch could still be in this handler when ctx.close()
+  // ran: "route.fetch: Request context disposed" as an unhandled rejection crashed the test after every check had passed. Each handler is
+  // tracked and awaited before the context closes (and fulfil is awaited, so nothing is left in flight).
+  const pending = new Set();
+  await ctx.route('**/main.js*', (route) => {
+    const job = (async () => {
+      const resp = await route.fetch();
+      const body = (await resp.text()).replace('const game = new Phaser.Game(config);', 'const game = window.__g = new Phaser.Game(config);');
+      await route.fulfill({ response: resp, body });
+    })();
+    pending.add(job); job.finally(() => pending.delete(job)).catch(() => {});
+    return job;
   });
   await ctx.addInitScript(() => { if (!localStorage.getItem('s02-seeded')) { localStorage.setItem('s02-seeded', '1'); localStorage.setItem('pixeltown-save-v1', JSON.stringify({ name: 'ADMINs02', species: 'ranger', frame: 0, resources: {} })); } });
   const errors = [];
@@ -139,6 +147,7 @@ async function join(page) {
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   check('no database traffic', db.attempts() === 0, JSON.stringify([db.http, db.ws]));
+  await Promise.allSettled([...pending]); // the last reload's main.js is served before the context goes away
   await ctx.close();
   await browser.close();
   done();

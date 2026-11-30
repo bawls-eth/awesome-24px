@@ -5,7 +5,9 @@
 #    commit is docs-only), then records sha = HEAD;
 # 2. runs N shards of game/tests/run-all.js in parallel, each with its OWN static-server port and --lock-live (live-class tests
 #    take turns on /tmp/live.lock, they never overlap) and --balance (cost from .timings.json);
-# 3. merges the shard results, reruns every failure ALONE once (nothing else running, same sha, one process);
+#    --retry-once (cycle 25): a test that fails in a shard gets ONE more run inside that shard; a pass there is named in the notes
+#    ("passed only on the one in-shard retry"), never counted as a first-pass pass and never hidden;
+# 3. merges the shard results, reruns every failure that failed twice ALONE once (nothing else running, same sha, one process);
 # 4. writes game/design/ci-status.json in the documented format; notes name every test that passed only on the solo rerun.
 #    --commit then commits that one file (docs-only). Exit 0 only when everything is green.
 # A test that crashed (exception, timeout) prints no "FAIL <check>" line: run-all.js adds "FAIL-STDERR <file>: <first stderr line>" /
@@ -28,7 +30,7 @@ unset PORT BASE
 echo "stamping $SHA: tier=$TIER shards=$SHARDS logs in $TMP"
 pids=()
 for i in $(seq 1 "$SHARDS"); do
-  node $RUN --tier "$TIER" --shard "$i/$SHARDS" --lock-live --balance --results "$TMP/shard-$i.json" > "$TMP/shard-$i.log" 2>&1 &
+  node $RUN --tier "$TIER" --shard "$i/$SHARDS" --lock-live --balance --retry-once --results "$TMP/shard-$i.json" > "$TMP/shard-$i.log" 2>&1 &
   pids+=($!)
 done
 for p in "${pids[@]}"; do wait "$p"; done
@@ -36,7 +38,7 @@ FIRST=""
 for i in $(seq 1 "$SHARDS"); do
   if [ ! -s "$TMP/shard-$i.json" ]; then echo "shard $i produced no results (crashed?), see $TMP/shard-$i.log" >&2; tail -20 "$TMP/shard-$i.log" >&2; exit 3; fi
   FIRST="$FIRST${FIRST:+,}$TMP/shard-$i.json"
-  grep -E '^(summary|FAIL)' "$TMP/shard-$i.log" | sed "s/^/[shard $i] /"
+  grep -E '^(summary|FAIL|ok\+|passed only)' "$TMP/shard-$i.log" | sed "s/^/[shard $i] /"
 done
 FAILED=$(node -e "const fs=require('fs');const o=[];for(const f of process.argv.slice(1))o.push(...JSON.parse(fs.readFileSync(f,'utf8')).failed);console.log(o.join(','))" ${FIRST//,/ })
 RERUN_ARG=""

@@ -40,6 +40,9 @@ const E = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm.arena
 const sim = (page, dx, sec, hp) => E(page, (a, arg) => {
   const p = a.player; a.enemies.forEach((e) => { e.active = false; }); a.pBullets.forEach((b) => { b.active = false; });
   a.keys = {}; a.moveVec.x = 0; a.moveVec.y = 0; a.mouse.down = false; a.mouse.seen = false; a.aimVec.on = false;
+  // cycle 25 flakes: the idle clock starts at 0 for each sim. Before, the game seconds spent loading (and in the previous sim) counted, so on a
+  // loaded box the ID-51 idle rest (5 s, which pauses one-thumb auto-fire by design) could start inside the window: shots 0, killedAt -1.
+  a._idleT = 0; a.resting = false;
   let ux = 1, uy = 0; // a clear line of fire (world tiles such as trees absorb bolts): the first of 16 headings with no solid tile on it
   for (let k = 0; k < 16; k++) { const an = k * Math.PI / 8; const cx = Math.cos(an), cy = Math.sin(an); let ok = true;
     for (let d = 8; d <= arg.dx + 20 && ok; d += 6) if (a._shotSolidAt && a._shotSolidAt(p.x + cx * d, p.y + cy * d)) ok = false;

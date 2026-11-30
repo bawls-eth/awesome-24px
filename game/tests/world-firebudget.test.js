@@ -58,7 +58,7 @@ const burst = (page, n) => page.evaluate((k) => {
     p.x = (g.x + 0.5) * 32 - 120; p.y = (g.y + 0.5) * 32; a._camStep(-1); window.__mm.world.syncHud(true);
     let maxLive = 0, fired = 0, far = 0; const lim = 0.6 * Math.max(a.W, a.H) + Math.hypot(a.W, a.H) / 2 + 40; const t0 = a.clock; const seen = new Set();
     while (a.clock - t0 < 6) {
-      await new Promise((r) => requestAnimationFrame(r)); p.x = (g.x + 0.5) * 32 - 120; p.y = (g.y + 0.5) * 32;
+      await new Promise((r) => requestAnimationFrame(r)); p.x = (g.x + 0.5) * 32 - 120; p.y = (g.y + 0.5) * 32; a._idleT = 0; // cycle 25 flakes: real play = a player giving input; without it the ID-51 idle rest (5 game s, enemies stand down) started mid-window on a loaded box (fired 0)
       let n = 0; a.eBullets.forEach((b) => { if (b.active) { n++; if (!seen.has(b)) { seen.add(b); fired++; } if (Math.hypot(b.x - p.x, b.y - p.y) > lim) far++; } else seen.delete(b); });
       maxLive = Math.max(maxLive, n);
     }

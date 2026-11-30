@@ -14,6 +14,9 @@
 //   --results FILE         write {passed, failed, secs, solo} JSON for tools/stamp.sh to merge
 //   --rerun-failed         after the pass, rerun each failed file ALONE once (serially, nothing else running); a solo pass counts as
 //                          a pass but is flagged "passed only on solo rerun" in the summary and in --results (never hidden)
+//   --retry-once           (tools/stamp.sh) after the pass, rerun each failed file ONCE inside this same run (other shards may still be busy:
+//                          NOT a solo run). A pass there is outcome 'retry': listed under "retried" in --results and in the summary, never
+//                          hidden; a file that fails twice stays failed (the stamp then reruns it alone)
 //   --list-flaky           print flaky / slow tests from game/tests/.timings.json (history under the "__runs" key) and exit
 //   (--lock-live: the lock file is $LIVE_LOCK or /tmp/live.lock)
 // Per-file timings are written to game/tests/.timings.json (gitignored).
@@ -97,7 +100,7 @@ const hasFlock = argv.includes('--lock-live') && spawnSync('flock', ['--version'
   const t0 = Date.now();
   const timings = {};
   let failed = 0, passed = 0;
-  const outcome = {}; // f -> 'pass' | 'fail' | 'solo' (passed only on the solo rerun)
+  const outcome = {}; // f -> 'pass' | 'fail' | 'solo' (passed only on the solo rerun) | 'retry' (passed only on the in-shard retry)
 
   const runOne = (f) => new Promise((resolve) => {
     const live = lib.info(table, f).class === 'live';
@@ -135,16 +138,20 @@ const hasFlock = argv.includes('--lock-live') && spawnSync('flock', ['--version'
     for (const f of nodeFiles) report(results.get(f));
   }
   for (const f of serial) report(await runOne(f));
-  // --rerun-failed: each failure gets exactly one more run, alone. A pass there is reported as such (flagged, never silent).
-  if (argv.includes('--rerun-failed') && failed) {
+  // One more run of every failed file: --retry-once (cycle 25) inside this shard while the other shards still work (outcome 'retry'), then
+  // --rerun-failed ALONE (outcome 'solo'). Both are reported as such, never counted as a first-pass pass; a file that fails again stays failed.
+  const rerunFailed = async (mark, head, okMsg, failMsg) => {
     const again = Object.keys(outcome).filter((f) => outcome[f] === 'fail');
-    console.log(`rerunning ${again.length} failed suite(s) alone: ${again.join(' ')}`);
+    if (!again.length) return;
+    console.log(`${head} ${again.length} failed suite(s)${mark === 'retry' ? ' once in this shard' : ' alone'}: ${again.join(' ')}`);
     for (const f of again) {
       const r = await runOne(f);
-      if (r.status === 0) { failed--; passed++; outcome[f] = 'solo'; console.log(`ok* ${f} PASSED ONLY ON SOLO RERUN [${r.secs.toFixed(1)}s] (first run failed under load or flaked)`); }
-      else console.log(`FAIL ${f} failed again alone (a real failure) [${r.secs.toFixed(1)}s]\n` + failDetail(r));
+      if (r.status === 0) { failed--; passed++; outcome[f] = mark; console.log(`${mark === 'retry' ? 'ok+' : 'ok*'} ${f} ${okMsg} [${r.secs.toFixed(1)}s]`); }
+      else console.log(`FAIL ${f} ${failMsg} [${r.secs.toFixed(1)}s]\n` + failDetail(r));
     }
-  }
+  };
+  if (argv.includes('--retry-once') && failed) await rerunFailed('retry', 'retrying', 'PASSED ONLY ON THE IN-SHARD RETRY (first run failed)', 'failed again on the in-shard retry');
+  if (argv.includes('--rerun-failed') && failed) await rerunFailed('solo', 'rerunning', 'PASSED ONLY ON SOLO RERUN (first run failed under load or flaked)', 'failed again alone (a real failure)');
   stop();
 
   // Timings + per-file run history. Several shards finish at once: re-read right before writing and rename a temp file into place.
@@ -152,18 +159,20 @@ const hasFlock = argv.includes('--lock-live') && spawnSync('flock', ['--version'
     const cur = readTimings(); const runs = cur.__runs && typeof cur.__runs === 'object' ? cur.__runs : {};
     for (const f of Object.keys(timings)) {
       const h = runs[f] || { pass: 0, fail: 0, solo: 0, secs: [] };
-      const o = outcome[f] || 'pass'; h[o === 'fail' ? 'fail' : o === 'solo' ? 'solo' : 'pass']++;
+      const o = outcome[f] || 'pass'; h[o === 'fail' ? 'fail' : o === 'solo' || o === 'retry' ? 'solo' : 'pass']++; // a retry pass counts as a flaky (rerun-only) pass
       h.secs = (h.secs || []).concat([timings[f]]).slice(-12); runs[f] = h;
     }
     const tmp = timingsPath + '.' + process.pid + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify({ ...cur, ...timings, __runs: runs }, null, 1) + '\n'); fs.renameSync(tmp, timingsPath);
   } catch (e) { /* read-only checkout: timings are optional */ }
   const soloList = Object.keys(outcome).filter((f) => outcome[f] === 'solo');
+  const retryList = Object.keys(outcome).filter((f) => outcome[f] === 'retry');
   const resultsPath = flagVal('--results');
   if (resultsPath) {
-    try { fs.writeFileSync(resultsPath, JSON.stringify({ passed: Object.keys(outcome).filter((f) => outcome[f] !== 'fail'), failed: Object.keys(outcome).filter((f) => outcome[f] === 'fail'), solo: soloList, secs: timings, total: files.length }, null, 1) + '\n'); } catch (e) { console.error('could not write --results: ' + e.message); }
+    try { fs.writeFileSync(resultsPath, JSON.stringify({ passed: Object.keys(outcome).filter((f) => outcome[f] !== 'fail'), failed: Object.keys(outcome).filter((f) => outcome[f] === 'fail'), solo: soloList, retried: retryList, secs: timings, total: files.length }, null, 1) + '\n'); } catch (e) { console.error('could not write --results: ' + e.message); }
   }
   console.log(`summary: ${passed} passed, ${failed} failed, ${files.length} run in ${((Date.now() - t0) / 1000).toFixed(1)}s` + (tier !== 'full' || only || shardSpec ? ` (tier=${tier}${only ? ' only=' + only : ''}${shardSpec ? ' shard=' + shardArg : ''})` : ''));
+  if (retryList.length) console.log(`passed only on the in-shard retry (${retryList.length}): ${retryList.join(' ')}`);
   if (soloList.length) console.log(`passed only on solo rerun (${soloList.length}): ${soloList.join(' ')}`);
   console.log(failed ? `${failed} suite(s) failed` : 'ALL SUITES PASSED');
   process.exit(failed ? 1 : 0);
