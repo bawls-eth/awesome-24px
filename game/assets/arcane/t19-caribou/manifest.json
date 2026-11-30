@@ -1,0 +1,119 @@
+{
+  "batch": "t19-caribou",
+  "assets": [
+    {
+      "id": "ff_caribou_idle",
+      "path": "fauna/ff_caribou_idle.png",
+      "category": "fauna",
+      "species": "caribou",
+      "class": "ff_caribou",
+      "native_cell": 64,
+      "action": "idle",
+      "dir": "right",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 2,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_caribou_move",
+      "path": "fauna/ff_caribou_move.png",
+      "category": "fauna",
+      "species": "caribou",
+      "class": "ff_caribou",
+      "native_cell": 64,
+      "action": "move",
+      "dir": "right",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_caribou_caught",
+      "path": "fauna/ff_caribou_caught.png",
+      "category": "fauna",
+      "species": "caribou",
+      "class": "ff_caribou",
+      "native_cell": 64,
+      "action": "caught",
+      "dir": "right",
+      "frames": 1,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 0,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_caribou_idle_down",
+      "path": "fauna/ff_caribou_idle_down.png",
+      "category": "fauna",
+      "species": "caribou",
+      "class": "ff_caribou",
+      "native_cell": 64,
+      "action": "idle",
+      "dir": "down",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 2,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_caribou_move_down",
+      "path": "fauna/ff_caribou_move_down.png",
+      "category": "fauna",
+      "species": "caribou",
+      "class": "ff_caribou",
+      "native_cell": 64,
+      "action": "move",
+      "dir": "down",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    },
+    {
+      "id": "ff_caribou_caught_down",
+      "path": "fauna/ff_caribou_caught_down.png",
+      "category": "fauna",
+      "species": "caribou",
+      "class": "ff_caribou",
+      "native_cell": 64,
+      "action": "caught",
+      "dir": "down",
+      "frames": 1,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 0,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 235
+      }
+    }
+  ]
+}
