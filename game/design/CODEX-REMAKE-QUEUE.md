@@ -1370,3 +1370,7 @@ Cycle 7 Spike v2 partial redo: seven strips/22 cells revised. Narrow profile tor
 
 ## r50-boss-lich_king attack WIP
 2026-11-30 attack pass: two six-frame strips @12 once, aimed staff strike and wide-arm special. Crown, skeletal face, robe core and palette preserved; new arm and staff poses, crystal staff points forward/down on attack_a strike and rises on attack_b. Native 96 /384 export; anchor (192,350), bottom 351. Attack_b max width 304 versus 240 idle, 40px minimum side margin. Source frame uniqueness, palette bounds and exact indexed 4x PNG roundtrip passed. Per-frame muzzle coordinates included. Preview-attack.png contains native frames. Provisional code-rasterized art; weapon/grip continuity, reference comparison and visual approval remain outstanding. 4/6 strips (22 frames), hit/death missing. Full repository audit and gameplay tests not run. Prior movement PR merged; branch from current master. No INDEX, gameplay, tests or Firebase edits. Do not wire or merge until reviewed.
+
+
+## r50-boss-lich_king attack repair
+Reconnected robe folds in attack_a f2 and attack_b f2–4 by filling one-row gaps with adjacent robe colors; removed small stray fragments. 382 native pixels changed across 4 frames. All 12 frames now one 8-connected opaque component. Muzzle pixels remain opaque, baseline and distinct frames retained; local PNG encode/decode roundtrip passed. Remote recheck pending. Visual/gameplay review and full audit remain outstanding.
