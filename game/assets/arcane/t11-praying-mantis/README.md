@@ -1,0 +1,3 @@
+# praying_mantis
+
+2026-11-30 t11-praying-mantis: optional T11 candidate; existing Claude code sprite remains preferred until comparison at actual gameplay scale. Leaf-green abdomen, triangular head, bent grasping arms and articulated walking legs; at 12px the legs blend and the thorax needs a slimmer silhouette. Six strips /14 frames, 24 native /96 export, true front and profile, original code-rasterized artwork. Native and Town-style half-size frame uniqueness passed at source, hard-alpha transparent edge by construction; independent remote decode pending. Native 24 follows original queue; its 12px half-size is smaller than current 14-16px code art. No integration or merge request; full audit/run-all not performed. No INDEX, gameplay, tests or Firebase changes. WIP.
