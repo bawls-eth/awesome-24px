@@ -1,0 +1,120 @@
+{
+  "name": "R49 trickster idle and walk WIP",
+  "frame_size": 256,
+  "assets": [
+    {
+      "id": "trickster_idle_down",
+      "category": "character",
+      "class": "trickster",
+      "action": "idle",
+      "dir": "down",
+      "path": "characters/trickster/trickster_idle_down.png",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "trickster_idle_up",
+      "category": "character",
+      "class": "trickster",
+      "action": "idle",
+      "dir": "up",
+      "path": "characters/trickster/trickster_idle_up.png",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "trickster_idle_right",
+      "category": "character",
+      "class": "trickster",
+      "action": "idle",
+      "dir": "right",
+      "path": "characters/trickster/trickster_idle_right.png",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "trickster_walk_down",
+      "category": "character",
+      "class": "trickster",
+      "action": "walk",
+      "dir": "down",
+      "path": "characters/trickster/trickster_walk_down.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "trickster_walk_up",
+      "category": "character",
+      "class": "trickster",
+      "action": "walk",
+      "dir": "up",
+      "path": "characters/trickster/trickster_walk_up.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "trickster_walk_right",
+      "category": "character",
+      "class": "trickster",
+      "action": "walk",
+      "dir": "right",
+      "path": "characters/trickster/trickster_walk_right.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    }
+  ]
+}
