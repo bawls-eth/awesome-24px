@@ -83,6 +83,9 @@
     // cyc11-S ID-54 (U cycle 10 spec): touch devices only; ignored at <= 300 px wide (MMMoveFloat.MIN_W), where the fixed stick is clearer
     { id: 'move-float', group: 'play', label: 'Move from anywhere', hint: 'The left stick starts where your thumb lands.', type: 'toggle', touchOnly: true,
       get: (s) => flag(s, 'mm-move-float', false), set: (s, on) => setFlag(s, 'mm-move-float', on) },
+    // cyc25-U: mirror the touch layout (move stick right, aim / fire pad and abilities left). Device pref, touch devices only; never in the save.
+    { id: 'touch-left', group: 'play', label: 'Left-handed layout', hint: 'Mirrors the sticks and buttons.', type: 'toggle', touchOnly: true,
+      get: (s) => flag(s, 'mm-touch-left', false), set: (s, on) => setFlag(s, 'mm-touch-left', on) },
     { id: 'bullet-shapes', group: 'play', label: 'Bullet shapes', hint: 'Shapes as well as colours.', type: 'toggle',
       get: (s) => flag(s, 'mm-bullet-shapes', false), set: (s, on) => setFlag(s, 'mm-bullet-shapes', on) },
     // ID-06 (cycle 4): 'steps' = a labelled radio group of 44 px steps with the value in the visible label text.

@@ -3383,6 +3383,9 @@ class RealmArena {
         for (let i = 0; i < this.enemies.length; i++) if (this.enemies[i].active) t.push(this.enemies[i]);
         p.aim = MMAim.assist(p.aim, p, t, { enabled: true, tile: RM_TILE, cone: this._aimCone || 14 });
       }
+    } else if (this.aimVec.on) { // cyc25-U: a press on the aim pad without a drag is a one-thumb FIRE button: shoot the nearest enemy in range (aim assist on), else along the last aim
+      firing = true;
+      if (this._aimAssist) { const t = this._autoFireTarget(); if (t) p.aim = Math.atan2(t.y - p.y, t.x - p.x); }
     } else if (this.mouse.seen) {
       p.aim = Math.atan2(this.mouse.y + this.camera.y - p.y, this.mouse.x + this.camera.x - p.x); // mouse is in screen units: + camera = world (camera is 0,0 without a world)
       firing = this.mouse.down || !!this.keys[' '];
