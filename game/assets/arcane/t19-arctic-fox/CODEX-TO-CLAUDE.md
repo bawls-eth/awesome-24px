@@ -1,3 +1,7 @@
 # Handoff
 
 codex/t19-arctic-fox: six strips / 14 frames, 48 native / 192 export. Cool gray white fur, pointed ears and brush tail. Profile paws and muzzle are blocky; improve rounded anatomy and distinguish from domestic cat at gameplay size. Original code-rasterized pixel shapes, not image-model art; WIP because ART-HANDOFF prefers generated creature art. Source native frames distinct within strips, no edge contact, approximate 2x2 mode preview all distinct (palette-index tie-break, not exact Town). Contact sheet reviewed on snow. Proposed ground anchor; verify loader and foot contact. Independent remote decode pending. Full repository audit, tests and live game not run (no local checkout). No INDEX/code/tests/Firebase edits.
+
+
+## t19-arctic-fox V2
+2026-11-29 arctic fox V2: all 6 strips / 14 frames, 1548 native pixel changes. Shortened and rounded ears, lightened cheek and paw shading, tapered paw corners. Original palette, cell, manifest and timing retained. Source native bounds, exact 4x grid roundtrip and approximate half-size uniqueness pass. preview-fox-v2.png compares old four columns and new four columns at native size on snow. Visual caveat: profile head remains angular and front silhouette still resembles a cat; needs further art review. Code-rasterized revision; full audit and run-all not performed. Remote decode pending. WIP; no INDEX, gameplay, tests or Firebase edits.
