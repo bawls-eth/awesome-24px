@@ -36,7 +36,8 @@
   const HOME_T = homeTarget();
   const HOME = HOME_T.href;
   const HOME_LABEL = HOME_T.label;
-  function leaveToTown() { if (EMBED) { try { window.parent.postMessage({ pixeltown: 'close-realm' }, location.origin); return; } catch (e) { /* fall through */ } } location.href = HOME; }
+  let switchTo = null; // cyc26-modes: a mode switch from the menu leaves the run the normal way (save, stash payout), then opens the other mode
+  function leaveToTown() { if (switchTo) { const h = switchTo; switchTo = null; location.href = h; return; } if (EMBED) { try { window.parent.postMessage({ pixeltown: 'close-realm' }, location.origin); return; } catch (e) { /* fall through */ } } location.href = HOME; }
   if (EMBED) document.addEventListener('click', (ev) => { const a = ev.target.closest && ev.target.closest('a[href$="../../index.html"]'); if (a) { ev.preventDefault(); leaveToTown(); } }, true);
 
   function loadSave() {
@@ -993,6 +994,48 @@
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('rw-more-open')) { set(false); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     ov.appendChild(b);
     document.body.classList.add('rw-has-more'); // realm-ui.css folds the five controls only when this button exists (a cached old script keeps the old layout)
+  })();
+
+  // ---------- cyc26-modes: the menu says which mode this is and lists the modes once (MMRealmModes: Adventure, Arena, Co-op, Duel) ----------
+  // The title reads "Menu · Adventure" / "Menu · Arena"; a collapsed "Game modes" row (before Leave) opens the short list: the current mode
+  // is marked, the other solo mode is a link (the run is saved and left the normal way first), Co-op and Duel point at the Town's Realm
+  // gate where they start. Hidden in a shared run (same rule as the hero buttons). No rule changes; without the module the menu is as before.
+  (function modeMenu() {
+    const RM = window.MMRealmModes; if (!RM || typeof arena.setMenu !== 'function') return;
+    const cur = RM.current(location.search);
+    const build = () => {
+      const pause = document.getElementById('realm-pause'); if (!pause) return;
+      const main = pause.querySelector('.rm-main'); const head = pause.querySelector('.realm-bp-head strong');
+      if (head && !head.querySelector('.rm-mode-now')) { const t = document.createElement('span'); t.className = 'rm-mode-now'; t.id = 'realm-mode-now'; t.textContent = ' · ' + RM.label(cur); head.appendChild(t); }
+      let box = document.getElementById('realm-modes');
+      if (!box && main) {
+        box = document.createElement('details'); box.id = 'realm-modes'; box.className = 'rm-modes';
+        const sum = document.createElement('summary'); sum.textContent = '🎮 Game modes'; box.appendChild(sum);
+        const ul = document.createElement('ul'); ul.setAttribute('aria-label', 'Game modes');
+        RM.menu(location.search).forEach((m) => {
+          const li = document.createElement('li'); li.dataset.mode = m.id;
+          const el = document.createElement(m.href ? 'a' : 'div'); el.className = 'rm-mode' + (m.current ? ' now' : '') + (m.gate ? ' gate' : '');
+          const nm = document.createElement('b'); nm.textContent = m.icon + ' ' + m.name; el.appendChild(nm);
+          const hint = document.createElement('span'); hint.className = 'h';
+          hint.textContent = m.current ? 'You are here' : m.gate ? m.hint + ': start at the Realm gate in Town' : m.hint + (m.recommended ? ' (recommended)' : '');
+          el.appendChild(hint);
+          if (m.href) { el.href = m.href; el.setAttribute('aria-label', 'Switch to ' + m.name + ': ' + m.hint + '. Your items and shards are saved first.'); }
+          else if (m.current) el.setAttribute('aria-current', 'true');
+          li.appendChild(el); ul.appendChild(li);
+        });
+        box.appendChild(ul);
+        box.addEventListener('click', (e) => {
+          const a = e.target.closest && e.target.closest('a.rm-mode'); if (!a) return;
+          e.preventDefault(); switchTo = a.getAttribute('href');
+          try { arena.leave(); } catch (err) { /* fall through to the plain link */ }
+          if (switchTo) { const h = switchTo; switchTo = null; location.href = h; } // leave() did not reach the exit (run not active): still go
+        });
+        const leave = main.querySelector('button[data-m="leave"]'); main.insertBefore(box, leave || null);
+      }
+      if (box) { box.classList.toggle('hidden', !!arena.team); box.open = false; }
+    };
+    const orig = arena.setMenu;
+    arena.setMenu = function (on) { const r = orig.apply(this, arguments); if (on) { try { build(); } catch (e) { /* the menu works without the list */ } } return r; };
   })();
 
   if (TEST) window.__mm = { applyWeapon, arena, dungeon: dungeon ? dungeon.api : null, world: realmWorld ? realmWorld.api : null, team: (realmWorld && realmWorld.team) || null };

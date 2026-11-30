@@ -21,7 +21,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>Hearthvale</title>
 <link rel="stylesheet" href="style.css?v=20261126c15i" />
-<link rel="stylesheet" href="realm-ui.css?v=20261130c25v" />
+<link rel="stylesheet" href="realm-ui.css?v=20261130c26c" />
 <link rel="stylesheet" href="realm-8bit.css?v=20261125c11b" />
 <link rel="stylesheet" href="shared/mm-nav.css?v=20261125u9" />
 <link rel="stylesheet" href="shared/mm-feedback.css" />
@@ -467,11 +467,12 @@
 <div id="realm-menu" class="hidden" role="dialog" aria-label="Realm gate">
   <div class="realm-menu-card">
     <div class="realm-bp-head"><strong>🌀 The Realm</strong><button id="realm-menu-close-btn" type="button" aria-label="Close">✕</button></div>
-    <button id="realm-menu-madmaze" type="button" data-href="./games/mad-maze/index.html?mode=world">🌀 Enter the Realm</button>
-    <button id="realm-menu-solo" type="button">⚔️ Quick arena (one room)</button>
+    <!-- cyc26-modes: the same four mode names as the Realm page menu (shared/mm-realm-modes.js): Adventure (recommended), Arena, Co-op, Duel -->
+    <button id="realm-menu-madmaze" type="button" data-href="./games/mad-maze/index.html?mode=world" data-mode="adventure"><span class="rmg-name">▶ Play Adventure</span><span class="rmg-hint">The big world: zones, dungeons and loot</span></button>
+    <button id="realm-menu-solo" type="button" data-mode="arena"><span class="rmg-name">⚔️ Arena</span><span class="rmg-hint">Quick waves in one room</span></button>
     <details id="realm-menu-friends">
-      <summary>🤝 Play with friends</summary>
-      <p class="realm-menu-sub">🤝 Fight together (2-player co-op) — invite someone in town:</p>
+      <summary>🤝 Play with friends: Co-op, Duel</summary>
+      <p class="realm-menu-sub">🤝 Co-op: fight together (2 players). Invite someone in town:</p>
       <ul id="realm-menu-players"></ul>
       <p id="realm-menu-status" aria-live="polite"></p>
       <p class="realm-menu-sub dim">⚔️ Duel: best-of-3 1v1. 2v2: invite three players (you + the first against the other two). Identical stats in both.</p>
@@ -593,6 +594,6 @@
 <script src="shared/mm-bounties.js?v=20261125s8"></script>
 <script src="shared/mm-ui-icons.js?v=20261130c25g"></script>
 <script src="realm.js?v=20261130c25x"></script>
-<script src="main.js?v=20261129c23"></script>
+<script src="main.js?v=20261130c26b"></script>
 </body>
 </html>

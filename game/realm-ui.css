@@ -595,3 +595,24 @@ html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-abilities { ri
 .rm-guide-row { margin: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 .rm-guide-row b { color: #d2a8ff; }
 @media (max-width: 300px) { .rm-guide-row { font-size: 12px; } }
+/* ---------- cycle 26 L (cyc26-modes): one list of Realm modes (shared/mm-realm-modes.js: Adventure, Arena, Co-op, Duel) ----------
+   (a) Realm page menu: the title says the mode ("Menu · Adventure") and a collapsed "Game modes" row lists the four modes once.
+   (b) Town gate: the two solo buttons carry a mode name and one 12 px hint line. Selector-only additions; nothing else is restyled. */
+#realm-pause .rm-mode-now { font-weight: 700; opacity: 0.9; white-space: nowrap; }
+#realm-pause .rm-modes { margin: 0; min-width: 0; }
+#realm-pause .rm-modes.hidden { display: none; }
+#realm-pause .rm-modes > summary { display: flex; align-items: center; min-height: 48px; padding: 0 14px; box-sizing: border-box; cursor: pointer; list-style: none;
+  border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 12px; font: 700 clamp(14px, 4vw, 16px) system-ui, sans-serif; color: #fff; touch-action: manipulation; }
+#realm-pause .rm-modes > summary::-webkit-details-marker { display: none; }
+#realm-pause .rm-modes > summary::after { content: '\25B8'; margin-left: auto; padding-left: 8px; }
+#realm-pause .rm-modes[open] > summary::after { content: '\25BE'; }
+#realm-pause .rm-modes > summary:focus-visible, #realm-pause .rm-modes a.rm-mode:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+#realm-pause .rm-modes ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#realm-pause .rm-modes .rm-mode { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 48px; padding: 6px 12px; box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 10px; color: #fff; text-decoration: none; font: 700 14px/1.25 system-ui, sans-serif; overflow-wrap: anywhere; min-width: 0; }
+#realm-pause .rm-modes a.rm-mode { border-color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.12); touch-action: manipulation; }
+#realm-pause .rm-modes .rm-mode.now { border-color: #7ee787; }
+#realm-pause .rm-modes .rm-mode .h { font-weight: 400; font-size: 12px; line-height: 1.3; color: #e8e2d4; }
+#realm-pause .rm-modes .rm-mode.now .h { color: #7ee787; font-weight: 700; }
+#realm-menu-madmaze .rmg-name, #realm-menu-solo .rmg-name { display: block; }
+#realm-menu-madmaze .rmg-hint, #realm-menu-solo .rmg-hint { display: block; margin-top: 2px; font-size: 12px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
