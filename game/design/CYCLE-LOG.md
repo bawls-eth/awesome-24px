@@ -188,3 +188,6 @@ Owner requests: Realm hit boxes, shop armour and old icons, stacked weapon perks
 - Real fixes found by the stamp: pooled enemies now declare _hsc/_hp0; the arena declares _gcSig/_gcCtx/_gcLive (pool-shape tests).
 Flakes passing only on retry (to fix): a11y-viewport-sweep, arena-world-hooks, beta-g08-provoke, cyc12-art-town-wetland, cyc26-realm-bag, cyc6-art-realm-hit-cue, gear-dungeon-drops, isles-tundra-mars; solo rerun: cyc4-town-cull-alloc.
 Open for owner: hurt circle 15 vs 13 px; relic builds above the 1.9 pin; one-time lift of a lone old hero to the account Lv; enemy damage with armour levels; Lantern #stash button 26x48 at 195 px (reported once, sweep green); Codex art R49-R55 pending.
+
+## Cycle 27a pushed (stamp 713/713 on 3d9b9ff)
+Owner request "Add quick salvage feature, select only one you want": every tiered Realm backpack row has a one-tap "♻ Salvage N" button that opens the same Sure? step as Forge > Salvage for that one item (same wake delay, loss warnings for worn / forged pieces). Test cyc27-quick-salvage (desktop + phone). Next: multi-select salvage (branch cyc27-multisalv, owner: "tap a bunch and salvage at once").
