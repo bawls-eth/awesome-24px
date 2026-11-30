@@ -1195,3 +1195,6 @@ codex/t11-shrimp: 6 strips / 14 frames, 16 native / 64 export, independent profi
 
 ## t12-copepod WIP submitted
 2026-11-30 t12-copepod: Amber segmented crustacean, antennae and moving split tail. Four idle wobble frames and separate journal magnifier icon, 16 native /64 export. Original code-rasterized candidate; native and reduced-size idle distinct at source (amoeba used approximate tie-break; others Town-style). Lens handle and small anatomical details may need refinement at 8px. Microscope icons intended at native journal scale; no gameplay integration assumed. Full audit/run-all not performed; independent remote decode pending. No INDEX, gameplay, tests or Firebase changes. WIP.
+
+## t12-paramecium WIP submitted
+2026-11-30 t12-paramecium: Blue slipper-shaped ciliate, oral groove and violet nucleus. Four idle wobble frames and separate journal magnifier icon, 16 native /64 export. Original code-rasterized candidate; native and reduced-size idle distinct at source (amoeba used approximate tie-break; others Town-style). Lens handle and small anatomical details may need refinement at 8px. Microscope icons intended at native journal scale; no gameplay integration assumed. Full audit/run-all not performed; independent remote decode pending. No INDEX, gameplay, tests or Firebase changes. WIP.
