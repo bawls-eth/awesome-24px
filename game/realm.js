@@ -28,6 +28,15 @@
 const RM_SHORT = 540; // logical arena short side; the long side follows the screen's shape
 const RM_DV_MIN = 0.5, RM_DV_FILL = 0.6, RM_DV_ZOOM_MAX = 2; // dungeon view (PLAYTEST-REVIEW-3 #4): below RM_DV_MIN of the screen height, show the room at RM_DV_FILL of it (at most RM_DV_ZOOM_MAX x the fitted size)
 const RM_PLAYER = { speed: 235, r: 11, hp: 100, fireRate: 7.5, bulletSpeed: 580, bulletLife: 0.85, dmg: 1, iframes: 0.5 };
+// Cycle 27 fix B (B3-01, B3-02): bolt hit radius per art id, only for the 14 creatures and 12 bosses whose drawn body is far wider than the type's generic circle
+// (generic = 1.3 x type radius + 2: spiral 25, aimed 19, ring 22, boss 47). Each value is the radius that leaves <= 13 % of the drawn opaque pixels outside the
+// circle (game/tests/cyc27-hitbox-coverage.test.js measures it). Player bolts / AoE / lobs / bones only: the hero's hurt circle and every enemy-bullet rule are unchanged.
+const RM_HIT_R = Object.assign(Object.create(null), {
+  wind_sprite: 59, harpy: 47, wraith_knight: 48, water_elemental: 37, thorn_vine: 41, fire_elemental: 34, giant_spider_queen: 37,
+  puffcap: 26, crab_giant: 40, ghoul: 39, ogre: 39, stone_golem: 29, minotaur: 45, golem_lava: 42,
+  bone_colossus: 54, inferno_wyrm: 59, crystal_titan: 56, mire_queen: 50,
+  lich_king: 73, hydra: 73, treant_elder: 74, sand_titan: 68, frost_dragon: 72, shadow_hydra: 77, clockwork_golem: 68, void_maw: 70
+});
 const RM_ENEMIES = {
   spiral: { name: 'Whirler', hp: 16, r: 17, shards: 3, color: '#b36bff', speed: 22 },
   aimed: { name: 'Sniper', hp: 8, r: 13, shards: 2, color: '#ff6b6b', speed: 80 },
@@ -2885,7 +2894,11 @@ class RealmArena {
     g.restore();
   }
   // Radius a player bolt hits at: the art is drawn 2.8 x _er wide (half 1.4 x), so the old _er + 5 left the outer body of big enemies un-hittable.
-  _hitR(e) { return Math.ceil(this._er(e) * 1.3) + 2; } // whole number: the hash insert would box every fractional radius (cyc7-lead-hash-alloc)
+  _hitR(e) { // cycle 27 fix B: a creature / boss whose strip is wider than the generic 130 / 220 px body has its own bolt hit radius (RM_HIT_R, measured from the drawn pixels)
+    if (e.type === 'boss') { const nm = this._bossName(e); const hb = nm ? RM_HIT_R[nm] : 0; if (hb) return hb; }
+    else if (e.art && !(e.rad > 0)) { const hc = RM_HIT_R[e.art]; if (hc) return hc; }
+    return Math.ceil(this._er(e) * 1.3) + 2;
+  } // whole number: the hash insert would box every fractional radius (cyc7-lead-hash-alloc)
   // B7 public helper: damage one live enemy from outside the arena (a companion, a world effect). Clamped to 1e6; returns the damage passed on.
   damageEnemy(e, dmg, src) {
     if (!e || !e.active || this.enemies.indexOf(e) < 0) return 0;
@@ -3184,7 +3197,7 @@ class RealmArena {
     e.cd = 0.8 + this.rng() * 0.8; // first shot is never instant
     if (this.world) { e.ax = x + (this.rng() - 0.5) * 220; e.ay = y + (this.rng() - 0.5) * 220; } else { e.ax = 80 + this.rng() * (this.W - 160); e.ay = 80 + this.rng() * (this.H - 160); } // drift target for Whirlers (near home in a world)
     e.spdMul = 1; e.dmgMul = 1; e.xpMul = 1; e.shardMul = 1; e.art = null; e.bossArt = null; e.zid = -1; e.evid = null; e.campId = null; e.bossName = null; e.bossTier = 0; e.diff = null; e.zone = undefined; // world-mode extras (zone: ID-01, a reused pool entry never keeps an old zone) (multipliers 1 = unchanged)
-    e.rad = 0; e.cre = null; e.tame = null; // B7: per-creature hit radius (0 = the type's), creature tag (enemyStep runs only for these), taming state
+    e.rad = 0; e._bk = null; e.cre = null; e.tame = null; // B7: per-creature hit radius (0 = the type's), creature tag (enemyStep runs only for these), taming state
     if (this.world && type === 'boss') { e.ax = x; e.ay = y; }
     if (type === 'boss') this._snd('boss_awaken'); // NEXT-SLICES SF1 cue: any boss spawn (classic wave, world altar / event, dungeon)
     e._hsc = 1; e._hp0 = e.maxHp; this.threatHp(e); // cycle 25 L: a pooled enemy never keeps an old scale
