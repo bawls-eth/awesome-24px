@@ -1,0 +1,3 @@
+# lich_king — idle design WIP
+
+DESIGN STAGE ONLY — Crowned skeletal lich with layered floating robe, bone hands and crystal staff. Source bbox 240x236px, lowest row 351; 60px left /84px right and 116px top clear. 1 idle strip(s), 4 frames. Native 96px, exact 4x export; source uniqueness, boundary clearance and PNG compression roundtrip passed. Palette provisional, not matched to portrait/reference. Code-rasterized art, not the image-model concept generated in chat (bytes unavailable). Reference contact sheet, visual acceptance, full repository audit, gameplay and independent committed PNG decode pending. Missing move, attack_a, attack_b, hit, death strips; existing b23 fallback stays live. DO NOT WIRE OR MERGE. No INDEX, code, tests or Firebase edits.

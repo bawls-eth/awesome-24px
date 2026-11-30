@@ -1,0 +1,29 @@
+{
+  "status": "partial_design_WIP",
+  "strips": 2,
+  "expected_strips": 6,
+  "frames": 10,
+  "anchor": [
+    192,
+    350
+  ],
+  "idle_bbox": [
+    240,
+    236
+  ],
+  "bottom_row": 351,
+  "source_unique": true,
+  "source_bounds": true,
+  "compression_roundtrip": true,
+  "remote_decode": "pending",
+  "repository_audit": "not run",
+  "move": {
+    "new_strips": 1,
+    "new_frames": 6,
+    "bottom_row": 351,
+    "source_distinct": true,
+    "compression_roundtrip": true,
+    "remote_decode": "pending",
+    "visual_review": "pending"
+  }
+}
