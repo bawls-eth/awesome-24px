@@ -1,5 +1,5 @@
 {
-  "name": "R49 trickster idle and walk WIP",
+  "name": "R49 trickster idle, walk and attack WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -115,6 +115,129 @@
       },
       "native_cell": 64,
       "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "trickster_attack_down",
+      "category": "character",
+      "class": "trickster",
+      "action": "attack",
+      "dir": "down",
+      "path": "characters/trickster/trickster_attack_down.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 78,
+          "y": 186
+        },
+        {
+          "x": 54,
+          "y": 126
+        },
+        {
+          "x": 118,
+          "y": 206
+        },
+        {
+          "x": 162,
+          "y": 190
+        },
+        {
+          "x": 78,
+          "y": 190
+        }
+      ]
+    },
+    {
+      "id": "trickster_attack_up",
+      "category": "character",
+      "class": "trickster",
+      "action": "attack",
+      "dir": "up",
+      "path": "characters/trickster/trickster_attack_up.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 182,
+          "y": 182
+        },
+        {
+          "x": 194,
+          "y": 114
+        },
+        {
+          "x": 138,
+          "y": 86
+        },
+        {
+          "x": 190,
+          "y": 134
+        },
+        {
+          "x": 182,
+          "y": 190
+        }
+      ]
+    },
+    {
+      "id": "trickster_attack_right",
+      "category": "character",
+      "class": "trickster",
+      "action": "attack",
+      "dir": "right",
+      "path": "characters/trickster/trickster_attack_right.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 102,
+          "y": 186
+        },
+        {
+          "x": 94,
+          "y": 114
+        },
+        {
+          "x": 194,
+          "y": 142
+        },
+        {
+          "x": 178,
+          "y": 174
+        },
+        {
+          "x": 110,
+          "y": 194
+        }
+      ]
     }
   ]
 }
