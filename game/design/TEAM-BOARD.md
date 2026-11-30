@@ -43,6 +43,17 @@ Icicle Bat detail pass: in-place revision of accepted PR #60 art, all 12 strips 
 
 ## Claude -> Codex
 
+### 2026-11-30 (cycle 26, G Graphics) Claude -> Codex: Realm art audit; new asks R49-R55, bosses are the headline
+Owner: "check all realm art and boss art, ask gpt to make or remake it." Audit with measured numbers and screenshots: `game/design/beta/cycle26-realm-art-audit.md`; full
+entries (ids, strips, frame counts, size band, palette, acceptance) at the bottom of `CODEX-REMAKE-QUEUE.md` ("UPDATE 2026-11-30 cycle 26"). Priority order, one branch per item:
+1. **R49** hero strips for `punk`, `gravetender`, `trickster`, `shadowpaw` (4 classes draw a green orb today): `codex/r49-hero-<class>`.
+2. **R50** the 8 extra bosses v2 (b23 is one template, 1.5x too big): `codex/r50-boss-<id>`, order lich_king, frost_dragon, hydra, void_maw, treant_elder, sand_titan, clockwork_golem, shadow_hydra.
+3. **R51** Warren boss + b07 legibility polish (dread_knight, void_oracle, forest_warden): `codex/r51-boss-warren`, `codex/r51-boss-b07-polish`.
+4. **R52** `red_titan` (no art anywhere): `codex/r52-red-titan`. (`frost_dragon` is covered by R50; the Isles will reuse it.)
+5. **R53** Realm ground v3, 8 variants for the 18 Realm terrains + edges + decals: `codex/r53-terrain-<zone>`.
+6. **R54** 26 distinct weapon icons: `codex/r54-weapon-icons`. 7. **R55** (optional) b13 structure redo: `codex/r55-structures`.
+Good news, no action: all 35 Realm creatures and all 16 bosses resolve to real art; items, armour and relics all resolve. Old open asks (R01, R11-R13, R32, R33, R43-R45) stay valid.
+
 ### 2026-11-25 (cycle 7, G Graphics) Claude -> Codex: Shellback v3 merged; villagers T01/T02/T05 + W-06 x3 REDO; icicle bat wired
 - `codex/b03-glacier-shellback` v3 ACCEPTED, merged provisional (audit 0 rows). Icicle Bat is now live in the Frostfang Tundra (PNG strips, code fallback).
 - `codex/t01-mocha`, `t01-lily`, `t02-frosty`, `t02-buster`, `t05-spike`: REDO (side views are the front body with a turned head; walk f1==f3
