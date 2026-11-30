@@ -625,3 +625,13 @@ html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-abilities { ri
 .rm-bp26-view .rm-bp26-chip.on { background: var(--px-10, #ffec27); color: var(--px-ink, #0b0d1a); }
 .rm-bp26-view .rm-bp26-chip:focus-visible { outline: 2px solid var(--px-12, #29adff); outline-offset: 2px; }
 .rm-bp26-view .rm-bp26-sort { flex: 1 0 100%; }
+/* cycle 26 S (cyc26-fix2, beta m3 + M4): text under 12 px raised to 12 px (shop / bag rarity word, perk lines, the first-run coach at 195 wide);
+   the Sell "Sure?" loss line (worn / forged pieces) and the Salvage loss line, 12 px, wrap inside the card. */
+#realm-bp-list .rar, #realm-shop #realm-bp-list .rar { font-size: 12px; }
+#realm-bp-list .rm-afx, #realm-bp-list .rm-afx-i { font-size: 12px; }
+@media (max-width: 260px) { #mm-coach, #mm-coach .mm-coach-text { font-size: 12px; } }
+#realm-bp-list .rm-sell-loss { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; font-weight: 700; color: var(--px-9, #ffa300); overflow-wrap: anywhere; min-width: 0; }
+#realm-bp-forge .rm-sal-loss, #realm-bp-forge .rm-forge-nogain { font-size: 12px; }
+/* cycle 26 S: on a touch device the weapon compare line opens only by long-press (li.cmp-on, as designed in backpack-compare): a tap's :hover /
+   :focus-within showed it between press and release at 195 wide and pushed the row's Sell button away from the finger (the tap landed on the line). */
+body.touch-device #realm-bp-list li:not(.cmp-on):hover .rm-cmp, body.touch-device #realm-bp-list li:not(.cmp-on):focus-within .rm-cmp { display: none; }

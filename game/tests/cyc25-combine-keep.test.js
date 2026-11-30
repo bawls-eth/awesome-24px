@@ -3,7 +3,7 @@
 // slot ended EMPTY. Runs the REAL RealmArena.prototype.combinable / combine / combineText (realm.js loaded whole, a bare arena, no DOM):
 //  A. every slot (weapon / armour / charm / ring), a combine started from EACH of the three rows, the worn item the weakest: the slot is never empty,
 //     the survivor (fresh uid + UR tag, one rarity up) is worn, the hint says the worn item is used and who takes its place;
-//  B. an unwearable best (level gate / class family) with only 3 items: the best WEARABLE piece survives and is worn (wear 'equip');
+//  B. an unwearable best with only 3 items: class family -> the best WEARABLE piece survives and is worn (wear 'equip'); level gate only (cycle 26) -> blocked;
 //  C. the same with a 4th unworn item: the worn item is NOT spent (eqKept) and stays worn;
 //  D. nothing wearable would remain worn: blocked 'wear', combine() changes nothing, the hint says why;
 //  E. the survivor keeps f / fx and every perk level; _forgeUid follows the survivor;
@@ -59,10 +59,12 @@ Object.keys(SETS).forEach((sl) => {
 // ---------- B. unwearable best (level gate), only 3 items ----------
 { const items = [{ n: 1, id: 'quickwand', r: 0 }, { n: 2, id: 'sparkwand', r: 2, t: 12, a: 9 }, { n: 3, id: 'sparkwand', r: 0 }];
   [1, 2, 3].forEach((tap) => {
-    const a = arena(R, items, { weapon: 1 }, { level: 1 }); const plan = a.combinable(tap); const hint = a.combineText(plan); const ok = a.combine(tap);
+    // cycle 26 (beta M3, intentional change): a piece locked only by the hero LEVEL is no longer spent to keep the worn slot filled. With no unworn third
+    // wand the combine is blocked ('wear', later), combine() changes nothing (the worn wand stays worn, the T12 wand stays), the hint names it and the level.
+    const a = arena(R, items, { weapon: 1 }, { level: 1 }); const before = J(a.save); const plan = a.combinable(tap); const hint = a.combineText(plan); const ok = a.combine(tap);
     const w = a.save.items.find((x) => x.n === a.save.eq.weapon);
-    check(`level-gated T12 Rare wand + worn Common wand + Common wand (tap #${tap}): a WEARABLE wand survives and is worn, the T12 wand is not lost silently (the hint names it)`,
-      ok && w && !w.t && w.r === 1 && plan.wear === 'equip' && /keeps the best one you can wear/.test(hint) && /T12 Spark Wand/.test(hint), J({ hint, eq: a.save.eq, items: a.save.items }));
+    check(`level-gated T12 Rare wand + worn Common wand + Common wand (tap #${tap}): blocked (the T12 wand is never spent, the worn wand stays worn, nothing changes; the hint names the T12 wand and its level)`,
+      ok === false && plan && plan.blocked === 'wear' && plan.later === 1 && J(a.save) === before && w && w.n === 1 && /^Cannot combine yet: /.test(hint) && /T12 Spark Wand/.test(hint) && /Lv 20/.test(hint), J({ hint, eq: a.save.eq, items: a.save.items }));
   }); }
 { const items = [{ n: 1, id: robe(6), r: 0, t: 6 }, { n: 2, id: heavy(6), r: 2, t: 6 }, { n: 3, id: robe(6), r: 0, t: 6 }];
   const a = arena(R, items, { armor: 1 }, { cls: 'frostcaller' }); const plan = a.combinable(2); const ok = a.combine(2); const w = a.save.items.find((x) => x.n === a.save.eq.armor);

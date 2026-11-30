@@ -47,7 +47,8 @@
     } catch (e) { return {}; }
   }
   function writeSave(partial) {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...loadSave(), ...partial })); } catch (e) { /* no storage: play unsaved */ }
+    // cycle 26 (beta M2): false when the write threw (blocked storage, quota), so RealmArena._persist sets saveOk = false and the ID-65 chip shows
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...loadSave(), ...partial })); return true; } catch (e) { return false; /* no storage: play unsaved */ }
   }
 
   if ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window) document.body.classList.add('touch-device');

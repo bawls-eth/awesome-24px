@@ -382,14 +382,22 @@ function rmCombinePlan(items, uid, eqUids, perType, opts) {
   const group = items.filter((x) => { const d = x && typeof x === 'object' ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && d.slot === def.slot && Number.isInteger(x.r) && x.r >= 0 && x.r < RM_RARITIES.length; });
   if (group.length < RM_COMBINE_COUNT) return null;
   const ok = (x) => { if (!canWear) return true; try { return !!canWear(x); } catch (e) { return false; } };
+  // cycle 26 (beta M3: a Lv 12 hero lost an Epic T12 jerkin wearable at Lv 20 for an Uncommon T1): a piece locked only by the hero LEVEL (opts.canWearLater)
+  // is a valuable survivor like a wearable one; it waits in the bag (Equip shows once the level is reached). It is never spent to keep a worn slot filled:
+  // with no unworn third piece the combine is blocked ('wear', later: 1), nothing is used.
+  const canLater = opts && typeof opts.canWearLater === 'function' ? opts.canWearLater : null;
+  const later = (x) => { if (!canLater || ok(x)) return false; try { return !!canLater(x); } catch (e) { return false; } };
+  const okL = (x) => ok(x) || later(x);
   const best = (list) => list.reduce((m, x) => (rmCombineRank(x, m, canWear) > 0 ? x : m), list[0]);
   // cycle 25 (cycle 24 unresolved: a robe wearer ended with a heavy cuirass): wearability is a stronger tie-break. When the best of three cannot be worn,
   // the best piece the hero CAN wear survives instead if its rarity is within RM_COMBINE_WEAR_STEP of the best; otherwise the best still survives
   // ("best survives" stays the rule). wear: 'pref' = a wearable piece was preferred, 'none' = none of the three can be worn.
   const pick = (trio) => {
     let keep = best(trio), wear = '';
+    if (later(keep)) return { keep, wear: 'later' };
     if (canWear && !ok(keep)) {
-      const wl = trio.filter(ok); const bw = wl.length ? best(wl) : null;
+      const wl = trio.filter(okL); const bw = wl.length ? best(wl) : null;
+      if (bw && later(bw) && keep.r - bw.r <= RM_COMBINE_WEAR_STEP) return { keep: bw, wear: 'later' };
       if (bw && keep.r - bw.r <= RM_COMBINE_WEAR_STEP) { keep = bw; wear = 'pref'; } else if (!wl.length) wear = 'none';
     }
     return { keep, wear };
@@ -408,6 +416,7 @@ function rmCombinePlan(items, uid, eqUids, perType, opts) {
     const free = group.filter((x) => x !== keep && !eqs.has(x.n)).map((x, i) => ({ x, i }));
     free.sort((a, b) => ((rmCombineForged(a.x) ? 1 : 0) - (rmCombineForged(b.x) ? 1 : 0)) || rmCombineRank(a.x, b.x, canWear) || a.i - b.i);
     if (free.length >= RM_COMBINE_COUNT - 1) { trio = [keep].concat(free.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x)); ({ keep, wear } = pick(trio)); eqKept = w.n; }
+    else if (later(keep)) return { keep, spend: trio.filter((x) => x !== keep), group, to: null, blocked: keep.r >= Math.min(RM_TOP_R, RM_RARITIES.length - 1) ? 'epic' : 'wear', later: 1, worn: w.n }; // cycle 26 (M3)
     else { const wl = trio.filter(ok); if (wl.length) { keep = best(wl); wear = 'equip'; } else return { keep, spend: trio.filter((x) => x !== keep), group, to: null, blocked: 'wear', worn: w.n }; }
     w = worn();
   }
@@ -486,9 +495,10 @@ function rmRng(seed) {
 }
 
 function rmGpOf(g) { g = g && typeof g === 'object' && !Array.isArray(g) ? g : {}; return { b: rmCleanCount(g.b), d: rmCleanCount(g.d) }; } // cleaned pity counters (defaults when absent / corrupt)
+const RM_WALLET_MAX = 9999999; // the save cleaner's wallet cap (shards / dust); cycle 26 (beta m8): a clipped gain now says so (_walletClip)
 function rmCleanCount(v) {
   v = Math.floor(Number(v));
-  return Number.isFinite(v) && v > 0 ? Math.min(v, 9999999) : 0;
+  return Number.isFinite(v) && v > 0 ? Math.min(v, RM_WALLET_MAX) : 0;
 }
 // UR (item tag): every item CREATED from now on carries `u`, a random 31-bit tag, next to its integer uid `n`. Uids still come from the shared
 // `nextUid` counter (so every uid sequence stays as it was, and every build, old ones included, loads the item: they cap uids at 9,999,999, which
@@ -736,6 +746,11 @@ function rmWriteFxKeep() {
   } catch (e) { /* storage full or blocked: the mirror is only a safety net */ }
 }
 
+// cycle 26 (beta M2): true when the page's localStorage itself throws (blocked site storage: the getter or getItem raises SecurityError). A page with
+// no localStorage at all (node tests, a host that saves elsewhere) is NOT blocked.
+function rmStorageBlocked() {
+  try { const w = typeof window !== 'undefined' && window ? window : null; const ls = w ? w.localStorage : localStorage; if (!ls) return false; ls.getItem(RM_SAVE_KEY); return false; } catch (e) { return !(e instanceof ReferenceError); } // no localStorage at all = not blocked
+}
 function rmReadStoredRealm() {
   try {
     const raw = localStorage.getItem(RM_SAVE_KEY);
@@ -956,7 +971,22 @@ class RealmArena {
   // Merge, write, then set the bookkeeping from what storage REALLY holds after the write (review F1): a write that failed (quota full, blocked storage)
   // leaves storage as it was, so a fresh pickup stays "new here" and is written next time instead of being read as "sold in another tab".
   // Returns true when storage now holds this save (also on this.saveOk); false = not saved (this.saveFails counts them, a calm note shows in play).
+  // cycle 26 (beta m8): shards / dust above RM_WALLET_MAX were cut by the save cleaner without a word. Before a write the wallet is clipped here and a
+  // short note says how much did not fit (once per 20 s). -> { shards, dust } clipped amounts (0 = nothing clipped).
+  _walletClip() {
+    const sv = this.save, out = { shards: 0, dust: 0 }; if (!sv) return out;
+    if (Number(sv.shards) > RM_WALLET_MAX) { out.shards = Math.floor(sv.shards - RM_WALLET_MAX); sv.shards = RM_WALLET_MAX; }
+    if (Number(sv.dust) > RM_WALLET_MAX) { out.dust = Math.floor(sv.dust - RM_WALLET_MAX); sv.dust = RM_WALLET_MAX; }
+    if (out.shards || out.dust) {
+      this.walletClips = (this.walletClips || 0) + 1;
+      this.lastWalletClip = `Wallet full (${RM_WALLET_MAX.toLocaleString("en-US")} max): ${[out.shards ? `${rmCompact(out.shards)} 💎` : '', out.dust ? `${rmCompact(out.dust)} dust` : ''].filter(Boolean).join(' and ')} did not fit`;
+      const now = Date.now();
+      if (this.player && !(now - (this._walletNoteAt || 0) < 20000)) { this._walletNoteAt = now; try { this._notice(this.lastWalletClip, '#ffd27a'); } catch (e) { /* cosmetic */ } }
+    }
+    return out;
+  }
   _persist(sv) {
+    this._walletClip();
     this.resyncSave();
     let ret; try { ret = this._onSave(this.save); } catch (e) { ret = false; }
     const stored = rmReadStoredRealm();
@@ -966,6 +996,7 @@ class RealmArena {
       ok = ok && st.shards === this.save.shards && (st.dust || 0) === (this.save.dust || 0) && st.items.length === this.save.items.length && st.items.every((it, i) => it.n === this.save.items[i].n && it.r === this.save.items[i].r && (it.t || 0) === (this.save.items[i].t || 0));
     } else { // nothing readable in storage (no storage, or a page that saves elsewhere): keep every item as new here, never drop one
       this._known = new Set();
+      if (rmStorageBlocked()) ok = false; // cycle 26 (beta M2): blocked storage = not saved, whatever the page's onSave returned
       // FZ issue C: a FAILED write leaves the bases where they were (the unsaved shards / dust / pity are still this tab's delta for the next merge)
       if (ok) { this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); }
     }
@@ -974,7 +1005,7 @@ class RealmArena {
     if (!ok) {
       this.saveFails = (this.saveFails || 0) + 1;
       const now = Date.now();
-      if (this.active && this.player && !(now - (this._saveWarnAt || 0) < 20000)) { this._saveWarnAt = now; try { this._notice('Storage full: progress not saved yet', '#ff9a8a'); } catch (e) { /* cosmetic */ } }
+      if (this.active && this.player && !(now - (this._saveWarnAt || 0) < 20000)) { this._saveWarnAt = now; try { this._notice(rmStorageBlocked() ? 'Storage blocked: progress is not saved' : 'Storage full: progress not saved yet', '#ff9a8a'); } catch (e) { /* cosmetic */ } }
     }
     return ok;
   }
@@ -3039,6 +3070,7 @@ class RealmArena {
   start() {
     this.active = true;
     this.resyncSave(); // pick up progress another tab saved while this arena sat idle
+    if (rmStorageBlocked()) { this.saveOk = false; this._syncSaveWarn(true); } // cycle 26 (beta M2): blocked storage is told from the first second
     this._resize(true);
     this._beginRun();
     this._lastT = performance.now();
@@ -5123,8 +5155,10 @@ class RealmArena {
     const sv = this.save;
     const eqUids = new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean));
     const canWear = (x) => this._combineWearOk(x); // cycle 24: survivor tie-break; cycle 25: also who may take a worn slot
-    return rmCombinePlan(sv.items, uid, eqUids, this.combinePerType(), { canWear });
+    const canWearLater = (x) => this._combineWearLater(x); // cycle 26 (M3): locked only by the hero level = a survivor that waits in the bag
+    return rmCombinePlan(sv.items, uid, eqUids, this.combinePerType(), { canWear, canWearLater });
   }
+  _combineWearLater(x) { const d = x && RM_ITEM_BY_ID[x.id]; return !!d && !this._gearOk(x) && this._gearWhy(x) === 'level' && !(d.wpn && !this._wpnCanEquip(d)); }
   _combineWearOk(x) { const d = x && RM_ITEM_BY_ID[x.id]; return !!d && this._gearOk(x) && !(d.wpn && !this._wpnCanEquip(d)); }
 
   // combineText(plan) -> 'Combine 3 Rare weapons → Epic: keeps T9 Spark Wand (equipped), uses Quickfire Wand + Spark Wand' (per-type only, else '').
@@ -5138,11 +5172,14 @@ class RealmArena {
     // cycle 24 (owner: any 3 of a type, the best survives one rarity up): say exactly what happens, whichever row was tapped
     const wt = c.wear === 'none' ? ` Your hero cannot wear any of these 3 ${word}.` : ''; // cycle 25: wearability
     const byN = (u) => sv.items.find((x) => x.n === u);
+    const gl = (x) => { let g = 0; try { g = x && x.t && typeof MMGear !== 'undefined' ? MMGear.gate(x.t) : 0; } catch (e) { g = 0; } return g > 0 ? `hero Lv ${g}` : 'a higher hero level'; };
+    if (c.later && c.blocked) { const w = byN(c.worn); return esc(`Cannot combine yet: your equipped ${w ? nm(w) : 'item'} would be used, and the best of these 3 ${word} (${nm(c.keep)}) needs ${gl(c.keep)} to wear, so it would wait in your backpack and the slot would be empty. Nothing is used. Get one more ${word.replace(/s$/, '')} (your equipped one then stays on) or reach ${gl(c.keep)}.`); } // cycle 26 (M3)
     if (c.blocked === 'wear') { const w = byN(c.worn); return esc(`Cannot combine: your equipped ${w ? nm(w) : 'item'} would be used, and your hero cannot wear the best of these 3 ${word} (${nm(c.keep)}). Unequip it or get more ${word} first.`); }
     if (c.blocked) return esc(`Already ${RM_RARITIES[c.keep.r].name}: nothing to upgrade (the best of these 3 ${word} is ${nm(c.keep)})${wt}`);
     // cycle 25: what happens to the worn item (the owner lost a weapon: the worn one was used and the survivor stayed in the bag)
     const tk = c.eqTake ? byN(c.eqTake) : null, kp = c.eqKept ? byN(c.eqKept) : null;
     const eqt = (tk ? `. Your equipped ${nm(tk)} will be used and the ${RM_RARITIES[c.to].name} ${nm(c.keep).replace(/^\S+ /, '')} takes its place.` : '') + (kp ? `${tk ? ' ' : '. '}Your equipped ${nm(kp)} stays equipped (not used).` : '');
+    if (c.wear === 'later') return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best (${nm(c.keep)}${eqd ? ', equipped' : ''}; you can wear it at ${gl(c.keep)}, it waits in your backpack), uses ${c.spend.map(nm).join(' + ')} → ${RM_RARITIES[c.to].name}${eqt}`); // cycle 26 (M3)
     if (c.wear === 'pref' || c.wear === 'equip') return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best one you can wear (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses ${c.spend.map(nm).join(' + ')} → ${RM_RARITIES[c.to].name}${eqt}`);
     return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses the ${RM_COMBINE_COUNT - 1} weakest (${c.spend.map(nm).join(' + ')}) → ${RM_RARITIES[c.to].name}${wt}${eqt}`);
   }
@@ -5158,6 +5195,7 @@ class RealmArena {
       if (x.t && G && typeof G.soulbound === 'function' && G.soulbound(x.t)) why.push('soulbound');
       if (x.sig || (G && typeof G.isSig === 'function' && G.isSig(x.id))) why.push('signature');
       if (x.t && !(c.keep.t >= x.t)) { const sl = (RM_ITEM_BY_ID[x.id] || {}).slot; let best = 0; sv.items.forEach((y) => { if (y.t && (RM_ITEM_BY_ID[y.id] || {}).slot === sl) best = Math.max(best, y.t); }); if (x.t >= best) why.push('your best tier'); }
+      if (rmCombineStat(x) > rmCombineStat(c.keep)) why.push('YOUR HIGHEST-STAT PIECE'); // cycle 26 (M3): only when no other way keeps the worn slot filled
       if (why.length) out.push({ n: x.n, why });
     });
     return out;
@@ -5247,6 +5285,7 @@ class RealmArena {
     const sv = this.save; const it = sv.items.find((x) => x.n === uid); if (!it) return false;
     if (RM_EQ_KEYS.some((sl) => sv.eq[sl] === uid)) return true;
     if (it.sig) return true;
+    if (rmCombineForged(it)) return true; // cycle 26 (beta M4): a forged / levelled piece asks first too
     const G = RM_GEAR_ON && typeof MMGear !== 'undefined' ? MMGear : null;
     if (G && ((typeof G.isSig === 'function' && G.isSig(it.id)) || (it.t && typeof G.soulbound === 'function' && G.soulbound(it.t)))) return true;
     if (it.t) { const sl = (RM_ITEM_BY_ID[it.id] || {}).slot; let best = 0; sv.items.forEach((x) => { if (x.t && (RM_ITEM_BY_ID[x.id] || {}).slot === sl) best = Math.max(best, x.t); }); if (it.t >= best) return true; }
@@ -5291,8 +5330,10 @@ class RealmArena {
         const label = b.textContent; const aria = b.getAttribute('aria-label') || '';
         b.dataset.act = 'discard'; b.textContent = `Sure? Sell +${rmSellValue(it)}💎`; b.setAttribute('aria-label', `Sure? Sell ${RM_ITEM_BY_ID[it.id].name} for ${rmSellValue(it)} shards`); b.classList.add('rm-sure');
         b.disabled = true; b.dataset.arm = '1';
+        const lt = this.lossText(uid); let warn = null; // cycle 26 (beta M4): a worn / forged piece names what goes with it
+        if (lt && b.parentNode) { warn = document.createElement('span'); warn.className = 'rm-sell-loss'; warn.dataset.sellLoss = String(uid); warn.setAttribute('role', 'alert'); warn.textContent = lt; b.parentNode.insertBefore(warn, b.nextSibling); }
         setTimeout(() => { if (b.isConnected && b.dataset.arm) { b.disabled = false; delete b.dataset.arm; } }, RM_ARM_MS);
-        setTimeout(() => { if (b.isConnected && b.dataset.act === 'discard' && b.classList.contains('rm-sure')) { b.dataset.act = 'sell-ask'; b.textContent = label; b.setAttribute('aria-label', aria); b.classList.remove('rm-sure'); } }, RM_SELL_ASK_MS);
+        setTimeout(() => { if (b.isConnected && b.dataset.act === 'discard' && b.classList.contains('rm-sure')) { b.dataset.act = 'sell-ask'; b.textContent = label; b.setAttribute('aria-label', aria); b.classList.remove('rm-sure'); if (warn && warn.parentNode) warn.parentNode.removeChild(warn); } }, RM_SELL_ASK_MS);
       }, 0);
     });
   }
@@ -5308,6 +5349,32 @@ class RealmArena {
     const it = this.save.items.find((x) => x.n === uid); let c = null;
     try { c = typeof MMGearForge.levelCostTotal === 'function' ? MMGearForge.levelCostTotal(it.t, it.r, 1, p.l) : null; } catch (e) { c = null; }
     return { l: p.l, dust: c ? c.dust : 0, shards: c ? c.shards : 0 };
+  }
+  // cycle 26 (beta M4): what a Salvage / Sell throws away besides the item: { worn, perks: [{ text, l }], dust, shards } (about: every forged perk's add
+  // cost at this tier / rarity plus its levels 1 -> l, MMGearForge.levelCost / levelCostTotal), or null when the item is neither worn nor forged.
+  forgeSpentInfo(uid) {
+    const sv = this.save, it = sv.items.find((x) => x.n === uid); if (!it) return null;
+    const worn = RM_EQ_KEYS.some((sl) => sv.eq[sl] === uid);
+    const list = [it.f].concat(Array.isArray(it.fx) ? it.fx : []).filter((p) => p && typeof p === 'object' && p.id);
+    let dust = 0, shards = 0; const perks = [];
+    const F = typeof MMGearForge !== 'undefined' ? MMGearForge : null;
+    list.forEach((p, k) => {
+      const l = rmLvOf(p); let text = p.id;
+      try { text = (typeof MMGearAffix !== 'undefined' && MMGearAffix.describe([{ id: p.id, v: p.v }])[0]) || p.id; } catch (e) { text = p.id; }
+      perks.push({ text: String(text).replace(/\s*[+-]?[\d.]+%?.*$/, '') || p.id, l });
+      try { if (F && it.t && typeof F.levelCost === 'function') { const a = F.levelCost(it.t, it.r, 0); dust += a.dust * (k + 1); shards += a.shards * (k + 1); }
+        if (F && it.t && l > 1 && typeof F.levelCostTotal === 'function') { const c = F.levelCostTotal(it.t, it.r, 1, l); dust += c.dust; shards += c.shards; } } catch (e) { /* cost unknown: names only */ }
+    });
+    if (!worn && !perks.length) return null;
+    return { worn, perks, dust, shards };
+  }
+  // cycle 26 (beta M4): the warning line of a Salvage / protected Sell ('' for a plain spare): worn slot, forged perks with levels, about what they cost.
+  lossText(uid) {
+    const sp = this.forgeSpentInfo(uid); if (!sp) return '';
+    const it = this.save.items.find((x) => x.n === uid), sl = (RM_ITEM_BY_ID[it.id] || {}).slot;
+    const c = rmCompact;
+    const k = sp.perks.length;
+    return `⚠ ${sp.worn ? `This is your EQUIPPED ${sl === 'armor' ? 'armour' : sl || 'item'}: the slot is empty after it. ` : ''}${k ? `Its ${k} forged perk${k > 1 ? 's' : ''} (${sp.perks.map((p) => `${p.text} Lv ${p.l}`).join(', ')}) ${k > 1 ? 'are' : 'is'} lost${sp.dust || sp.shards ? `: about ${c(sp.dust)} dust + ${c(sp.shards)} 💎 spent, not refunded` : ''}.` : ''}`.trim();
   }
   _forgeView(it) { const v = { n: it.n, id: it.id, r: it.r }; if (it.t) v.t = it.t; if (it.a) v.a = it.a; if (it.sig) v.sig = it.sig; if (it.f) v.f = it.f; if (it.fx) v.fx = it.fx; return v; } // sig: review F5; fx: cycle 19
   // salvageInfo(uid) -> { dust, t, r, soulbound } or null (any tiered item; soulbound ones too).
@@ -5416,7 +5483,17 @@ class RealmArena {
     try { if (item) sv.items[i] = Object.assign({}, item, { n: uid }); d = this._gearDps(this._calcStats({ eqOverride: { weapon: uid } })); } catch (e) { d = 0; } finally { sv.items[i] = was; }
     return d;
   }
+  // cycle 26 (beta m7): the hero's real stats with weapon `uid` worn (as `item` when given): a compact numeric signature, so a level that changes nothing
+  // (a perk past a mechanical limit: crit / status 100%, pierce 3 ...) is told apart from one that does. '' when it cannot be computed.
+  _statSigWith(uid, item) {
+    const sv = this.save; const i = sv.items.findIndex((x) => x.n === uid); if (i < 0) return '';
+    const was = sv.items[i]; let sig = '';
+    try { if (item) sv.items[i] = Object.assign({}, item, { n: uid }); const st = this._calcStats({ eqOverride: { weapon: uid } }) || {};
+      sig = Object.keys(st).filter((k) => typeof st[k] === 'number').sort().map((k) => k + ':' + (Number.isFinite(st[k]) ? Number(st[k].toPrecision(9)) : 'x')).join(','); } catch (e) { sig = ''; } finally { sv.items[i] = was; }
+    return sig;
+  }
   // forgeLevelOptions(uid) -> [{ index, id, l, max, next, v, vNext, text, textNext, cost, afford, dps, dpsNext }] for a forged WEAPON, else null.
+  // cycle 26: + noGain (true = the next level changes no real stat: at its limit) and limit (a short name of that limit).
   forgeLevelOptions(uid) {
     if (!this.forgeLevelOn()) return null;
     const it = this.save.items.find((x) => x.n === uid);
@@ -5424,11 +5501,17 @@ class RealmArena {
     let o = null; try { o = MMGearForge.levelOptions(this._forgeView(it), RM_FOPT); } catch (e) { o = null; }
     if (!o || !o.length) return null;
     const sv = this.save, arm = it.id.indexOf('arm_') === 0, dps = arm ? 0 : this._dpsWith(uid, null), df = arm ? this._defWith(uid, null) : null;
+    let sig0 = null;
     return o.map((x) => {
       let nx = null; if (x.next !== null) { try { nx = MMGearForge.levelUp(this._forgeView(it), x.index, RM_FOPT); } catch (e) { nx = null; } }
       const r = { index: x.index, id: x.id, l: x.l, max: x.max, next: x.next, v: x.v, vNext: x.vNext, text: x.text, textNext: x.textNext, cost: x.cost ? { dust: x.cost.dust, shards: x.cost.shards } : null,
         afford: !!x.cost && (sv.dust || 0) >= x.cost.dust && sv.shards >= x.cost.shards, dps, dpsNext: nx && !arm ? this._dpsWith(uid, nx) : dps };
       if (arm) { r.arm = true; r.def = df; r.defNext = nx ? this._defWith(uid, nx) : df; } // cycle 25: armour shows real HP / guard / resist / speed / regen before -> after
+      if (nx) { // cycle 26 (beta m7): a level that buys no real stat says so (it is still sold: a later build may need it)
+        if (arm) r.noGain = JSON.stringify(r.def) === JSON.stringify(r.defNext);
+        else { if (sig0 === null) sig0 = this._statSigWith(uid, null); const s1 = this._statSigWith(uid, nx); r.noGain = !!sig0 && sig0 === s1; }
+        if (r.noGain) r.limit = ({ keen: 'crit 100%', venom: 'status chance 100%', pierce: 'pierce 3', resist: 'resist 40%', mend: 'the regen ceiling' })[x.id] || 'its limit';
+      }
       return r;
     });
   }
@@ -5568,6 +5651,11 @@ class RealmArena {
       const sal = this.salvageInfo(it.n);
       if (ask && ask.kind === 'salvage' && sal) {
         box.appendChild(mk('div', 'rm-forge-q', `Salvage this item for ${sal.dust} dust? It leaves your backpack.${sal.soulbound ? ' Soulbound items can be salvaged.' : ''}`));
+        const sp = this.forgeSpentInfo(it.n); // cycle 26 (beta M4): warn like Replace does (worn, forged perk levels, what they cost)
+        if (sp) {
+          const w = mk('div', 'rm-forge-lvloss rm-sal-loss', this.lossText(it.n));
+          w.dataset.salLoss = sp.worn ? 'worn' : 'forged'; w.setAttribute('role', 'alert'); box.appendChild(w);
+        }
         const r = row();
         r.appendChild(btn(`Confirm salvage +${sal.dust} dust`, { forgeYes: 'salvage', uid: it.n }));
         r.appendChild(btn('Cancel', { forgeNo: 1 }));
@@ -5586,6 +5674,7 @@ class RealmArena {
         const lo = (this.forgeLevelOptions(it.n) || []).find((x) => x.index === ask.index);
         if (lo && lo.next !== null) {
           box.appendChild(mk('div', 'rm-forge-q', lo.arm ? `Level up ${lo.text} to Lv ${lo.next}/${lo.max} (${lo.textNext}) for ${cost(lo.cost)}? HP ${lo.def ? lo.def.hp : '?'} → ${lo.defNext ? lo.defNext.hp : '?'}, guard ${lo.def ? lo.def.guard : '?'} → ${lo.defNext ? lo.defNext.guard : '?'}.` : `Level up ${lo.text} to Lv ${lo.next}/${lo.max} (${lo.textNext}) for ${cost(lo.cost)}? Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)}.`));
+          if (lo.noGain) { const ng = mk('div', 'rm-forge-lvloss rm-forge-nogain', `⚠ No visible change: ${lo.limit === 'its limit' ? 'this stat is at its limit' : lo.limit + ' is already reached'}. This level costs ${cost(lo.cost)} and adds nothing now.`); ng.dataset.noGain = '1'; ng.setAttribute('role', 'alert'); box.appendChild(ng); } // cycle 26 (beta m7)
           capNote(box, lo.id);
           const r = row();
           const yes = btn(`Confirm: pay ${cost(lo.cost)}`, { forgeYes: 'level', forgeIdx: ask.index, uid: it.n }); if (!lo.afford) yes.disabled = true;
@@ -5652,10 +5741,11 @@ class RealmArena {
                   lb.insertAdjacentHTML('afterbegin', this._perkIco(p.id, lo.next));
                   box.appendChild(lb);
                 } else if (lo.next !== null) {
-                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}`);
-                  if (!lo.afford) dl.classList.add('rm-cost-no'); dl.dataset.dps = String(lo.dps); dl.dataset.dpsNext = String(lo.dpsNext); box.appendChild(dl);
+                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}${lo.noGain ? ` · no visible change: at its limit (${lo.limit})` : ''}`);
+                  if (!lo.afford) dl.classList.add('rm-cost-no'); dl.dataset.dps = String(lo.dps); dl.dataset.dpsNext = String(lo.dpsNext); if (lo.noGain) dl.dataset.noGain = '1'; box.appendChild(dl);
                   const name = (lo.text.split(' ')[0] || lo.id);
-                  const lb = btn(`⬆ Level up ${name} → Lv ${lo.next} · ${cost(lo.cost)}${!lo.afford ? ' · not enough' : ''}`, { forgeLv: i, uid: it.n }, `Level up the forged ${lo.text} to level ${lo.next} for ${cost(lo.cost)} (asks first)`);
+                  const lb = btn(`⬆ Level up ${name} → Lv ${lo.next} · ${cost(lo.cost)}${lo.noGain ? ' · no visible change: at its limit' : ''}${!lo.afford ? ' · not enough' : ''}`, { forgeLv: i, uid: it.n }, `Level up the forged ${lo.text} to level ${lo.next} for ${cost(lo.cost)}${lo.noGain ? ` (no visible change: ${lo.limit} is reached)` : ''} (asks first)`);
+                  if (lo.noGain) lb.dataset.noGain = '1';
                   lb.dataset.dust = String(lo.cost.dust); lb.dataset.shards = String(lo.cost.shards); if (!lo.afford) { lb.disabled = true; lb.classList.add('rm-cost-no'); }
                   lb.insertAdjacentHTML('afterbegin', this._perkIco(p.id, lo.next)); // the ring it will have after the level up
                   box.appendChild(lb);
@@ -5841,7 +5931,7 @@ class RealmArena {
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     let h = '';
     list.forEach((x) => { let t = ''; try { t = (MMGearAffix.describe([x]) || [])[0] || ''; } catch (e) { t = ''; } if (t && /^[a-z]+$/.test(x.id)) h += `<span class="rm-afx-i" data-affix="${x.id}"${fgs.indexOf(x) >= 0 ? ' data-forged="1"' : ''} style="margin-right:6px;white-space:nowrap">${(fgs.indexOf(x) >= 0 && this._perkIco(x.id, x.l)) || this._gearIco('ui_affix_' + x.id)}${fgs.indexOf(x) >= 0 ? '⚒ ' : ''}${esc(t)}${fgs.indexOf(x) >= 0 ? (x.l > 1 ? ` (forged, Lv ${x.l}/${RM_PERK_LV_MAX})` : ' (forged)') : ''}</span>`; }); // cycle 24: the forge level
-    return h ? `<span class="rm-afx" style="display:block;font-size:11px;opacity:.9">${h}</span>` : '';
+    return h ? `<span class="rm-afx" style="display:block;font-size:12px;opacity:.9">${h}</span>` : '';
   }
 
   _itemText(it) {
