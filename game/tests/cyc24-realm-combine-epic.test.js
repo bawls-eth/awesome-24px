@@ -76,6 +76,10 @@ const state = (page) => page.evaluate(() => {
     check(`${tag}: Epic wand + 2 Common wands: every row says "Already Epic" (disabled) and why`, wb.length === 3 && wb.every((b) => b.dis && b.t === 'Already Epic' && /^Already Epic: nothing to upgrade/.test(b.hint)), JSON.stringify(wb));
     check(`${tag}: Combine targets >= 44 px, text >= 12 px, no horizontal scroll`, s0.cb.length >= 9 && s0.cb.every((b) => b.h >= 44 && b.w >= 44 && b.fs >= 12 && b.hintFs >= 12) && s0.docW <= s0.vw, JSON.stringify({ cb: s0.cb.map((b) => [b.h, b.w, b.fs, b.hintFs]), docW: s0.docW, vw: s0.vw }));
     await tap(page, '#realm-bp-list li[data-uid="1"] button[data-combine]');
+    // cycle 25 (D econ P2, intentional): the trio spends the T10 robe (the best tier owned, the survivor keeps T9), so the first tap asks "Sure?" first
+    const sure = await page.evaluate(() => { const l = document.querySelector('#realm-bp-list [data-cb-sure="1"]'); return { t: l ? l.textContent : '', n: window.__mm.arena.save.items.filter((x) => x.id === 'arm_robe_cursed').length }; });
+    check(`${tag}: the first tap asks "Sure?" naming the Uncommon T10 robe (your best tier) and consumes nothing`, /^Sure\? This combine uses Uncommon T10 Cursed Robe \(your best tier\)/.test(sure.t) && sure.n === 3, JSON.stringify(sure));
+    await tap(page, '#realm-bp-list li[data-uid="1"] button[data-combine-yes]');
     let s1 = await state(page);
     const robes = s1.items.filter((x) => x.id === 'arm_robe_cursed');
     check(`${tag}: tapping the weakest -> one Epic Cursed Robe of tier 9 (the best one, moved up), still equipped`, robes.length === 1 && robes[0].r === 3 && robes[0].t === 9 && robes[0].a === 12 && s1.eq.armor === robes[0].n, JSON.stringify(robes) + JSON.stringify(s1.eq));
