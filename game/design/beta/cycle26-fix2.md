@@ -41,3 +41,11 @@ Results on this branch (each run once with BASE on 9116; see the list at the end
 - The T-tier badge in a bag row (`.rm-tier`, inline 11 px bold) is still 11 px: not in the beta list and it sits in a tight name line; the a11y sweep is the judge.
 - M5 balance (enemy HP scaling vs forge damage, the threat ratio counting Keen past 100% crit) is D's: `noGain` levels could be left out of the threat ratio, not done here.
 - `forgeSpentInfo` costs are "about": the add cost is taken at the item's CURRENT rarity (a piece forged at Rare and later combined to Epic paid a little less).
+
+### Second batch (browser, BASE on 9116, one at a time through /tmp/bt.sh)
+
+- cyc14-s-systems (ID-65 chips), beta-s10-storage-throws, realm-backpack-8bit, gear-forge-ui, cyc19-realm-forge-stack, cyc15-ui, cyc12-s-shop-pin: ALL PASSED.
+- a11y-viewport-sweep: first run (in the batch) lost its browser at the end ("Target page, context or browser has been closed", 4 `stalk` contexts: machine load);
+  re-run alone: 155 PASS, 2 FAIL, both the same item: `[lantern] #stash > button.slot 26x48 "Stash slot 1 empty" @ 195x422`. `lantern.html` loads none of
+  the files this branch changes (no realm.js / realm-ui.css / mad-maze.js / mad-maze.css; `git diff 6d613f6 --stat` lists only realm / mad-maze files), so this
+  offender is not from this branch; every Realm / Mad Maze page of the sweep passed. Left for U (Lantern stash grid at 195 wide).
