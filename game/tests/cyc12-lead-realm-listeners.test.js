@@ -67,6 +67,12 @@ const st = (page) => page.evaluate(() => ({ fe: window.__mm.world.firstEnd.state
   // ---- [B] the hint: listener only while it shows; Esc still closes it and does not open the Menu ----
   {
     const s = await open(browser, URL0 + '&firstend=0'); const { page } = s;
+    // cycle 25 flakes: keep the hero awake (as a playing player is) and start once nothing blocks the hint. Before, on a loaded box the game
+    // seconds between steps passed the 5 s ID-51 idle rest: the hint was hidden by jhTick (why = resting), or the "Resting" chip widened the
+    // zone strip so the second showNow found an overlap; a notice toast up at that moment hid it too (why = toast).
+    await page.evaluate(() => { const k = () => { window.__mm.arena._idleT = 0; requestAnimationFrame(k); }; k(); });
+    const quiet = () => page.waitForFunction(() => { const a = window.__mm.arena; return !a.resting && !(a._noticeT > 0) && window.__mm.world.jitHint.state().block === ''; }, null, { timeout: LS.budget(20000) });
+    await quiet();
     const a = await st(page);
     check('[B] hint hidden: no Esc listener of the hint on the window (was 1 for the whole visit); with the card off there is no pagehide listener either', a.jh.on === false && a.mine.hintKey === 0 && a.mine.pagehide === 0 && a.mine.cardKey === 0, JSON.stringify(a.mine));
     // the verb 'bag' / 'ab' (not 'menu': for that one Esc goes through to the Menu by design)
@@ -77,6 +83,7 @@ const st = (page) => page.evaluate(() => ({ fe: window.__mm.world.firstEnd.state
     const c = await st(page); const panel = await page.evaluate(() => window.__mm.arena.panel || null);
     check('[B] a real Esc closes the hint (why = esc), the Menu does not open, and the listener is gone again', c.jh.on === false && c.jh.why === 'esc' && !panel && c.mine.hintKey === 0, JSON.stringify({ jh: c.jh, panel, mine: c.mine, verb: b.jh.verb }));
     // shown again and closed with its own button: no listener left
+    await quiet();
     const again = await page.evaluate(() => window.__mm.world.jitHint.showNow());
     const d1 = await st(page);
     if (again) await page.click('#rw-jhint .rw-jhint-x');

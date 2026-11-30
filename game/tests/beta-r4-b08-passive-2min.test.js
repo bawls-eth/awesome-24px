@@ -12,13 +12,17 @@ const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').rep
 const SEEDS = [12345, 777, 4242, 9001];
 const WATCH = 125; // game seconds: 2 minutes and a bit
 
+let loadGate = Promise.resolve();
 async function watch(browser, seed) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const db = await blockDb(ctx); await ctx.routeWebSocket(/.*/, (ws) => ws.close());
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>town' }));
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(ORIGIN + '/game/games/mad-maze/index.html?mode=world&from=hub&test=1&tutorial=1&seed=' + seed);
+  // cycle 25 flakes: the four pages load ONE AT A TIME (the watch itself still runs side by side). Four cold loads of the Realm at once on a
+  // loaded box missed page.goto's 30 s 'load' timeout (FAIL-STDERR page.goto: Timeout 30000ms exceeded) before any check ran.
+  const go = loadGate.then(() => page.goto(ORIGIN + '/game/games/mad-maze/index.html?mode=world&from=hub&test=1&tutorial=1&seed=' + seed));
+  loadGate = go.catch(() => {}); await go;
   // The URL is Home's Realm link (?mode=world&from=hub). test=1 only exposes the read-only state; a test page hides the first-run coach
   // unless tutorial=1 asks for it, so tutorial=1 puts back what a real first-time player gets.
   // a first-time player may be asked to pick a hero: tap the first choice offered

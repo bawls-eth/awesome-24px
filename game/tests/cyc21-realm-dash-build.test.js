@@ -36,12 +36,12 @@ async function ready(page) {
 }
 // a real Q key press on the focused canvas; returns the cooldown it started and how far the hero moved
 async function pressQ(page) {
-  await page.evaluate(() => { const a = window.__mm.arena; a.abilityCd[0] = 0; if (!window.__qStart) window.__qStart = { x: a.player.x, y: a.player.y }; a.player.x = window.__qStart.x; a.player.y = window.__qStart.y; /* every dash starts from the same spot: a dash from where the last one ended can run into an obstacle and come up short */ a._q0 = { x: a.player.x, y: a.player.y }; const c = document.querySelector('#realm-canvas-wrap canvas') || document.querySelector('canvas'); if (c && c.focus) c.focus(); });
+  await page.evaluate(() => { const a = window.__mm.arena; a.abilityCd[0] = 0; if (!window.__qStart) window.__qStart = { x: a.player.x, y: a.player.y }; a.player.x = window.__qStart.x; a.player.y = window.__qStart.y; /* every dash starts from the same spot: a dash from where the last one ended can run into an obstacle and come up short */ a._q0 = { x: a.player.x, y: a.player.y }; /* cycle 25 flakes: record the cooldown the press SETS (first write above 0) instead of the value left after a 60 ms wall-clock wait: on a loaded box a few long frames counted it down past the window (2.63 < 2.7 read as 'not 2.7') */ const arr = a.abilityCd; let v = 0; window.__cdSet = 0; Object.defineProperty(arr, 0, { configurable: true, enumerable: true, get() { return v; }, set(n) { if (!(v > 0) && n > 0 && !window.__cdSet) window.__cdSet = n; v = n; } }); window.__cdArr = arr; const c = document.querySelector('#realm-canvas-wrap canvas') || document.querySelector('canvas'); if (c && c.focus) c.focus(); });
   await page.keyboard.press('q');
   await page.waitForTimeout(60);
   // the cooldown is read right after the press (it only counts down); the DISTANCE is polled for up to ~1.5 s until the dash has covered 50 px, so a loaded
   // machine that ran few frames in 60 ms does not read a half-finished dash (stamp: 47 px). The assertions are unchanged.
-  const cdAt = await page.evaluate(() => { const a = window.__mm.arena; return { cd: a.abilityCd[0], max: a._abCd(a.abilities ? a.abilities[0] : { id: 'dash', cd: 3 }), b1: a.save.build1 || null }; });
+  const cdAt = await page.evaluate(() => { const a = window.__mm.arena; const arr = window.__cdArr; const set = window.__cdSet; const now = arr[0]; Object.defineProperty(arr, 0, { value: now, writable: true, configurable: true, enumerable: true }); return { cd: set || a.abilityCd[0], max: a._abCd(a.abilities ? a.abilities[0] : { id: 'dash', cd: 3 }), b1: a.save.build1 || null }; });
   let moved = 0;
   for (let i = 0; i < 25 && !(moved > 50); i++) { moved = Math.max(moved, await page.evaluate(() => { const a = window.__mm.arena; return Math.hypot(a.player.x - a._q0.x, a.player.y - a._q0.y); })); if (!(moved > 50)) await page.waitForTimeout(60); }
   return { cd: cdAt.cd, max: cdAt.max, moved, b1: cdAt.b1 };
