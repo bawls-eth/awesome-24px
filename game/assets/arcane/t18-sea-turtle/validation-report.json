@@ -1,0 +1,20 @@
+{
+  "status": "WIP",
+  "strips": 6,
+  "frames": 14,
+  "native_cell": 64,
+  "source_no_edge_contact": true,
+  "source_distinct": true,
+  "approximate_half_distinct": true,
+  "remote_decode": "pending",
+  "repository_audit": "not run",
+  "repository_tests": "not run",
+  "caught_down_v2": {
+    "native_changed": 24,
+    "approx_half_changed": 10,
+    "approx_half_vs_idle": 52,
+    "roundtrip": true,
+    "remote_verification": "pending",
+    "full_audit": "not run"
+  }
+}
