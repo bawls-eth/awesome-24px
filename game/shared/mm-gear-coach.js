@@ -22,13 +22,13 @@
   }
   const pct = (v) => Math.round(v * 100) + '%';
   const ratio = (v) => String(Math.round(v * 100) / 100);
-  // tip(id, o) -> the card text (<= 2 lines at 390 px, ~80 characters) or ''.
+  // tip(id, o) -> the card text (<= 2 lines at 390 px, ~65 characters) or ''.
   function tip(id, o) {
     const c = opts(o);
     switch (id) {
       case 'combine': return 'Combine ' + c.combineCount + ' of a kind: the best one survives and moves up a rarity.';
       case 'forge': return 'Add up to ' + Forge.MAX_PERKS + ' perks, then Level up a perk to grow it.';
-      case 'epic': return c.rarities[c.rarities.length - 1] + ' gear has bonus stats. Level up a weapon perk in the forge: damage has no cap.';
+      case 'epic': return c.rarities[c.rarities.length - 1] + ' gear has bonus stats. Level up a weapon perk: no damage cap.';
       default: return '';
     }
   }

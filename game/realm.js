@@ -722,7 +722,7 @@ function rmMergeSave(mine, stored, opts) {
   }
   out.items = items; out.nextUid = next; out.eq = eq; // equipment is per-tab
   if (a.gv || b.gv) out.gv = 1;
-  { const g = RM_GC_IDS.filter((id) => (a.gc || []).indexOf(id) >= 0 || (b.gc || []).indexOf(id) >= 0); if (g.length) out.gc = g; } // cycle 25 D: a gear tip shown in any tab stays shown (union)
+  { const gk = Array.isArray(opts.gcKnown) ? opts.gcKnown : []; const g = RM_GC_IDS.filter((id) => (a.gc || []).indexOf(id) >= 0 || ((b.gc || []).indexOf(id) >= 0 && !(gk.indexOf(id) >= 0 && (a.gc || []).indexOf(id) < 0))); if (g.length) out.gc = g; } // cycle 25 D: a gear tip shown in any tab stays shown (union), except one THIS tab knew and cleared ("show the tips again")
   if (a.firstEndSeen || b.firstEndSeen) out.firstEndSeen = 1; // ID-55: once seen in any tab, seen for good (union)
   if (a.build1 || b.build1) { // ID-64: the newest explicit choice wins (cycle 22: build1T); a tie or no stamps = this tab's (a deliberate latest choice)
     const w = !b.build1 || (a.build1 && (a.build1T || 0) >= (b.build1T || 0)) ? a : b;
@@ -743,7 +743,7 @@ class RealmArena {
     this.onSave = (sv) => { this._saveDirty = false; if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = 0; } this.saveWrites = (this.saveWrites || 0) + 1; return this._persist(sv); }; // every save goes through the cross-tab merge first (and covers a pending saveSoon, review F16)
     this.onExit = onExit || (() => {});
     this.save = rmCleanSave(rmB1Restore(rmLvRestore(rmFxRestore(save, rmReadFxKeep()), rmReadFxKeep(RM_LV_KEEP_KEY)), rmReadFxKeep(RM_B1_KEEP_KEY))); // cycle 24: + the forge levels // cycle 22: + the Dash choice; cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
-    this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
+    this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._gcKnown = this.save.gc ? this.save.gc.slice() : []; this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
     this._hitFxOff = rmFlagOff('hitfx'); this._ebTrails = 0; this.dungeon = null; this.fixedWorld = null; this._dv = null; this._dvOff = rmFlagOff('dview'); // optional run controller + fixed-size world (Mad Maze dungeons); null = classic waves
     this.world = null; this.mode = 'waves'; this.camera = { x: 0, y: 0, vw: 960, vh: RM_SHORT }; this._camF = { x: 0, y: 0 }; // setWorld / setMode: a scrolling world with a camera (null = the screen is the world, today's behaviour)
     this._solidAt = null; this._shotSolidAt = null; this._curDm = 1; this.onEnemyKilled = null; this.onEnemyHit = null; // world tile collision + additive kill / hit callbacks (default null)
@@ -849,7 +849,7 @@ class RealmArena {
   resyncSave() {
     const stored = rmReadStoredRealm();
     if (!stored) return false;
-    this._adopt(rmMergeSave(this.save, stored, { base: this._baseShards, baseDust: this._baseDust, known: this._known, baseGp: this._baseGp }));
+    this._adopt(rmMergeSave(this.save, stored, { base: this._baseShards, baseDust: this._baseDust, known: this._known, baseGp: this._baseGp, gcKnown: this._gcKnown }));
     this._syncBase(stored); // the bases are what storage held at this sync (review F7: not the merged value, or an unsaved in-memory delta is lost)
     return true;
   }
@@ -857,7 +857,7 @@ class RealmArena {
   // The three-way merge bookkeeping (_known uids, shard / dust / pity bases) = exactly what `stored` (the raw realm in storage) holds.
   _syncBase(stored) {
     const st = rmCleanSave(stored);
-    this._known = rmKnownOf(st.items); this._baseShards = st.shards; this._baseDust = st.dust || 0; this._baseGp = rmGpOf(st.gp);
+    this._known = rmKnownOf(st.items); this._baseShards = st.shards; this._baseDust = st.dust || 0; this._baseGp = rmGpOf(st.gp); this._gcKnown = st.gc ? st.gc.slice() : [];
     return st;
   }
 

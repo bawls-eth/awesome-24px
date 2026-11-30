@@ -3262,7 +3262,7 @@
         + '#rw-gear-coach button{flex:1 1 0;min-width:44px;min-height:44px;font:12px/1.25 monospace;color:#fff;background:#3a2f63;border:2px solid #8f7ad6;border-radius:4px;padding:4px;cursor:pointer}'
         + '#rw-gear-coach button:focus-visible{outline:3px solid #ffe27a;outline-offset:1px}#rw-gear-coach .gc-skip{background:#2a2440;border-color:#5d5180}'
         + '@media (max-width:300px),(max-height:480px){#rw-gear-coach{padding:6px;font-size:12px}}';
-      document.head.appendChild(st); ov.appendChild(gcEl);
+      document.head.appendChild(st); document.body.appendChild(gcEl); // on the body (not the overlay): the HUD links (Daily z 32, compass z 33) are body-level and would sit over a card inside the overlay's stacking context
     }
     function gcBlocked() { // the first-ten-minutes flow comes first: no tip while the coach, the ID-55 card or the Dash card is up or still due
       const tut = window.__mmTutorial; if (tut) { try { if (!tut.state().s.finished) return 'tutorial'; } catch (e) { return 'tutorial'; } }
@@ -3286,7 +3286,13 @@
       const sk = document.createElement('button'); sk.type = 'button'; sk.id = 'rw-gc-skip'; sk.className = 'gc-skip'; sk.textContent = 'Skip tips'; sk.setAttribute('aria-label', 'Skip all gear tips'); sk.addEventListener('click', () => gcClose('skip'));
       row.append(ok, sk); gcEl.append(p, row); gcEl.dataset.tip = id;
       gcEl.hidden = false; gc.open = true; gc.id = id; gc.vis = 0; gc.sec = 0.5; window.addEventListener('keydown', onGcKey, true);
+      gcClear();
       try { ok.focus({ preventScroll: true }); } catch (e) { ok.focus(); }
+    }
+    function gcClear() { // on a narrow phone the corner compass (#mm-nav-btn) must not hide the card's first words: start 4 px under it
+      gcEl.style.top = ''; const nav = document.getElementById('mm-nav-btn'); if (!nav) return;
+      const nr = nav.getBoundingClientRect(); const r = gcEl.getBoundingClientRect();
+      if (nr.width > 0 && r.left < nr.right && r.right > nr.left && r.top < nr.bottom && r.bottom > nr.top) gcEl.style.top = Math.round(nr.bottom + 4) + 'px';
     }
     function onGcKey(ev) { if (gc.open && ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); gcClose('ok'); } }
     function gcDueId() { // the tip that is due now, or ''

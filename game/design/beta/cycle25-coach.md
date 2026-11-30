@@ -1,0 +1,35 @@
+# Cycle 25 D (coach): teaching the gear systems
+
+Branch `cyc25-coach` (cut from 3e3f6c2). Role D. Everything below was run on this branch; numbers are real results.
+
+## What changed
+- New pure module `game/shared/mm-gear-coach.js` (MMGearCoach): three one-time tips (`combine`, `forge`, `epic`), the six-row Gear guide, `clean / mark / due` for the saved state. Every number is derived: `MMGearForge.MAX_PERKS` (3), `MAX_LEVEL` (50), `LEVEL_COST_RATIO` (1.25), `MMGear.MAX_T` (12), `MMGearStack.UNCAPPED_HARD` (crit 100%, resist 40%, pierce 3); realm.js passes its own live `RM_COMBINE_COUNT`, `RM_RARITIES` names, `RM_EQ_KEYS.length`, `RM_RATE_CAP` (20).
+- Tips (texts as printed):
+  - combine: "Combine 3 of a kind: the best one survives and moves up a rarity." Shown the first time any trio of one slot type exists (any rarity, uses `arena.combinable`).
+  - forge: "Add up to 3 perks, then Level up a perk to grow it." Shown inside the forge box the first time a forge is opened (Got it / Skip tips, 44 px).
+  - epic: "Epic gear has bonus stats. Level up a weapon perk: no damage cap." Shown the first time an Epic is held.
+- World card (`realm-world.js`, `#rw-gear-coach`): top of screen, 12-13 px text, Got it / Skip tips (44 px), Esc = Got it, no animation or transition (so reduce motion needs nothing), mounted on `body` (the Daily / compass links are body level and sat over a card inside the overlay: found in a screenshot, fixed), starts under the compass on a narrow phone. Quiet-moment rule = the existing `feQuietWhy()` plus: not while the realm tutorial is unfinished, not while the ID-55 card is still due (`fe.ok === 1`), not with the Dash card / ID-55 card / ID-53 hint / coach toast up. The Dash card now also waits while a gear tip is up, and the ID-53 quiet check treats the tip as a card. An enemy within 300 px closes it; it counts as seen only when answered or read >= 4 s (back at the next quiet moment, twice at most).
+- Save: additive optional key `realm.gc` (array of the seen tip ids). `rmCleanSave` keeps only known ids and omits the key when empty; `rmMergeSave` unions across tabs, except a tip this tab knew and cleared ("show again"; new `gcKnown` bookkeeping, same idea as `_known`). Old saves have no key and are byte-identical after cleaning (tested). Deviation to note: the owner text said "in the save"; it is in the realm save object, not a separate localStorage key.
+- Gear guide: `☰ Menu` > "📖 Gear guide" (hidden with `?stack=0`, `?gearcoach=0`, or when the module is missing). Six rows (Slots, Rarity and tier, Combine, Forge perks, Perk levels, No damage cap with the limits that remain: cost of levels, crit 100%, resist 40% per status, pierce 3, fire rate above 20 shots/s turns into damage). Esc / Back return to the menu; "Show the gear tips again" clears `gc` so the tips re-read (the settings/help entry).
+- `?gearcoach=0` turns every tip off. Dash card (ID-64): checked, it already follows the quiet-moment rule (feQuietWhy, waits for the ID-55 card and ID-53 hint); only added mutual exclusion with the new tip.
+- `game/index.html`: `realm.js?v=20261129c25d` (Town page; realm.js changed). `mad-maze/index.html` loads the new module.
+- Files: `game/shared/mm-gear-coach.js`, `game/realm.js` (RM_GC_IDS, save clean/merge, 6 arena methods, forge tip, menu guide), `game/realm-ui.css` (block at the END), `game/games/mad-maze/realm-world.js` (one block before `hooks`, 4 one-line hooks), tests, `test-tiers.json`.
+
+## Checks run (real results)
+- `node game/tests/cyc25-coach-text.test.js`: 47/47 (smoke tier, node). Strings equal the constants; DEFAULTS pinned to the numbers read out of realm.js (`RM_COMBINE_COUNT`, `RM_RATE_CAP`, `RM_EQ_KEYS`, `RM_RARITIES`, `RM_GC_IDS`); real level cost ratio measured from `levelCost` (1.25); changing opts changes the text; every number printed is in the derived set; tips <= 70 chars; clean/mark/due; `gc` through `rmCleanSave` / `rmMergeSave` incl. the cleared-tip rule.
+- `node game/tests/cyc25-coach-gear.test.js` (browser, full tier, port 9120, 1280x720 / 390x844 / 195x422): ALL PASSED. Covers: no tip with 2 weapons; third weapon (Common) shows the tip; real text; <= 2 lines at 390+; text >= 12 px; buttons >= 44 px and topmost (`elementFromPoint`); inside the screen; never over the hero (camera centre +-20 px) or the compass; no sideways scroll; at 195 the card <= 45% of the height; no animation; Got it saves `gc`, does not return, a save with `gc` shows nothing, an old save shows it once; first Epic tip + Skip tips marks all three; blocked while the tutorial is unfinished and while the ID-55 card is due (the `why` is asserted); Dash card and tip never visible together and the Dash card still opens, the tip follows after it; forge tip once, 12 px, 44 px, inside the row; guide rows equal `MMGearCoach.guide`, >= 12 px, buttons >= 44 px, no sideways scroll; Esc returns; "show again" clears `gc`; a real `combine()` of the trio leaves one item one rarity up (Rare -> Epic); `db.attempts() === 0`; no page errors.
+- Before / after: the browser test cannot run on the base commit 3e3f6c2 (run against an archive of it on another port): it crashes at the first `world.gearCoach` read (no coach API); the node test fails at `require('../shared/mm-gear-coach.js')`. After: both pass. (They were written with the code, not before it.)
+- Existing tests re-run on this branch, each ALL PASSED: realm-tutorial, ftue-ft2, beta-g15-tutorial-first-minute, cyc16-ui-coach-card, first-ten-minutes, cyc15-design-coach-keys, realm-menu, cyc22-build1-choice (30/30), cyc21-realm-dash-build, cyc20-ui-forge-fit, cyc24-realm-combine-epic, cyc24-realm-forge-levels, cyc24-realm-lv-stale-tab, cyc21-fx-keep (27/27), cyc24-combine-epic (28/28), cyc24-forge-levels (47/47). `run-all.js --tier smoke --only node`: 164 passed, 0 failed. The full run-all (browser tier) was NOT run (shared machine, 45 min box).
+- No existing test was edited. First-ten-minutes is not lengthened: no card exists before a trio / Epic, and none shows while the tutorial or the ID-55 card is pending.
+- Screenshots (`game/design/beta/img/`): `cyc25-coach-shot-{combine,epic,forge,guide}-{1280,390,195}.jpg`.
+
+## What is NOT done / known limits
+- The forge tip is shown only in the Realm page backpack (the Town backpack has no forge-stacking, by the owner decision of cycle 23).
+- A tab running older code strips `gc` when it writes (same class of problem as build1; a tip would show once more). Not mirrored in a sibling key.
+- The "first Epic" tip text says "Level up a weapon perk" generically; a hero with no weapon perk yet just sees it as advice. The forge tip says "Level up a perk" while only weapon perks level (the guide states it; the 2-line tip does not).
+- Quick arena (non-world) does not show the world card (tips there appear only through the forge panel and the guide).
+- Not run: the full browser tier, real-device touch.
+
+## Proposals
+- Show the Gear guide once more when the player first reaches Lv 20 / T7, or link it from the forge header.
+- Mirror `gc` into the `realmB1`-style sibling key if stale tabs matter.

@@ -54,7 +54,7 @@ check('guide limits says there is no damage cap (stacking uncapped: true)', /has
 check('hostile opts fall back to the defaults', Coach.tip('combine', { combineCount: -1 }) === tip('combine') && Coach.tip('combine', { combineCount: 'x' }) === tip('combine') && Coach.guide({ rarities: [1, 2] })[1].text === Coach.guide()[1].text && Coach.tip('combine', null) === tip('combine'));
 
 // ---------- B. short, plain, no invented numbers ----------
-Coach.IDS.forEach((id) => check('tip ' + id + ' is <= 90 characters (two lines on a phone card)', tip(id).length > 0 && tip(id).length <= 90, tip(id).length + ' ' + tip(id)));
+Coach.IDS.forEach((id) => check('tip ' + id + ' is <= 70 characters (two lines on a 390 px card, four on a 195 px one)', tip(id).length > 0 && tip(id).length <= 70, tip(id).length + ' ' + tip(id)));
 Coach.guide().forEach((r) => check('guide row ' + r.id + ' is short (<= 190 characters) and plain text', r.text.length <= 190 && !/[<>&]/.test(r.text) && r.head.length <= 20, r.text.length));
 { // every number printed in any string is one of the derived numbers
   const allowed = new Set([RM.combine, Forge.MAX_PERKS, Forge.MAX_LEVEL, Forge.LEVEL_COST_RATIO, Gear.MAX_T, RM.eq, 1, 12, Math.round(Stack.UNCAPPED_HARD.keen * 100), Math.round(Stack.UNCAPPED_HARD.resist * 100), Stack.UNCAPPED_HARD.pierce, RM.rate]);
@@ -89,6 +89,7 @@ if (R) {
   const a = R.rmCleanSave(Object.assign(base(), { gc: ['combine'] })), b = R.rmCleanSave(Object.assign(base(), { gc: ['forge'] }));
   check('merge: a tip seen in either tab stays seen (union)', J(R.rmMergeSave(a, b).gc) === J(['combine', 'forge']) && J(R.rmMergeSave(b, a).gc) === J(['combine', 'forge']));
   check('merge: no gc on either side -> no gc key', !('gc' in R.rmMergeSave(old, old)));
+  check('merge: a tip THIS tab knew and cleared (Show the tips again) stays cleared; one it never knew stays', J((R.rmMergeSave(old, a, { gcKnown: ['combine'] }).gc || null)) === 'null' && J(R.rmMergeSave(old, a, { gcKnown: [] }).gc) === J(['combine']) && J(R.rmMergeSave(a, a, { gcKnown: ['combine'] }).gc) === J(['combine']));
   check('merge: gc survives a merge with a tab that knows nothing of it', J(R.rmMergeSave(a, old).gc) === J(['combine']) && J(R.rmMergeSave(old, a).gc) === J(['combine']));
 }
 console.log(`cyc25-coach-text: ${n - bad}/${n}`);
