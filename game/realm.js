@@ -4329,8 +4329,14 @@ class RealmArena {
   // T0 copy of a tiered drop ever reaches storage or the stash (review F2). Cleaned like a stored item (rmCleanGear / rmCleanSig).
   // G-04 (b02-04/05, owner default O-06): is this drop worth more than a free slot? A tiered drop above the best tier held in its slot, a T12 chase
   // piece, or a signature / relic. Such a drop is never auto-sold by a full pack.
-  _fullPackKeeps(id, gear, gt) {
-    if (!gt) return false;
+  _fullPackKeeps(id, gear, gt, rarity) {
+    if (!gt) { // cycle 27 fix A (F4): an untiered Rare+ charm / ring waits too when it beats the best rarity held (or worn) in its slot
+      const d0 = RM_ITEM_BY_ID[id]; if (!d0 || (d0.slot !== 'charm' && d0.slot !== 'ring')) return false;
+      if (!(Number(rarity) >= 2)) return false; // Common / Uncommon charms still sell: only a Rare+ piece better than every one held waits
+      let bestR = -1; this.save.items.forEach((x) => { if (x && !x.t && (RM_ITEM_BY_ID[x.id] || {}).slot === d0.slot) bestR = Math.max(bestR, x.r); });
+      const eqU = this.save.eq && this.save.eq[d0.slot]; const eqIt = eqU ? this.save.items.find((x) => x.n === eqU) : null; if (eqIt && !eqIt.t) bestR = Math.max(bestR, eqIt.r);
+      return Number(rarity) > bestR;
+    }
     if (gt >= 12 || (gear && gear.sig)) return true;
     if (RM_GEAR_ON && typeof MMGear !== 'undefined' && typeof MMGear.isSig === 'function' && MMGear.isSig(id)) return true;
     const sl = (RM_ITEM_BY_ID[id] || {}).slot; let best = 0;
@@ -4352,7 +4358,7 @@ class RealmArena {
     if (sv.items.length >= RM_BACKPACK) {
       // review F11: a full pack sells a tiered drop at its tiered value (rmSellValue, the same price the backpack's Sell button pays), never the classic one
       const gt = gear && typeof gear === 'object' && !Array.isArray(gear) ? rmCleanGear(id, rarity, gear).t : 0;
-      if (this._fullPackKeeps(id, gear, gt)) { // G-04: an upgrade stays on the ground, nothing paid, nothing saved
+      if (this._fullPackKeeps(id, gear, gt, rarity)) { // G-04: an upgrade stays on the ground, nothing paid, nothing saved
         this._fullPackToast(`Backpack full: make room for ${def.name} T${gt}`);
         if (!fromBag && this.player) { const b = this.dropBag(this.player.x, this.player.y + 30, rarity, id, null, gear); if (b) { b.id = id; b.vx = 0; b.vy = 0; b.waitRoom = true; } }
         return false;
@@ -5203,7 +5209,10 @@ class RealmArena {
   combineSureText(uid) {
     const l = this.combineNeedsConfirm(uid); if (!l.length) return '';
     const nm = (u) => { const x = this.save.items.find((y) => y.n === u); return x ? `${RM_RARITIES[x.r].name} ${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}` : '?'; };
-    return `Sure? This combine uses ${l.map((e) => `${nm(e.n)} (${e.why.join(', ')})`).join(' and ')}. They are gone after it.`;
+    // cycle 27 fix A (F8): the survivor is the piece with the highest stat total (sell value + forged perk levels), NOT the worn one and not simply the highest tier,
+    // so unequipping first changes nothing. Say so when a higher-tier piece is spent for a lower-tier survivor.
+    let why = ''; try { const c = this.combinable(uid); if (c && c.keep && c.spend.some((x) => (x.t || 0) > (c.keep.t || 0))) why = ' The piece with the most stat (rarity, tier and forged perk levels) survives, so the lower-tier one outranks the higher tier.'; } catch (e) { why = ''; }
+    return `Sure? This combine uses ${l.map((e) => `${nm(e.n)} (${e.why.join(', ')})`).join(' and ')}. They are gone after it.${why}`;
   }
   _cbSureHtml(uid) { // cycle 25: the "Sure?" line + Confirm / Cancel under the tapped row (12 px text, 44 px targets)
     const t = this.combineSureText(uid); if (!t) return '';
@@ -5634,9 +5643,11 @@ class RealmArena {
   // A worn piece cannot be ticked. The Sure? step names the total and anything that costs more than its dust (forged perks, Epic) and wakes after the
   // same short delay as Confirm salvage, so a fast double-tap never confirms.
   _msWorn() { const sv = this.save; return new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean)); }
+  // cycle 27 fix A (F1): a piece a type chip hides is never ticked: the selection, the bar count and the Salvage action only ever cover VISIBLE pieces.
+  _bpHides(it) { if (!this.bpViewOn()) return false; const ty = this._bpType || 'all'; return ty !== 'all' && this._bpTypeOf(it) !== ty; }
   _msPrune() {
     const sv = this.save; const worn = this._msWorn(); const keep = new Set();
-    (this._msSel instanceof Set ? Array.from(this._msSel) : []).forEach((u) => { const it = sv.items.find((x) => x.n === u); if (it && !worn.has(u) && this.salvageInfo(u)) keep.add(u); });
+    (this._msSel instanceof Set ? Array.from(this._msSel) : []).forEach((u) => { const it = sv.items.find((x) => x.n === u); if (it && !worn.has(u) && !this._bpHides(it) && this.salvageInfo(u)) keep.add(u); });
     this._msSel = keep; if (!keep.size) this._msAsk = false; return keep;
   }
   _msTotals() {
@@ -6188,7 +6199,7 @@ class RealmArena {
     const v = root.querySelector('.rm-bp26-view'); if (!v) return;
     v.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('button'); if (!b) return; e.stopPropagation();
-      if (b.dataset.bpSort) this._bpBest = !this._bpBest; else if (b.dataset.bpType) this._bpType = b.dataset.bpType; else return;
+      if (b.dataset.bpSort) this._bpBest = !this._bpBest; else if (b.dataset.bpType) { this._bpType = b.dataset.bpType; this._msPrune(); } else return; // F1: a filter change drops the ticks it hides
       const card = root.closest('.realm-bp-card') || root; const top = card.scrollTop; // no layout jump: keep the scroll position
       this.renderBackpack(); card.scrollTop = top;
       const again = root.querySelector(b.dataset.bpSort ? '.rm-bp26-view [data-bp-sort]' : `.rm-bp26-view [data-bp-type="${b.dataset.bpType}"]`); if (again) again.focus({ preventScroll: true });
@@ -6437,7 +6448,12 @@ class RealmArena {
     try { pattern = spec ? MMWeapons.describe(spec) : ''; } catch (e) { pattern = ''; }
     if (!pattern) pattern = `${shots} bolt${shots === 1 ? '' : 's'}, range ${range} px`;
     const splash = RM_SPLASH_ON && spec && spec.splash && spec.splash.r > 0 ? Math.round(spec.splash.r) : 0;
-    return { pattern, shots, pierce: spec ? spec.pierce || 0 : (hp ? hp.pierce : 0), range, dps: shotDmg * shots * rate, locked, splash };
+    // cycle 27 fix A (F2): the damage/s of the compare line is the REAL proxy (the forge panel's Damage/s: _gearDps of the stats with this weapon worn), so forged
+    // perks, perk levels and affixes count. The old base formula is kept only as a fallback when the stats cannot be computed.
+    let dps = shotDmg * shots * rate; let real = 0;
+    try { real = it ? this._dpsWith(it.n, null) : this._gearDps(this._calcStats({ eqOverride: { weapon: 0 } })); } catch (e) { real = 0; }
+    if (Number.isFinite(real) && real > 0) dps = real;
+    return { pattern, shots, pierce: spec ? spec.pierce || 0 : (hp ? hp.pierce : 0), range, dps, locked, splash };
   }
   // Compare a backpack weapon with what is equipped now (or the class weapon): {pattern, deltas: [{text, up}], equipped, locked}.
   weaponCompare(uid) {

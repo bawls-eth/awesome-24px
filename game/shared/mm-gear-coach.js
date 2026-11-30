@@ -43,7 +43,7 @@
       { id: 'rarity', head: 'Rarity and tier', text: 'Rarity runs ' + names.join(', ') + '. Tier runs T1 to T' + Gear.MAX_T + ': a higher tier is a stronger base.' },
       { id: 'combine', head: 'Combine', text: 'Combine ' + c.combineCount + ' items of one type, any rarity or tier. The best one survives and moves up a rarity, up to ' + top + '.' },
       { id: 'forge', head: 'Forge perks', text: 'The forge adds up to ' + Forge.MAX_PERKS + ' perks to one item (dust and shards). Replace swaps one perk and keeps the rest.' },
-      { id: 'levels', head: 'Perk levels', text: 'A weapon perk levels up to Lv ' + Forge.MAX_LEVEL + '. Each level costs ' + ratio(Forge.LEVEL_COST_RATIO) + 'x the last and adds a little less. Armour perks do not level.' },
+      { id: 'levels', head: 'Perk levels', text: 'Perks level up to Lv ' + Forge.MAX_LEVEL + '. Each level costs ' + ratio(Forge.LEVEL_COST_RATIO) + 'x the last and adds a little less. Armour perks level too: weapon perks add damage, armour perks add defence.' },
       { id: 'limits', head: 'No damage cap', text: 'Weapon damage has no cap. Still limited: the cost of levels, crit ' + pct(U.keen) + ', resist ' + pct(U.resist) + ' per status, pierce ' + U.pierce + ', and fire rate above ' + c.rateCap + ' shots/s turns into damage.' }
     ]);
   }
