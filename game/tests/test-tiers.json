@@ -2869,5 +2869,13 @@
   "cyc25-realm-gear.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc26-hero-level.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
+  "cyc26-town-keep-eq.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

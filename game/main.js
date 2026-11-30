@@ -364,6 +364,33 @@ function writeSave(partial) {
   }
 }
 
+// cyc26-fix1 (beta M1): Realm gear the Town arena does not understand (an inert def here: tiered class weapons, `wpn_` / `arm_` ids) is dropped
+// from the Town arena's eq at load, and the next Town write used to save that, unequipping it in the Realm too. townForeignSlots(stored, mine)
+// = the eq slots the STORED realm wears with such an item that this save still holds; townKeepForeignEq puts them back on the copy it writes
+// (only into a slot this save left empty; the in-memory Town save is untouched, so the Town keeps its old rules).
+function townForeignSlots(stored, mine) {
+  const out = {};
+  try {
+    const eq = stored && stored.eq && typeof stored.eq === 'object' ? stored.eq : null;
+    if (!eq || !mine || !Array.isArray(mine.items) || typeof RM_ITEM_BY_ID === 'undefined') return out;
+    ['weapon', 'charm', 'ring', 'armor'].forEach((slot) => {
+      const uid = eq[slot]; if (!Number.isInteger(uid) || uid <= 0) return;
+      const it = mine.items.find((x) => x.n === uid); const def = it ? RM_ITEM_BY_ID[it.id] : null;
+      const raw = Array.isArray(stored.items) ? stored.items.find((x) => x && x.n === uid) : null;
+      if (it && def && def.inert && raw && raw.id === it.id) out[slot] = uid;
+    });
+  } catch (e) { /* nothing to keep */ }
+  return out;
+}
+function townKeepForeignEq(s, stored) {
+  const keep = townForeignSlots(stored, s);
+  const slots = Object.keys(keep).filter((k) => !(s.eq && s.eq[k]));
+  if (!slots.length) return s;
+  const used = new Set(Object.values(s.eq || {}));
+  const eq = Object.assign({}, s.eq || {}); slots.forEach((k) => { if (!used.has(keep[k])) eq[k] = keep[k]; });
+  return Object.assign({}, s, { eq });
+}
+
 // Beta S-02 (two Town tabs, or a Town tab + a Lantern Restore): merge-on-write for the counters and sets a whole
 // sub-object used to overwrite. fn(stored) returns the partial to write on top of what storage holds RIGHT NOW.
 // Returns null when nothing was written (restore in progress, or storage refused): the caller keeps its base, so its change is
@@ -4433,9 +4460,19 @@ class TownScene extends Phaser.Scene {
       this.realm = new RealmArena({
         container: document.getElementById('realm-canvas-wrap'),
         save: nowRealm && typeof nowRealm === 'object' && !Array.isArray(nowRealm) ? nowRealm : this.realmSave,
-        onSave: (s) => writeSave({ realm: s }),
+        onSave: (s) => writeSave({ realm: townKeepForeignEq(s, (loadSave() || {}).realm) }), // cyc26-fix1 (beta M1): Realm-only gear stays worn
         onExit: (why) => this.exitRealm(why),
       });
+      // cyc26-fix1 (beta M1): the Town arena (old rules, no hero, no tiered weapons) can never take off or replace gear it does not understand:
+      // equipping into a slot that holds such an item is refused with a calm note (the Realm is where it is changed).
+      { const r = this.realm; const equip0 = r.equip.bind(r);
+        r.equip = (uid) => {
+          const it = r.save && Array.isArray(r.save.items) ? r.save.items.find((x) => x.n === uid) : null;
+          const def = it && typeof RM_ITEM_BY_ID !== 'undefined' ? RM_ITEM_BY_ID[it.id] : null;
+          const slot = def && def.slot !== 'none' ? def.slot : null;
+          if (slot && townForeignSlots((loadSave() || {}).realm, r.save)[slot]) { try { r._notice('Your Realm gear is worn in that slot: change it in the Realm', '#ffd27a'); } catch (e) { /* cosmetic */ } return false; }
+          return equip0(uid);
+        }; }
       const av = MMTownHeroes.legacyArt() ? null : MMTownHeroes.avatarArgs(this.selfData.species, this.selfData.frame);
       this.realm.setAvatar(av ? av.url : `../i/${this.selfData.species}-strip.png`, av ? av.frame : this.selfData.frame || 0, FRAME_SIZE);
       this.setupRealmControls();
