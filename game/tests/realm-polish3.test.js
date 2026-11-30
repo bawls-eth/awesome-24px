@@ -43,6 +43,8 @@ const coveredIn = (page, sel) => page.evaluate((q) => {
   document.querySelectorAll(q + ' button').forEach((b) => {
     const r = b.getBoundingClientRect(); if (!r.width || !r.height) return;
     const x = r.left + r.width / 2; const y = r.top + r.height / 2; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return;
+    // a button scrolled out of its panel's own scroll box (the shop list is longer now: armour rows) is clipped, not covered: skip it (it is reachable by scrolling)
+    for (let n = b.parentElement; n && n !== document.body; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if (/auto|scroll|hidden/.test(o) && n.scrollHeight > n.clientHeight) { const c = n.getBoundingClientRect(); if (y < c.top || y > c.bottom) return; } }
     const t = document.elementFromPoint(x, y);
     if (t && !(t === b || b.contains(t))) out.push((b.textContent || b.id).trim().slice(0, 20) + ' under ' + (t.id || t.className || t.tagName));
   });

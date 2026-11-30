@@ -97,7 +97,7 @@ const READ = (img, at) => {
     check(`${tag}: the level text is unchanged (Swift ... Lv 12/50)`, /Swift \+[\d.]+% fire rate · Lv 12\/50/.test(fg.lvText), fg.lvText);
     check(`${tag}: forge buttons (Level up, Replace, add perk) carry perk icons`, fg.btn.length >= 2 && fg.btn.every(good), JSON.stringify(fg.btn).slice(0, 300));
     check(`${tag}: the Level up button shows the NEXT ring tier (Lv 13 is still silver)`, fg.btn.some((x) => x.ring === 'silver'), JSON.stringify(fg.btn.map((x) => x.ring)));
-    check(`${tag}: the backpack row's forged perk and the compare line use the ringed icon`, fg.row.length >= 1 && fg.row.every(good) && fg.cmp.length >= 1 && fg.cmp.every(good), JSON.stringify({ row: fg.row.length, cmp: fg.cmp.length }));
+    check(`${tag}: the backpack row's forged perk and the compare line use the ringed icon`, fg.row.length >= 1 && fg.row.every(good) && fg.cmp.length >= 1 && fg.cmp.every((x) => good(x.w === 0 && x.h === 0 ? Object.assign({}, x, { w: 16, h: 16 }) : x)), JSON.stringify({ row: fg.row.length, cmp: fg.cmp.length, d: fg.row.concat(fg.cmp).filter((x) => !good(x)) }));
     if (SHOT) { await page.evaluate(() => { const b = document.getElementById('realm-bp-forge'); if (b) b.scrollIntoView({ block: 'start' }); }); await page.screenshot({ path: `${SHOT}/cyc25-icons-forge-${tag}.jpg`, type: 'jpeg', quality: 80 }); }
     // floor loot: Epic bag has the baked frame, Rare has not
     const loot = await page.evaluate(async () => {

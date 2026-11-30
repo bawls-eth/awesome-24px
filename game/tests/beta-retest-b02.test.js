@@ -1,7 +1,7 @@
 // QA re-test of the b02 P1 findings, replayed from the tester's own steps (game/design/beta/b02.json), Realm world, desktop 1280x720:
 //   b02-01 (G-02) 4x Scholar Ring: Equip must be reachable (not covered by Combine) and a real click equips.
 //   b02-02 (G-03) a real double-click on Sell of row 1 (junk Quickfire Wand) sells ONE item, never the equipped Iron Cuirass below it.
-//   b02-04 (G-04) full 24/24 pack + a T12 bag walked into: the T12 is NOT auto-sold, shards unchanged, "Backpack full" feedback.
+//   b02-04 (G-04) full 60/60 pack + a T12 bag walked into: the T12 is NOT auto-sold, shards unchanged, "Backpack full" feedback.
 // blockDb on the context, ?test=1, no chat, no Firebase writes. Fails on the beta base; passes once G-02 / G-03 / G-04 land.
 // Run: python3 -m http.server 8440 &   BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/beta-retest-b02.test.js
 const { chromium } = require('playwright');
@@ -68,7 +68,7 @@ const armed = (page, sel) => page.waitForFunction((s) => { const b = document.qu
     // ---- b02-04 ----
     {
       const s = await open(browser);
-      const full = []; for (let i = 0; i < 24; i++) full.push({ n: 10 + i, id: 'luckring', r: 0 });
+      const full = []; for (let i = 0; i < 60; i++) full.push({ n: 10 + i, id: 'luckring', r: 0 });
       await openPack(s.page, full, {}, 200);
       await s.page.evaluate(() => window.__mm.arena.setPaused(false));
       const r = await s.page.evaluate(() => {

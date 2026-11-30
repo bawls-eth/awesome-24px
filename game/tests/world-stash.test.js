@@ -74,8 +74,8 @@ const menuNote = async (page) => { await page.click('#realm-menu-btn'); const t 
   await page.evaluate((k) => { const p = JSON.parse(localStorage.getItem(k)); p.stash[5] = null; localStorage.setItem(k, JSON.stringify(p)); }, MM);
   await menuNote(page);
   check('a freed stash slot takes the waiting find on the next settle', (await LS(page, MM)).stash[5].id === 'scholarring' && (await A(page, (a, w) => w.finds().pending.length)) === 0);
-  const bp = await A(page, (a, w) => { while (a.save.items.length < 24) a.save.items.push({ n: a.save.nextUid++, id: 'luckring', r: 0 }); const s = a.save.shards; const n = w.finds().pending.length; a.collectItem('heartcharm', 2); return { sold: a.save.shards > s, pend: w.finds().pending.length - n, len: a.save.items.length }; });
-  check('realm backpack cap (24): an overflow pick-up sells for shards and is not a find', bp.sold && bp.pend === 0 && bp.len === 24, JSON.stringify(bp));
+  const bp = await A(page, (a, w) => { while (a.save.items.length < 60) a.save.items.push({ n: a.save.nextUid++, id: 'luckring', r: 0 }); const s = a.save.shards; const n = w.finds().pending.length; a.collectItem('heartcharm', 2); return { sold: a.save.shards > s, pend: w.finds().pending.length - n, len: a.save.items.length }; });
+  check('realm backpack cap (60): an overflow pick-up sells for shards and is not a find', bp.sold && bp.pend === 0 && bp.len === 60, JSON.stringify(bp));
   await A(page, (a) => { a.save.items.splice(1, 12); });
 
   // ================= event fame =================

@@ -47,7 +47,7 @@ const uiNow = (page) => page.evaluate(() => {
   const box = document.getElementById('realm-bp-forge');
   const bt = (b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, h: r.height, w: r.width, dis: b.disabled, d: Object.assign({}, b.dataset) }; };
   return { toggles: Array.from(document.querySelectorAll('#realm-bp-list button.fg[data-forge-open]')).map((b) => b.dataset.forgeOpen + ':' + b.getBoundingClientRect().height),
-    box: box ? box.textContent : '', btns: box ? Array.from(box.querySelectorAll('button.fg')).map(bt) : [], dust: (document.getElementById('realm-bp-dust') || {}).textContent || '' };
+    box: box ? box.textContent : '', btns: box ? Array.from(box.querySelectorAll('button.fg')).filter((b) => !b.closest('.rm-gear-tip')).map(bt) : [], dust: (document.getElementById('realm-bp-dust') || {}).textContent || '' };
 });
 const click = (page, sel) => page.click(sel);
 

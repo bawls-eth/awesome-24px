@@ -11,7 +11,7 @@ const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1&forge=1'
 const SAVE = 'pixeltown-save-v1', MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
 const hero = (id, cls, level) => ({ id, name: cls, cls, level, xp: 0, fame: 0, bonus: 0, mode: 'classic', items: [] });
 const prof = (heroes) => ({ v: 1, heroes, stash: new Array(16).fill(null), fame: 0, mode: 'classic', hall: [], migratedFrom: null });
-const realm = (items, eq, extra) => Object.assign({ shards: 100, bestWave: 0, kills: 0, deaths: 0, kb: { spiral: 0, aimed: 0, ring: 0, drifter: 0, boss: 0 }, bossBestT: 0, level: 20, xp: 0, items, nextUid: 100, eq }, extra || {});
+const realm = (items, eq, extra) => Object.assign({ shards: 100, bestWave: 0, kills: 0, deaths: 0, kb: { spiral: 0, aimed: 0, ring: 0, drifter: 0, boss: 0 }, bossBestT: 0, level: 20, xp: 0, items, nextUid: 100, eq, gc: ['combine', 'forge', 'epic'] }, extra || {});
 
 async function open(browser, rm, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
