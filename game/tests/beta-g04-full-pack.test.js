@@ -53,7 +53,7 @@ const prof = (heroes) => ({ v: 1, heroes, stash: new Array(16).fill(null), fame:
     const got = sv.items.find((x) => x.id === 'sparkwand' && x.t === 12);
     return { got: got || null, n: sv.items.length, finds: window.__finds, bagsWaiting: a.bags.filter((x) => x.active && x.gear && x.gear.t === 12).length };
   });
-  check('2. after selling one item, walking over the bag puts the T12 in the pack with its tier and affix seed', r2.got && r2.got.t === 12 && r2.got.a === 7 && r2.n === 24 && r2.bagsWaiting === 0 && r2.finds === 1, JSON.stringify(r2));
+  check('2. after selling one item, walking over the bag puts the T12 in the pack with its tier and affix seed', r2.got && r2.got.t === 12 && r2.got.a === 7 && r2.n === 60 && r2.bagsWaiting === 0 && r2.finds === 1, JSON.stringify(r2));
 
   const r3 = await page.evaluate(() => {
     const a = window.__mm.arena; const sv = a.save; a._fullToastAt = 0; a.lastFullSale = null;

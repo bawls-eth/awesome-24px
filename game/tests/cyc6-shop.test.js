@@ -83,14 +83,14 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
       errs.push(...P.errors); dbs.push(P.db); await P.ctx.close();
     }
     // ---- full backpack, lots of shards ----
-    { const items = []; for (let i = 0; i < 24; i++) items.push({ n: 100 + i, id: 'heartcharm', r: 0 });
+    { const items = []; for (let i = 0; i < 60; i++) items.push({ n: 100 + i, id: 'heartcharm', r: 0 });
       const P = await open(browser, vp, touch, realm({ shards: 500, items, nextUid: 200 })); const { page, tap } = P;
       await tap('#realm-bp-btn'); await tap('#realm-backpack-body button[data-open-shop]');
       let s = await state(page);
       check(`${tag}: with a full pack the offers look unaffordable and say "backpack full"`, s.panel === 'shop' && s.rows.length === 7 && s.rows.every((r) => r.off && r.op <= 0.75 && /backpack full/i.test(r.label)), JSON.stringify(s.rows[0]));
       await tap(page.locator('#realm-shop-body button[data-buy]').first(), true);
       s = await state(page);
-      check(`${tag}: tapping Buy with a full pack spends nothing and says the backpack is full`, s.shards === 500 && s.n === 24 && /backpack is full/i.test(s.msg || '') && s.msgSeen, JSON.stringify({ sh: s.shards, n: s.n, msg: s.msg }));
+      check(`${tag}: tapping Buy with a full pack spends nothing and says the backpack is full`, s.shards === 500 && s.n === 60 && /backpack is full/i.test(s.msg || '') && s.msgSeen, JSON.stringify({ sh: s.shards, n: s.n, msg: s.msg }));
       await shot(page, `${short}-full`);
       errs.push(...P.errors); dbs.push(P.db); await P.ctx.close();
     }

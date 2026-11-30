@@ -2882,5 +2882,14 @@
   "cyc25-realm-gear.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc26-bag.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc26-realm-bag.test.js": {
+    "class": "browser",
+    "tier": "full",
+    "timeoutSec": 400
   }
 }
