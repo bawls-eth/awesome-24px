@@ -1278,3 +1278,10 @@ codex/t18-shark: 7 strips / 15 frames, 64 native / 256 export. Blue-grey shark, 
 
 ## t18-shark caught-down V2
 2026-11-29 targeted caught-down V2: Folded pectoral fins, closed eyes and softened mouth; caught is no longer identical to idle. 306 native pixels changed; 77 changed after approximate 2x2 bake; 77 bake pixels differ from front idle f1. Original palette, ID, manifest and cell preserved. Local independent indexed PNG roundtrip, 4x grid, palette bounds, no edge contact passed. Comparison sheet preview-caught-v2.png columns idle | old caught | new caught, native 2x above, approximate half-size 2x below. Existing full contact sheet is V1. Remote verification pending; full art audit, exact Town bake and run-all not performed. WIP; no gameplay, INDEX, tests or Firebase changes.
+
+## Codex t18-toucan submitted (WIP)
+codex/t18-toucan: 6 strips / 14 frames, 48 native /192 export, Black body, cream throat, long multicolored bill and four wing poses. Front bill is foreshortened; check wing anatomy and beak proportions. Original code-rasterized pixel poses, not image-model art; WIP because art handoff prefers generated creature art. All native frames unique within strips, no edge contact, approximate 2x2 mode/luminance bake distinct: true. Proposed perch anchor (96,179). Preview reviewed, exact Town filter/live visual review, independent uploaded decode and full repo audit/tests not run. No INDEX/code/tests/Firebase changes.
+
+
+## t18-toucan caught-down V2
+2026-11-29 caught-down V2: replaced open eyes with dark eyelid lines; front caught pose is distinct at reduced size, though subtle. 18 native pixels changed; 7 changed after approximate 2x2 bake; 7 bake pixels differ from front idle f1. Original palette, ID, manifest and cell retained. Local indexed PNG roundtrip, 4x grid, palette bounds and no edge contact passed. preview-caught-v2.png columns idle | old caught | new caught, native 2x above and approximate half-size below. Existing full contact sheet V1. Remote verification pending; full art audit, exact Town bake and run-all not performed. WIP; no gameplay, INDEX, tests or Firebase changes.
