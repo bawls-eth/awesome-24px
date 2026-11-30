@@ -157,5 +157,32 @@
   function isOn(search) {
     try { if (typeof URLSearchParams === 'undefined') return true; return new URLSearchParams(String(search || '')).getAll('stack').map((v) => String(v).trim()).indexOf('0') < 0; } catch (e) { return true; }
   }
-  return Object.freeze({ CAPS, HEADROOM, LEVEL_CEIL, UNCAPPED_HARD, SAFE_MAX, CURVES, POWER_IDS, KEYS, HARD, capOf, knee, power, soft, eff, stack, isOn });
+  // cycle 25 L (late-game difficulty for uncapped DPS): the player's power is never touched; instead enemy / boss HP grows with the power that forge
+  // LEVELS add on top of the same build at level 1. ratio = power(build) / power(build with every `lv` source removed), both uncapped (the game path), so
+  // a build with no forge levels has ratio exactly 1 and hpScale exactly 1 (today's numbers, bit for bit). hpScale(r) = r ^ THREAT_B = exp(B x ln r):
+  //  - identity for r <= 1 (and for any non-finite / hostile input); smooth and strictly monotonic above 1;
+  //  - bounded slope: d hpScale / dr = B x r^(B-1) <= B = 0.65 for every r >= 1; r is clamped to THREAT_RMAX, so the result stays finite (< 400);
+  //  - B < 1 means time-to-kill ~ hpScale(r) / gain(r) falls as r rises whenever the DPS gain grows at least like r^B (it grows like r^0.84..r^1 in the
+  //    game model, beta/cycle25-scale.md): every level still kills faster, it just pays less. No punishment for investing.
+  // B 0.65 puts a Lv 50 build's zone 3 boss back near 46-53 s (fastest class / class median; tools/power-scale-sim.js). ?scale=0 = off (scaleOn).
+  const THREAT_B = 0.65, THREAT_RMAX = 1e4;
+  function threatRatio(pFull, pRef) {
+    if (!num(pFull) || !num(pRef) || pRef <= 0 || pFull <= pRef) return 1;
+    return Math.min(THREAT_RMAX, pFull / pRef);
+  }
+  function hpScale(r) { return num(r) && r > 1 ? Math.exp(THREAT_B * Math.log(Math.min(THREAT_RMAX, r))) : 1; }
+  // threat(sources, opts) -> the level ratio of a stack() source list (opts as stack: knee; uncapped is forced, the game path). 1 with no `lv` source.
+  function threat(sources, opts) {
+    if (!Array.isArray(sources)) return 1;
+    const lvOf = (s) => s && typeof s === 'object' && !Array.isArray(s) && has(s, 'lv');
+    if (!sources.some(lvOf)) return 1;
+    const o = Object.assign({}, opts && typeof opts === 'object' ? opts : {}, { uncapped: true });
+    const full = stack(sources, o).power.eff, ref = stack(sources.filter((s) => !lvOf(s)), o).power.eff;
+    return threatRatio(full, ref);
+  }
+  // scaleOn(search) -> false only for ?scale=0 (any duplicate 0 wins, like isOn).
+  function scaleOn(search) {
+    try { if (typeof URLSearchParams === 'undefined') return true; return new URLSearchParams(String(search || '')).getAll('scale').map((v) => String(v).trim()).indexOf('0') < 0; } catch (e) { return true; }
+  }
+  return Object.freeze({ CAPS, HEADROOM, LEVEL_CEIL, UNCAPPED_HARD, SAFE_MAX, CURVES, POWER_IDS, KEYS, HARD, capOf, knee, power, soft, eff, stack, isOn, THREAT_B, THREAT_RMAX, threatRatio, hpScale, threat, scaleOn });
 });

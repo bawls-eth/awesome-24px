@@ -42,6 +42,7 @@ function rtCleanInput(m, W, H) {
     f: m.f ? 1 : 0, hp: rtNum(m.hp, 0, 9999, 100), mh: rtNum(m.mh, 1, 9999, 100),
     dm: rtNum(m.dm, 0.1, 6, 1), rt: rtNum(m.rt, 1, 14, 7.5), lv: rtNum(m.lv, 1, 20, 1), nm: rtText(m.nm, 16),
     sh: rtNum(m.sh, 0, 3, 0),
+    ps: rtNum(m.ps, 1, 1e4, 1), // cycle 25 L: the guest's forge-level threat ratio (MMGearStack.threat); optional, an old guest sends none = 1
     ab: (Array.isArray(m.ab) ? m.ab : []).slice(0, 6).map((a) => ({ q: rtNum(a && a.q, 0, 1e9, 0), k: ['dash', 'nova', 'shield', 'overdrive'].includes(a && a.k) ? a.k : null })).filter((a) => a.k),
   };
 }
@@ -174,7 +175,7 @@ class RealmTeam {
       if (d > reach) { nx = p.x + dx / d * reach; ny = p.y + dy / d * reach; p.budget = 0; } else p.budget = Math.max(0, reach - d - (reach > p.budget ? 160 : 0));
     }
     p.lastIn = this.arena.clock;
-    p.x = nx; p.y = ny; p.aim = c.aim; p.fire = c.f; p.dmg = c.dm; p.rate = c.rt; p.maxHp = c.mh; p.lv = c.lv;
+    p.x = nx; p.y = ny; p.aim = c.aim; p.fire = c.f; p.dmg = c.dm; p.rate = c.rt; p.maxHp = c.mh; p.lv = c.lv; p.ps = this.isPvp ? 1 : c.ps; // cycle 25 L: the host scales enemy HP by the strongest threat ratio in the room
     if (this.isPvp) { p.dmg = 1; p.rate = RT_DUEL_RATE; p.maxHp = RT_DUEL_HP; p.fire = this.duel.ph === 1 ? c.f : 0; c.ab = c.ab.filter((x) => x.k === 'dash'); }
     p.name = c.nm || 'Friend';
     if (first && this.isPvp && p.cx !== undefined) { p.x = p.cx; p.y = p.cy; this.ev('dpos', [Math.round(p.cx), Math.round(p.cy), p.idx]); } // a late joiner missed the round-start event: send it again
@@ -414,6 +415,7 @@ class RealmTeam {
       this.sendT = RT_INPUT_S;
       const ab = this.abq || []; this.abq = [];
       const msg = { k: 'in', n: ++this.seq, x: Math.round(me.x), y: Math.round(me.y), aim: Math.round(me.aim * 100) / 100, f: a._firing ? 1 : 0, hp: me.hp, mh: a.stats.maxHp, dm: a.stats.dmg, rt: a.stats.rate, lv: a.save.level, nm: this.name, sh: a.shield.hits, ab };
+      if (a._threatR > 1) msg.ps = Math.round(a._threatR * 1000) / 1000; // cycle 25 L: additive, sent only with forge levels (old hosts ignore it)
       try { this.link.send(msg); } catch (e) { /* ignore */ }
     }
     if (this.silent > (this.snaps ? RT_TIMEOUT_S : 100)) { this.close(false); a._teamEnd('lost'); } // before the host's first snapshot (a 2v2 lobby may still be filling) we wait much longer

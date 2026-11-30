@@ -1080,7 +1080,7 @@
       const def = RM_ENEMIES[rec.type];
       e.maxHp = Math.max(1, Math.ceil(def.hp * rec.hpMul)); e.hp = e.maxHp;
       e.spdMul = rec.speedMul; e.dmgMul = rec.dmgMul; e.xpMul = rec.xpMul; e.shardMul = rec.shardMul;
-      scaleEnemy(e, rec.zone, def.hp * rec.hpMul);
+      scaleEnemy(e, rec.zone, def.hp * rec.hpMul); if (arena.threatHp) arena.threatHp(e); // cycle 25 L: forge-level HP scale (1 = unchanged)
       e.art = rec.creature; e.zid = rec.id; e.zone = rec.zone; e.tier = rec.tier;
       live.set(rec.id, e); spawned++;
       return e;
@@ -1270,7 +1270,7 @@
       const site = world.bossSites[i]; const rec = Z.bossEnemy(site, TILE);
       const e = arena.spawnEnemy('boss', rec.x, rec.y);
       if (!e) return null;
-      e.maxHp = Math.max(1, Math.ceil(RM_BOSS_HP * rec.hpMul / Z.TABLES.BOSS.hp)); e.hp = e.maxHp;
+      e.maxHp = Math.max(1, Math.ceil(RM_BOSS_HP * rec.hpMul / Z.TABLES.BOSS.hp)); e.hp = e.maxHp; if (arena.threatHp) arena.threatHp(e); // cycle 25 L: forge-level HP scale (1 = unchanged)
       e.phase = 1; e.invuln = 1.2; e.cd = 1.2; e.cd2 = 2.4; e.angle = 0;
       e.dmgMul = rec.dmgMul; e.bossName = BOSS_NAME[i]; e.bossTier = site.zone + 1; e.art = site.boss; e.bossArt = site.boss;
       arena.bossT0 = arena.clock; bossLive[i] = e; arena._syncBoss();
@@ -1347,7 +1347,7 @@
         const rec = Z.bossEnemy({ x: p.site.x, y: p.site.y, zone: p.region }, TILE);
         const e = arena.spawnEnemy('boss', rec.x, rec.y);
         if (!e) return false;
-        e.maxHp = Math.max(1, Math.ceil(RM_BOSS_HP * rec.hpMul / ZT.BOSS.hp)); e.hp = e.maxHp;
+        e.maxHp = Math.max(1, Math.ceil(RM_BOSS_HP * rec.hpMul / ZT.BOSS.hp)); e.hp = e.maxHp; if (arena.threatHp) arena.threatHp(e); // cycle 25 L: forge-level HP scale (1 = unchanged)
         e.phase = 1; e.invuln = 1.2; e.cd = 1.2; e.cd2 = 2.4; e.angle = 0;
         e.dmgMul = rec.dmgMul; e.bossName = pretty(p.boss); e.bossTier = p.region + 1; e.art = p.boss; e.bossArt = p.boss; e.evid = st.id;
         st.ents.push(e); st.total = e.maxHp; arena.bossT0 = arena.clock; arena._syncBoss();
@@ -1360,7 +1360,7 @@
           if (!e) break; // pool full: the swarm is smaller
           const def = RM_ENEMIES[r.type];
           e.maxHp = Math.max(1, Math.ceil(def.hp * r.hpMul)); e.hp = e.maxHp;
-          e.spdMul = r.speedMul; e.dmgMul = r.dmgMul; e.xpMul = r.xpMul; e.shardMul = r.shardMul; scaleEnemy(e, r.zone, def.hp * r.hpMul); e.art = r.creature; e.zone = r.zone; e.tier = r.tier; e.evid = st.id;
+          e.spdMul = r.speedMul; e.dmgMul = r.dmgMul; e.xpMul = r.xpMul; e.shardMul = r.shardMul; scaleEnemy(e, r.zone, def.hp * r.hpMul); if (arena.threatHp) arena.threatHp(e); /* cycle 25 L */ e.art = r.creature; e.zone = r.zone; e.tier = r.tier; e.evid = st.id;
           st.ents.push(e); st.total += e.maxHp;
         }
         if (!st.ents.length) return false;
@@ -2195,7 +2195,7 @@
       const f = nearestFree(Math.floor(p.x / TILE), Math.floor(p.y / TILE) - 5, 6) || { x: Math.floor(p.x / TILE), y: Math.floor(p.y / TILE) - 3 };
       const e = arena.spawnEnemy('boss', (f.x + 0.5) * TILE, (f.y + 0.5) * TILE);
       if (!e) return null; // pool full: rushTick tries again
-      e.maxHp = Math.max(1, Math.ceil(RM_BOSS_HP * st.hpMul / Z.TABLES.BOSS.hp)); e.hp = e.maxHp;
+      e.maxHp = Math.max(1, Math.ceil(RM_BOSS_HP * st.hpMul / Z.TABLES.BOSS.hp)); e.hp = e.maxHp; if (arena.threatHp) arena.threatHp(e); // cycle 25 L: forge-level HP scale (1 = unchanged)
       e.phase = 1; e.invuln = 1.2; e.cd = 1.2; e.cd2 = 2.4; e.angle = 0;
       e.dmgMul = st.dmgMul; e.bossName = st.name; e.bossTier = 4; e.art = st.boss; e.bossArt = st.boss; e.rushStep = st.step;
       arena.bossT0 = arena.clock; rush.e = e; arena._syncBoss(); rushHide(); rushLayerReset(e, st);
