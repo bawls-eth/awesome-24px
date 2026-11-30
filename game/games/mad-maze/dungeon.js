@@ -297,7 +297,7 @@
       counts[r.id] = r.type === 'boss' ? 1 : plan.length + extra;
       L[r.id] = { tpl, plan, baked: null, spawned: false, keyTaken: false, sc: scaleOf(r.id, r.type === 'boss') };
     });
-    const state = MMDungeonState.create(dungeon, rngRun, { enemies: counts, bossHp: Math.max(1, Math.ceil((opts.bossHp || 260) * (SC ? scaleOf(dungeon.rooms.find((q) => q.type === 'boss').id, true).hp : 1) * (lair ? 1.3 : 1))) }); // lair boss: 1.3x HP
+    const state = MMDungeonState.create(dungeon, rngRun, { enemies: counts, bossHp: Math.max(1, Math.ceil((opts.bossHp || 260) * (SC ? scaleOf(dungeon.rooms.find((q) => q.type === 'boss').id, true).hp : 1) * (lair ? 1.3 : 1) * (arena.enemyHpScale ? arena.enemyHpScale() : 1))) }); // lair boss: 1.3x HP; cycle 25 L: x the forge-level HP scale (1 = unchanged)
 
     const freeSpot = (tpl, tx, ty) => {
       let best = null; let bd = 1e9;
@@ -432,6 +432,7 @@
       const e = arena.spawnEnemy(type, x, y); if (!e) return null;
       if (sc) { hp = Math.max(1, Math.ceil(hp * sc.hp)); e.dmgMul = sc.dmg; e.spdMul = sc.spd; e.diff = sc; }
       e.dg = 'mob'; e.did = id; e.art = MMBiomes.skinFor(biome, id, !!elite, seed, Math.round(x) + ',' + Math.round(y), rosterClassic) || B.skin[id] || (id === 'sprout_mini' ? B.skin.sprout : null) || null; e.elite = !!elite; e.maxHp = hp; e.hp = hp; e.lx = x; e.ly = y;
+      if (arena.threatHp) arena.threatHp(e); // cycle 25 L: forge-level HP scale (1 = unchanged)
       return e;
     }
     function spawnRoom(id, entry) {

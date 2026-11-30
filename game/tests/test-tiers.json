@@ -2825,5 +2825,13 @@
   "cyc25-econ.test.js": {
     "class": "node",
     "tier": "smoke"
+  },
+  "cyc25-power-scale.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc25-realm-power-scale.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

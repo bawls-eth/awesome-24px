@@ -297,6 +297,10 @@ function rmCleanSig(id, t, a, sig) {
 // cycle 24 (forge levels): `l` = the perk level, kept only on a WEAPON item (id given and not arm_) as an integer 2..RM_PERK_LV_MAX (= MMGearForge.MAX_LEVEL);
 // absent / 1 / hostile -> no `l` (level 1), so an old item stays byte-identical. The stored v stays the level-1 value.
 const RM_RATE_CAP = 20, RM_SAFE_MAX = 1e9; // cycle 24: shots/s ceiling of the gear swift (surplus -> damage) and the numeric safety bound
+// cycle 25 L (late-game difficulty for uncapped DPS): enemy / boss HP x MMGearStack.hpScale(threat ratio), the ratio of the build's power to the same
+// build without forge LEVELS (1 with no levels: today's numbers exactly). The player's stats are never touched; rewards (shards / XP / loot) are paid from
+// the enemy type and zone, never from HP, so they stay tied to the unscaled enemy. Off with ?scale=0, ?stack=0 (RM_STACK_ON false) and in duels.
+const RM_SCALE_ON = RM_STACK_ON && !rmFlagOff('scale') && typeof MMGearStack.hpScale === 'function' && typeof MMGearStack.threat === 'function';
 const RM_PERK_LV_MAX = 50; // = MMGearForge.MAX_LEVEL (a save-format bound; the DPS has no cap, the cost is the limiter)
 const rmLvOf = (p) => (p && typeof p === 'object' && Number.isInteger(p.l) && p.l >= 2 && p.l <= RM_PERK_LV_MAX ? p.l : 1);
 function rmCleanForged(t, f, id) {
@@ -1275,6 +1279,7 @@ class RealmArena {
     if (src) { // cycle 17: one additive, order-independent sum of every source, power affixes soft-capped over the build (MMGearStack)
       const tiers = []; if (eqItems.weapon && eqItems.weapon.t >= 7) tiers.push(eqItems.weapon.t); if (eqItems.armor && MMGear.isSig && MMGear.isSig(eqItems.armor.id)) tiers.push(12);
       try { stk = MMGearStack.stack(src, { knee: MMGearStack.knee(tiers), uncapped: true }); } catch (e) { stk = null; } // cycle 24 owner: "There shouldn't be a cap on dps" (only mechanic limits stay)
+      if (!pure) { let r = 1; if (RM_SCALE_ON) { try { r = MMGearStack.threat(src, { knee: MMGearStack.knee(tiers) }); } catch (e) { r = 1; } } this._threatR = Number.isFinite(r) && r > 1 ? r : 1; } // cycle 25 L
       const T = stk ? stk.totals : {}; const v = (k) => (typeof T[k] === 'number' && Number.isFinite(T[k]) ? T[k] : 0);
       st.maxHp += Math.round(v('hp')); st.speed += v('speed'); gr.guard += v('guard') + v('ward'); gr.status += v('status') + v('venom'); gr.venom += v('venom');
       gr.crit += v('keen'); gr.blast += v('blast'); gr.swift += v('swift'); gr.reach += v('reach'); gr.leech += v('leech'); gr.pierce += v('pierce');
@@ -3017,6 +3022,24 @@ class RealmArena {
     e.rad = 0; e.cre = null; e.tame = null; // B7: per-creature hit radius (0 = the type's), creature tag (enemyStep runs only for these), taming state
     if (this.world && type === 'boss') { e.ax = x; e.ay = y; }
     if (type === 'boss') this._snd('boss_awaken'); // NEXT-SLICES SF1 cue: any boss spawn (classic wave, world altar / event, dungeon)
+    e._hsc = 1; e._hp0 = e.maxHp; this.threatHp(e); // cycle 25 L: a pooled enemy never keeps an old scale
+    return e;
+  }
+  // cycle 25 L: the enemy HP multiplier for the current room. The host (or a solo player) decides: the strongest threat ratio among itself and its guests
+  // (their optional `ps` input). A guest never scales: it mirrors the host's HP from the snapshot. 1 = today's numbers (no forge levels, ?scale=0, duels).
+  enemyHpScale() {
+    if (!RM_SCALE_ON) return 1;
+    const t = this.team; if (t && (t.isPvp || this.role !== 'host')) return 1;
+    let r = this._threatR > 1 ? this._threatR : 1;
+    if (t && Array.isArray(t.guests)) t.guests.forEach((g) => { if (g && !g.gone && Number.isFinite(g.ps) && g.ps > r) r = Math.min(MMGearStack.THREAT_RMAX, g.ps); });
+    return MMGearStack.hpScale(r);
+  }
+  // threatHp(e) -> e with maxHp / hp set from its CURRENT unscaled maxHp x enemyHpScale(). Call it once after the final unscaled HP is set (spawnEnemy does,
+  // and each site that overwrites maxHp after spawnEnemy calls it again). e._hp0 = the unscaled max HP, e._hsc = the factor (tests, the boss bar).
+  threatHp(e) {
+    if (!e) return e;
+    const f = this.enemyHpScale(); e._hp0 = e.maxHp; e._hsc = f;
+    if (f > 1 && e.maxHp > 0) { e.maxHp = Math.max(1, Math.ceil(Math.min(RM_SAFE_MAX, e.maxHp * f))); e.hp = e.maxHp; }
     return e;
   }
 
@@ -3097,7 +3120,7 @@ class RealmArena {
     const tier = this.run.wave / RM_BOSS_EVERY;
     const e = this.spawnEnemy('boss', this.W / 2, 132);
     if (!e) return null;
-    e.maxHp = Math.ceil((RM_BOSS_HP + RM_BOSS_HP_TIER * (tier - 1)) * (this.team && this.role === 'host' ? RT_HP_SCALE : 1)); e.hp = e.maxHp; e.phase = 1; e.invuln = 1.2; e.cd = 1.2; e.cd2 = 2.4; e.angle = 0;
+    e.maxHp = Math.ceil((RM_BOSS_HP + RM_BOSS_HP_TIER * (tier - 1)) * (this.team && this.role === 'host' ? RT_HP_SCALE : 1)); e.hp = e.maxHp; this.threatHp(e); e.phase = 1; e.invuln = 1.2; e.cd = 1.2; e.cd2 = 2.4; e.angle = 0;
     this.bossT0 = this.clock;
     this._syncBoss();
     return e;
