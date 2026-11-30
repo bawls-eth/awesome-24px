@@ -63,6 +63,7 @@
   }
   function save() {
     profile = P.clean(profile);
+    if (P.keepLevels) { try { profile = P.keepLevels(profile, localStorage.getItem(KEY)); } catch (e) { /* storage blocked: keep this tab's copy */ } } // cyc26-fix1: a Realm tab's hero levels are never lowered by this tab
     try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch (e) { say('Could not save here (storage is blocked).', true); }
     hubReport();
   }

@@ -2891,5 +2891,13 @@
     "class": "browser",
     "tier": "full",
     "timeoutSec": 400
+  },
+  "cyc26-hero-level.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
+  "cyc26-town-keep-eq.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
