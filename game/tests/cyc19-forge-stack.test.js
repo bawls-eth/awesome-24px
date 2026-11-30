@@ -80,20 +80,22 @@ if (R.rmCombinePlan) {
   const P = R.rmCombinePlan;
   const items = [{ n: 1, id: 'sparkwand', r: 2 }, { n: 2, id: 'quickwand', r: 2 }, { n: 3, id: 'sparkwand', r: 2, t: 9, a: 5 }, { n: 4, id: 'quickwand', r: 2 }, { n: 5, id: 'heartcharm', r: 2 }];
   const p = P(items, 1, new Set(), true);
-  check('per type: 3 different Rare T0 weapons combine (the tiered T9 wand does not join)', p && p.keep.n === 1 && J(p.spend.map((x) => x.n)) === J([2, 4]) && p.group.every((x) => !x.t), J(p));
+  // cycle 24 (owner: "Rarity shouldn't matter on combine and should always combine into highest stat"): any tier / rarity of the type joins; the tapped
+  // item + the 2 weakest others; the best of the three survives one rarity up (was: same rarity + tier, the T9 wand never joined)
+  check('per type (cycle 24 rule): the tapped Rare wand + the 2 weakest weapons (the T9 wand joins the group but is not among the weakest)', p && p.keep.n === 1 && J(p.spend.map((x) => x.n).sort()) === J([2, 4]) && p.group.some((x) => x.t === 9) && p.to === 3, J(p));
   check('identical only (?stack=0): sparkwand + quickwand + quickwand do not combine', P(items, 1, new Set(), false) === null);
-  check('the equipped item of the group survives even when another is tapped', (() => { const q = P(items, 2, new Set([4]), true); return q && q.keep.n === 4 && q.spend.every((x) => x.n !== 4); })());
+  check('cycle 24: the BEST of the three survives (the T9 wand) whoever is tapped; the equipped item is never consumed when unequipped ones exist', (() => { const q = P(items, 2, new Set([4]), true); return q && q.keep.n === 3 && q.spend.every((x) => x.n !== 4) && J(q.spend.map((x) => x.n).sort()) === J([1, 2]); })());
   check('charm alone / a different slot never joins', P(items, 5, new Set(), true) === null);
   const tiered = [{ n: 1, id: 'sparkwand', r: 1, t: 9, a: 5 }, { n: 2, id: 'wpn_triple_shot', r: 1, t: 9, a: 6 }, { n: 3, id: 'sparkwand', r: 1, t: 8, a: 7 }, { n: 4, id: 'wpn_triple_shot', r: 1, t: 9, a: 8, f: { id: 'swift', v: 0.03 } }, { n: 5, id: 'sparkwand', r: 1, t: 9, a: 9 }];
   const known = (id) => R.RM_ITEMS.some((x) => x.id === id);
   if (known('wpn_triple_shot')) {
     const t = P(tiered, 1, new Set(), true);
-    check('tiered: same tier required; spend prefers items without forged perks', t && t.keep.n === 1 && t.group.length === 4 && J(t.spend.map((x) => x.n)) === J([2, 5]), J(t));
+    check('tiered (cycle 24 rule): any tier joins; the weakest are spent (T8 first), the best survives', t && t.group.length === 5 && t.spend.some((x) => x.n === 3) && t.keep.t === 9, J(t));
   } else {
     const t = P(tiered.filter((x) => x.id === 'sparkwand').concat([{ n: 6, id: 'sparkwand', r: 1, t: 9, a: 10, f: { id: 'swift', v: 0.03 } }, { n: 7, id: 'sparkwand', r: 1, t: 9, a: 11 }]), 1, new Set(), true);
-    check('tiered: same tier required (T8 never joins); spend prefers items without forged perks', t && t.keep.n === 1 && t.group.every((x) => x.t === 9) && J(t.spend.map((x) => x.n)) === J([5, 7]), J(t));
+    check('tiered (cycle 24 rule): any tier joins; the weakest (T8, then the highest-uid plain T9) are spent, the tapped T9 survives', t && t.keep.n === 1 && t.group.some((x) => x.t === 8) && J(t.spend.map((x) => x.n)) === J([3, 7]), J(t));
   }
-  check('Epic and junk never combine', P([{ n: 1, id: 'sparkwand', r: 3 }, { n: 2, id: 'quickwand', r: 3 }, { n: 3, id: 'sparkwand', r: 3 }], 1, new Set(), true) === null && P(null, 1) === null && P([{ n: 1, id: 'nope', r: 0 }, { n: 2, id: 'nope', r: 0 }, { n: 3, id: 'nope', r: 0 }], 1, new Set(), true) === null);
+  check('Epic never combines (cycle 24: the plan is blocked, nothing consumed) and junk never combines', (() => { const q = P([{ n: 1, id: 'sparkwand', r: 3 }, { n: 2, id: 'quickwand', r: 3 }, { n: 3, id: 'sparkwand', r: 3 }], 1, new Set(), true); return q && q.blocked === 'epic' && q.to === null; })() && P(null, 1) === null && P([{ n: 1, id: 'nope', r: 0 }, { n: 2, id: 'nope', r: 0 }, { n: 3, id: 'nope', r: 0 }], 1, new Set(), true) === null);
   check('armour of two families (same tier, rarity) combines per type', (() => { const ar = [{ n: 1, id: 'arm_heavy_ember', r: 0, t: 6 }, { n: 2, id: 'arm_light_ember', r: 0, t: 6 }, { n: 3, id: 'arm_robe_ember', r: 0, t: 6 }];
     const ok = ar.every((x) => R.RM_ITEMS.some((y) => y.id === x.id)); if (!ok) return true; const q = P(ar, 2, new Set(), true); return q && q.keep.n === 2 && q.spend.length === 2; })());
 
@@ -109,7 +111,7 @@ if (R.rmCombinePlan) {
       bag.push({ n: uid++, id: base[Math.floor(rnd() * base.length)].id, r: r0 < rare ? 2 : r0 < rare + unc ? 1 : 0 });
       for (let again = true; again;) {
         again = false;
-        for (const it of bag) { const p = P(bag, it.n, new Set(), perType); if (!p) continue; const gone = new Set(p.spend.map((x) => x.n)); for (let i = bag.length - 1; i >= 0; i--) if (gone.has(bag[i].n)) bag.splice(i, 1); p.keep.r++; if (p.keep.r === 3) return k; again = true; break; }
+        for (const it of bag) { const p = P(bag, it.n, new Set(), perType); if (!p || p.blocked) continue; const gone = new Set(p.spend.map((x) => x.n)); for (let i = bag.length - 1; i >= 0; i--) if (gone.has(bag[i].n)) bag.splice(i, 1); p.keep.r++; if (p.keep.r === 3) return k; again = true; break; }
       }
     }
     return 5000;
@@ -122,7 +124,11 @@ if (R.rmCombinePlan) {
     console.log(`economy: bags to the first Epic at wave ${wave}: identical-only mean ${b.mean} (median ${b.median}) -> per type mean ${a.mean} (median ${a.median}); ratio ${(a.mean / b.mean).toFixed(2)}`);
     // Items consumed per Epic are the same rule (3 Rares = 9 Uncommons = 27 Commons equivalent); only matching gets easier. Flag (fail) if per-type made
     // the first Epic more than 4x cheaper than before: that would be "trivially cheap" and needs a balance decision, not a silent constant change.
-    check(`economy: per-type combine does not make the first Epic trivially cheap at wave ${wave} (after >= before / 4)`, a.mean >= b.mean / 4 && a.mean < b.mean, J({ b, a }));
+    // cycle 24 (owner: "Rarity shouldn't matter on combine"): the owner chose NOT to restrict it, so the old "not more than 4x cheaper" guard no longer
+    // describes the intended rule. Same strictness, new intended value: the first Epic is pinned to the measured cycle 24 cost (mean within 10%), so any
+    // further change still fails here and needs a decision. Cycle 19 per-type (3 Rares) was 29.9 (wave 2) / 17.3 (wave 8); identical-only below.
+    const want = { 2: 9.3, 8: 7.0 }[wave];
+    check(`economy: any-3-of-a-type combine: first Epic at wave ${wave} = the measured ${want} bags (within 10%), cheaper than identical-only`, Math.abs(a.mean - want) <= want * 0.1 && a.mean < b.mean, J({ b, a }));
   }
   // Forge: cost of the extra perks vs the power they add (MMGearStack, knee = the weapon's own cap). INCOME = MMGearForge.INCOME (per Godlands kill).
   const rows = [];

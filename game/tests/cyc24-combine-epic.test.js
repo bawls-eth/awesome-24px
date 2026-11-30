@@ -24,35 +24,32 @@ function load(withStack) {
 const R = load(true), R0 = load(false);
 check('setup: stacking on in the first sandbox, off (?stack=0 equivalent) in the second', R.RM_STACK_ON === true && R0.RM_STACK_ON === false);
 
-// ---------- A. armour combine ----------
+// ---------- A. combine rule (cycle 24 owner refinement: any 3 of a type, any rarity / tier, the best survives one rarity up) ----------
 const robes = [{ n: 1, id: 'arm_robe_cursed', r: 2, t: 9, a: 11 }, { n: 2, id: 'arm_robe_cursed', r: 2, t: 9, a: 12 }, { n: 3, id: 'arm_robe_cursed', r: 2, t: 10, a: 13 }];
 check('setup: the Cursed Robe is band 5 (T9 and T10)', G.band(9) === 5 && G.band(10) === 5 && G.clean({ n: 1, id: 'arm_robe_cursed', r: 2, t: 10, a: 1 }).t === 10);
-const p1 = R.rmCombinePlan(robes, 1, [], true);
-check('three Rare Cursed Robes T9 + T9 + T10 plan a combine (tapped T9), the survivor takes tier 10', p1 && p1.keep.n === 1 && p1.spend.length === 2 && p1.tier === 10, J(p1));
-const p3 = R.rmCombinePlan(robes, 3, [], true);
-check('tapping the T10 robe plans it too (tier 10)', p3 && p3.keep.n === 3 && p3.tier === 10, J(p3 && p3.tier));
-const pe = R.rmCombinePlan(robes, 2, [1], true);
-check('the equipped robe survives (and still takes tier 10)', pe && pe.keep.n === 1 && pe.tier === 10, J(pe && { k: pe.keep.n, t: pe.tier }));
-const mixedId = [robes[0], robes[1], { n: 4, id: 'arm_robe_twilight', r: 2, t: 10, a: 9 }];
-check('another robe id of the other tier never joins (T9 + T9 Cursed + T10 Twilight: no combine)', R.rmCombinePlan(mixedId, 1, [], true) === null && R.rmCombinePlan(mixedId, 4, [], true) === null);
-const otherBand = [robes[0], robes[1], { n: 5, id: 'arm_robe_cursed', r: 2, t: 8, a: 5 }];
-check('a tier outside the band never joins', R.rmCombinePlan(otherBand, 1, [], true) === null);
-check('?stack=0 (perType false): mixed tiers do not combine (old same-tier rule)', R.rmCombinePlan(robes, 1, [], false) === null && R0.rmCombinePlan(robes, 1, [], false) === null);
-const sameT = [robes[0], robes[1], { n: 6, id: 'arm_robe_cursed', r: 2, t: 9, a: 14 }];
-check('three T9 robes still combine (tier 9, unchanged)', R.rmCombinePlan(sameT, 1, [], true).tier === 9 && R.rmCombinePlan(sameT, 1, [], false).tier === 9);
-const wpns = [{ n: 1, id: 'sparkwand', r: 2, t: 9, a: 1 }, { n: 2, id: 'sparkwand', r: 2, t: 9, a: 2 }, { n: 3, id: 'sparkwand', r: 2, t: 10, a: 3 }];
-check('weapons keep the same-tier rule (T9 + T9 + T10 wands: no combine)', R.rmCombinePlan(wpns, 1, [], true) === null);
-const epicRobes = robes.map((x) => Object.assign({}, x, { r: 3 }));
-check('Epic never combines; hostile input', R.rmCombinePlan(epicRobes, 1, [], true) === null && R.rmCombinePlan(null, 1, [], true) === null && R.rmCombinePlan([null, 5, 'x', {}], 1, [], true) === null && R.rmCombinePlan(robes, 99, [], true) === null);
-
-// ---------- B. charms and rings ----------
-const charms = [{ n: 1, id: 'heartcharm', r: 2 }, { n: 2, id: 'swiftcharm', r: 2 }, { n: 3, id: 'heartcharm', r: 2 }];
-const pc = R.rmCombinePlan(charms, 1, [], true);
-check('3 Rare charms (Hearty + Swift + Hearty) plan one Epic charm', pc && pc.keep.n === 1 && pc.spend.length === 2 && pc.keep.r === 2, J(pc));
-const rings = [{ n: 1, id: 'luckring', r: 2 }, { n: 2, id: 'scholarring', r: 2 }, { n: 3, id: 'wardring', r: 2 }];
-check('3 Rare rings (Lucky + Scholar + Warding) plan one Epic ring', !!R.rmCombinePlan(rings, 3, [], true));
-const cr = [{ n: 1, id: 'heartcharm', r: 2 }, { n: 2, id: 'swiftcharm', r: 2 }, { n: 3, id: 'luckring', r: 2 }, { n: 4, id: 'wardring', r: 2 }];
-check('a charm and rings never mix (2 charms + 2 rings: no combine)', R.rmCombinePlan(cr, 1, [], true) === null && R.rmCombinePlan(cr, 3, [], true) === null);
+[1, 2, 3].forEach((tap) => { const p = R.rmCombinePlan(robes, tap, [], true);
+  check(`three Rare Cursed Robes T9 + T9 + T10, tapping #${tap}: the T10 robe survives, the result is Epic`, p && p.keep.n === 3 && p.to === 3 && J(p.spend.map((x) => x.n).sort()) === J([1, 2]), J(p)); });
+const mix = [{ n: 1, id: 'sparkwand', r: 0, t: 5 }, { n: 2, id: 'quickwand', r: 2 }, { n: 3, id: 'sparkwand', r: 1, t: 9, a: 4 }];
+[1, 2, 3].forEach((tap) => { const p = R.rmCombinePlan(mix, tap, [], true);
+  check(`mixed rarities and tiers (Common T5 + Rare T0 + Uncommon T9), tapping #${tap}: the Rare survives (rarity first) -> Epic`, p && p.keep.n === 2 && p.to === 3, J(p)); });
+const tie = [{ n: 7, id: 'heartcharm', r: 1 }, { n: 4, id: 'swiftcharm', r: 1 }, { n: 9, id: 'heartcharm', r: 1 }];
+check('tie (same rarity, tier, stat): the lowest uid survives, whichever is tapped (deterministic)', [7, 4, 9].every((tap) => { const p = R.rmCombinePlan(tie, tap, [], true); return p && p.keep.n === 4 && p.to === 2; }));
+check('tier breaks a rarity tie (Rare T9 beats Rare T5 and Rare T0)', R.rmCombinePlan([{ n: 1, id: 'sparkwand', r: 2 }, { n: 2, id: 'sparkwand', r: 2, t: 9, a: 3 }, { n: 3, id: 'quickwand', r: 2, t: 5 }].filter((x) => x.id !== 'quickwand' || true), 1, [], true).keep.n === 2);
+check('forge levels break a rarity + tier tie (the levelled wand survives)', R.rmCombinePlan([{ n: 1, id: 'sparkwand', r: 2, t: 9, a: 3 }, { n: 2, id: 'sparkwand', r: 2, t: 9, a: 4, f: { id: 'swift', v: 0.037, l: 3 } }, { n: 3, id: 'sparkwand', r: 2, t: 9, a: 5 }], 1, [], true).keep.n === 2);
+check('canWear breaks a full tie (prefer the piece the hero can wear)', (() => { const ar = [{ n: 1, id: G.armorId('robe', 6), r: 1, t: 6 }, { n: 2, id: G.armorId('heavy', 6), r: 1, t: 6 }, { n: 3, id: G.armorId('light', 6), r: 1, t: 6 }];
+  const p = R.rmCombinePlan(ar, 1, [], true, { canWear: (x) => x.id === ar[1].id }); const q = R.rmCombinePlan(ar, 1, [], true); return p && p.keep.n === 2 && q && q.keep.n === 1; })());
+const ep = [{ n: 1, id: 'sparkwand', r: 3, t: 9, a: 1 }, { n: 2, id: 'quickwand', r: 0 }, { n: 3, id: 'sparkwand', r: 1 }];
+check('best already Epic: the plan is blocked (nothing consumed), whichever is tapped', [1, 2, 3].every((tap) => { const p = R.rmCombinePlan(ep, tap, [], true); return p && p.blocked === 'epic' && p.to === null && p.keep.n === 1; }));
+const four = ep.concat([{ n: 4, id: 'quickwand', r: 1 }]);
+check('with a 4th weapon, tapping a weak one leaves the Epic out (tapped + 2 weakest)', (() => { const p = R.rmCombinePlan(four, 2, [], true); return p && !p.blocked && p.keep.r === 1 && p.spend.every((x) => x.n !== 1); })());
+check('the equipped item is consumed last (unequipped weakest first)', (() => { const g = [{ n: 1, id: 'heartcharm', r: 2 }, { n: 2, id: 'heartcharm', r: 0 }, { n: 3, id: 'swiftcharm', r: 0 }, { n: 4, id: 'swiftcharm', r: 1 }]; const p = R.rmCombinePlan(g, 1, [2], true); return p && p.keep.n === 1 && J(p.spend.map((x) => x.n).sort()) === J([3, 4]); })());
+const cr = [{ n: 1, id: 'heartcharm', r: 2 }, { n: 2, id: 'swiftcharm', r: 0 }, { n: 3, id: 'luckring', r: 2 }, { n: 4, id: 'wardring', r: 0 }];
+check('per type only: 2 charms + 2 rings never combine', R.rmCombinePlan(cr, 1, [], true) === null && R.rmCombinePlan(cr, 3, [], true) === null);
+check('3 Rare charms -> one Epic charm; 3 Rare rings -> one Epic ring', R.rmCombinePlan([{ n: 1, id: 'heartcharm', r: 2 }, { n: 2, id: 'swiftcharm', r: 2 }, { n: 3, id: 'heartcharm', r: 2 }], 3, [], true).to === 3 && R.rmCombinePlan([{ n: 1, id: 'luckring', r: 2 }, { n: 2, id: 'scholarring', r: 2 }, { n: 3, id: 'wardring', r: 2 }], 1, [], true).to === 3);
+check('hostile input: null / junk / unknown uid / bad rarity', R.rmCombinePlan(null, 1, [], true) === null && R.rmCombinePlan([null, 5, 'x', {}], 1, [], true) === null && R.rmCombinePlan(robes, 99, [], true) === null &&
+  R.rmCombinePlan([{ n: 1, id: 'sparkwand', r: 9 }, { n: 2, id: 'sparkwand', r: 0 }, { n: 3, id: 'sparkwand', r: 0 }], 1, [], true) === null && R.rmCombinePlan([{ n: 1, id: 'sparkwand', r: 0 }, { n: 2, id: 'sparkwand', r: -1 }, { n: 3, id: 'sparkwand', r: 'x' }], 1, [], true) === null);
+check('?stack=0 (perType false): the old identical rule (same id, rarity, tier): mixed robes / mixed rarities never combine, three identical do (survivor = tapped)',
+  R.rmCombinePlan(robes, 1, [], false) === null && R0.rmCombinePlan(mix, 1, [], false) === null && (() => { const p = R0.rmCombinePlan([robes[0], robes[1], { n: 6, id: 'arm_robe_cursed', r: 2, t: 9, a: 14 }], 2, [], false); return p && p.keep.n === 2 && p.to === 3; })());
 
 // ---------- C. Epic armour stats ----------
 const rows = [];

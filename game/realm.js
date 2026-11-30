@@ -310,30 +310,48 @@ function rmCleanForgedX(t, fx, f, id) {
   }
   return out.length ? out : null;
 }
-// cycle 19 (owner: "combine should be per type of item"): the pure Combine plan. Any RM_COMBINE_COUNT items of the same slot type (weapon / armor / charm /
-// ring), the same rarity and the same tier (0 untiered) fuse; with perType false (?stack=0) only identical items (same id too), the old rule. Inert items
-// and the top rarity never combine. The survivor is the equipped item of the group (if any), else the tapped one; it keeps everything of its own. The
-// spent items are the others: unequipped first, then those with fewer forged perks, then backpack order. -> { keep, spend, group } or null.
-function rmCombinePlan(items, uid, eqUids, perType) {
+// cycle 19 (owner: "combine should be per type of item") + cycle 24 (owner: "Rarity shouldn't matter on combine and should always combine into highest
+// stat even if combined on lower stat item"): the pure Combine plan. With perType on (gear stacking) ANY RM_COMBINE_COUNT items of the same slot type
+// (weapon / armor / charm / ring) combine, whatever their rarity and tier: the tapped item plus the two weakest other items of that type (unequipped
+// first). The SURVIVOR is the best of those three (rmCombineRank: rarity, then tier, then its own stat total, then one the hero can wear (opts.canWear),
+// then the lowest uid), whichever row was tapped; it keeps everything of its own and moves one rarity up. A trio whose best is already the top rarity
+// does not run (blocked: 'epic', so nothing is consumed for nothing). Inert items never combine. perType false (?stack=0): the old rule exactly (identical
+// id, rarity and tier; the survivor is the equipped copy, else the tapped one). -> { keep, spend, group, to, blocked? } or null.
+const RM_TOP_R = 3;
+function rmCombineStat(x) { // the item's own stat total for the survivor rank: its sell value plus every forged perk level (cycle 24)
+  let s = 0; try { s = rmSellValue(x) || 0; } catch (e) { s = 0; }
+  [x.f].concat(Array.isArray(x.fx) ? x.fx : []).forEach((p) => { if (p && typeof p === 'object') s += rmLvOf(p); });
+  return s;
+}
+function rmCombineRank(a, b, canWear) { // > 0 when a is better than b
+  const w = (x) => { try { return canWear && canWear(x) ? 1 : 0; } catch (e) { return 0; } };
+  return (a.r - b.r) || ((a.t || 0) - (b.t || 0)) || (rmCombineStat(a) - rmCombineStat(b)) || (w(a) - w(b)) || (b.n - a.n);
+}
+function rmCombinePlan(items, uid, eqUids, perType, opts) {
   if (!Array.isArray(items)) return null;
   const it = items.find((x) => x && x.n === uid);
   const def = it ? RM_ITEM_BY_ID[it.id] : null;
-  if (!it || !def || def.inert || !(it.r >= 0) || it.r >= RM_RARITIES.length - 1) return null;
-  // cycle 24 (owner: "3 cursed robes should combine"): with perType on, armour of the SAME id combines across tiers of that id's band (a band-5 Cursed
-  // Robe drops as T9 and T10); the survivor takes the highest tier of the three. Weapons / charms / rings keep the same-tier rule; ?stack=0 too.
-  const bandOf = (t) => (typeof MMGear !== 'undefined' && MMGear && typeof MMGear.band === 'function' ? MMGear.band(t) : Math.ceil(t / 2));
-  const armMix = (x) => perType && def.arm && x.id === it.id && (x.t || 0) > 0 && (it.t || 0) > 0 && bandOf(x.t) === bandOf(it.t);
-  const same = (x) => { const d = x ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && x.r === it.r && ((x.t || 0) === (it.t || 0) || armMix(x)) && (perType ? d.slot === def.slot : x.id === it.id); };
-  const group = items.filter(same);
-  if (group.length < RM_COMBINE_COUNT) return null;
+  if (!it || !def || def.inert || !(Number.isInteger(it.r) && it.r >= 0 && it.r < RM_RARITIES.length)) return null;
   const eqs = eqUids && typeof eqUids.has === 'function' ? eqUids : new Set(Array.isArray(eqUids) ? eqUids : []);
-  const keep = group.find((x) => eqs.has(x.n)) || it;
-  const nf = (x) => (x.f ? 1 : 0) + (Array.isArray(x.fx) ? x.fx.length : 0);
-  const rest = group.filter((x) => x !== keep).map((x, i) => ({ x, i }));
-  rest.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || (perType ? nf(a.x) - nf(b.x) : 0) || a.i - b.i);
-  const spend = rest.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x);
-  const tier = [keep].concat(spend).filter((x) => x.id === keep.id).reduce((m, x) => Math.max(m, x.t || 0), 0); // cycle 24: a combine never loses tier (same id only)
-  return { keep, spend, group, tier };
+  if (!perType) { // ?stack=0: the old identical-item rule, exactly
+    if (it.r >= RM_RARITIES.length - 1) return null;
+    const group = items.filter((x) => { const d = x ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && x.r === it.r && (x.t || 0) === (it.t || 0) && x.id === it.id; });
+    if (group.length < RM_COMBINE_COUNT) return null;
+    const keep = group.find((x) => eqs.has(x.n)) || it;
+    const rest = group.filter((x) => x !== keep).map((x, i) => ({ x, i }));
+    rest.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || a.i - b.i);
+    return { keep, spend: rest.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x), group, to: keep.r + 1 };
+  }
+  const canWear = opts && typeof opts.canWear === 'function' ? opts.canWear : null;
+  const group = items.filter((x) => { const d = x && typeof x === 'object' ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && d.slot === def.slot && Number.isInteger(x.r) && x.r >= 0 && x.r < RM_RARITIES.length; });
+  if (group.length < RM_COMBINE_COUNT) return null;
+  const others = group.filter((x) => x !== it).map((x, i) => ({ x, i }));
+  others.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || rmCombineRank(a.x, b.x, canWear) || a.i - b.i); // unequipped, then weakest first
+  const trio = [it].concat(others.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x));
+  const keep = trio.reduce((m, x) => (rmCombineRank(x, m, canWear) > 0 ? x : m), trio[0]);
+  const spend = trio.filter((x) => x !== keep);
+  if (keep.r >= Math.min(RM_TOP_R, RM_RARITIES.length - 1)) return { keep, spend, group, to: null, blocked: 'epic' };
+  return { keep, spend, group, to: keep.r + 1 };
 }
 // Sell value: the rarity's value, plus 2 x tier for tiered gear (MMGear.sellValue) while gear is on.
 const RM_CACHE_KILLS = 3, RM_CACHE_ALIVE_S = 60; // G-09: a Survivor's cache needs this many kills or seconds alive since the last one
@@ -4875,7 +4893,8 @@ class RealmArena {
   combinable(uid) {
     const sv = this.save;
     const eqUids = new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean));
-    return rmCombinePlan(sv.items, uid, eqUids, this.combinePerType());
+    const canWear = (x) => { const d = RM_ITEM_BY_ID[x.id]; return this._gearOk(x) && !(d && d.wpn && !this._wpnCanEquip(d)); }; // cycle 24: survivor tie-break
+    return rmCombinePlan(sv.items, uid, eqUids, this.combinePerType(), { canWear });
   }
 
   // combineText(plan) -> 'Combine 3 Rare weapons → Epic: keeps T9 Spark Wand (equipped), uses Quickfire Wand + Spark Wand' (per-type only, else '').
@@ -4884,15 +4903,16 @@ class RealmArena {
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const sv = this.save, def = RM_ITEM_BY_ID[c.keep.id];
     const word = { weapon: 'weapons', armor: 'armour pieces', charm: 'charms', ring: 'rings' }[def.slot] || 'items';
-    const nm = (x) => `${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}`;
+    const nm = (x) => `${RM_RARITIES[x.r].name} ${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}`;
     const eqd = RM_EQ_KEYS.some((sl) => sv.eq[sl] === c.keep.n);
-    if (c.tier && c.tier > (c.keep.t || 0) && def.arm) return esc(`Combine ${RM_COMBINE_COUNT} ${RM_RARITIES[c.keep.r].name} ${word} → ${RM_RARITIES[c.keep.r + 1].name}: keeps T${c.tier} ${def.name}${eqd ? ' (equipped)' : ''} (the highest tier), uses ${c.spend.map(nm).join(' + ')}`); // cycle 24
-    return esc(`Combine ${RM_COMBINE_COUNT} ${RM_RARITIES[c.keep.r].name} ${word} → ${RM_RARITIES[c.keep.r + 1].name}: keeps ${nm(c.keep)}${eqd ? ' (equipped)' : ''}, uses ${c.spend.map(nm).join(' + ')}`);
+    // cycle 24 (owner: any 3 of a type, the best survives one rarity up): say exactly what happens, whichever row was tapped
+    if (c.blocked) return esc(`Already ${RM_RARITIES[c.keep.r].name}: nothing to upgrade (the best of these 3 ${word} is ${nm(c.keep)})`);
+    return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses the ${RM_COMBINE_COUNT - 1} weakest (${c.spend.map(nm).join(' + ')}) → ${RM_RARITIES[c.to].name}`);
   }
   combine(uid) {
-    const c = this.combinable(uid); if (!c) return false;
+    const c = this.combinable(uid); if (!c || c.blocked) return false; // cycle 24: an Epic-led trio is never consumed
     const sv = this.save;
-    // The survivor is the equipped copy if there is one (so your damage goes up at once), else the one you clicked; spend unequipped copies first (rmCombinePlan).
+    // The survivor: with stacking on the best of the three (rmCombinePlan, cycle 24), with ?stack=0 the equipped copy, else the one you clicked.
     const others = c.spend;
     const gone = new Set(others.map((x) => x.n));
     sv.items = sv.items.filter((x) => !gone.has(x.n));
@@ -4902,7 +4922,6 @@ class RealmArena {
     const ki = sv.items.indexOf(c.keep); const old = c.keep.n;
     const n = Math.max(sv.nextUid || 1, 1 + sv.items.reduce((m, x) => Math.max(m, x.n), 0)); sv.nextUid = n + 1;
     c.keep = Object.assign({}, c.keep, { n, r: c.keep.r + 1, u: rmItemTag() }); // a new entry: a new UR tag
-    if (c.tier && c.tier > (c.keep.t || 0) && RM_ITEM_BY_ID[c.keep.id] && RM_ITEM_BY_ID[c.keep.id].arm) c.keep.t = c.tier; // cycle 24: mixed-tier armour takes the highest tier
     const ent = (p) => (p.l >= 2 ? { id: p.id, v: p.v, l: p.l } : { id: p.id, v: p.v }); // cycle 24: and every perk level
     if (c.keep.f) c.keep.f = ent(c.keep.f);
     if (Array.isArray(c.keep.fx)) c.keep.fx = c.keep.fx.map(ent); // cycle 19: the survivor keeps every forged perk
@@ -5623,7 +5642,7 @@ class RealmArena {
     sv.items.forEach((it) => {
       const def = RM_ITEM_BY_ID[it.id]; const rar = RM_RARITIES[it.r]; const on = eqUids.has(it.n); const sell = rmSellValue(it); const why = on ? '' : this._gearWhy(it);
       const cbOk = this.combinable(it.n); const cbTxt = cbOk ? this.combineText(cbOk) : ''; // cycle 19: per-type combine says what happens ('' with ?stack=0). G-02: a row with a Combine button gets its own cell layout (li.cbr) so Combine never sits on top of Equip
-      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}">${cbTxt}</span>` : ''}</li>`;
+      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbOk.blocked ? `<button type="button" class="eq cb" data-combine="${it.n}" data-cb-blocked="1" disabled aria-label="${cbTxt}">Already ${RM_RARITIES[cbOk.keep.r].name}</button>` : cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[cbOk.to].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}">${cbTxt}</span>` : ''}</li>`;
     });
     html += '</ul></section>';
     html += `<section id="realm-bp-pane-stats" class="rm-bp8-pane" data-bp-pane="stats" role="tabpanel" aria-labelledby="realm-bp-tab-stats"${tab === 'stats' ? '' : ' hidden'}>${this._bpStatBlockHtml()}<div id="realm-bp-stats">${this._statLine()}</div>${this._statsDropHtml()}</section>`;
