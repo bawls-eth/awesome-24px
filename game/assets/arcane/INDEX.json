@@ -951,23 +951,6 @@
       "source": "codex",
       "branch": "codex/t05-spike",
       "note": "Base 39 frames; palette variants pending; WIP audit not run"
-    },
-    {
-      "id": "b36",
-      "label": "meadow-creatures",
-      "path": "assets/arcane/b36-meadow-creatures",
-      "manifest": "assets/arcane/b36-meadow-creatures/manifest.json",
-      "files": 98,
-      "status": "provisional",
-      "ingested_utc": "2026-11-22T02:05:00Z",
-      "source": "codex",
-      "revisions": [
-        {
-          "branch": "codex/w06-puffwool",
-          "status": "provisional",
-          "note": "Puffwool W-06 38 native px, WIP audit not run"
-        }
-      ]
     }
   ]
 }
