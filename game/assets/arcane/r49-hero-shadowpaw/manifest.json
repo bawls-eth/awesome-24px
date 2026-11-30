@@ -1,5 +1,5 @@
 {
-  "name": "r49-hero-shadowpaw idle design WIP",
+  "name": "R49 shadowpaw idle and walk WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -51,6 +51,63 @@
       "frame_w": 256,
       "frame_h": 256,
       "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "shadowpaw_walk_down",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "walk",
+      "dir": "down",
+      "path": "characters/shadowpaw/shadowpaw_walk_down.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "shadowpaw_walk_up",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "walk",
+      "dir": "up",
+      "path": "characters/shadowpaw/shadowpaw_walk_up.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "shadowpaw_walk_right",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "walk",
+      "dir": "right",
+      "path": "characters/shadowpaw/shadowpaw_walk_right.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
       "loop": true,
       "anchor": {
         "x": 128,
