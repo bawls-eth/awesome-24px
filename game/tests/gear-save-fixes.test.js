@@ -109,15 +109,16 @@ const stored = (page) => page.evaluate((k) => { try { return JSON.parse(localSto
     const w4 = JSON.parse(f4.w), m4 = JSON.parse(f4.merged);
     check('F4: combine replaces the survivor with a fresh uid one rarity up, keeping t / a and the equipped slot', f4.ok && w4.length === 1 && w4[0].r === 2 && w4[0].t === 9 && w4[0].a === 11 && [5, 6, 7].indexOf(w4[0].n) < 0 && f4.eq === w4[0].n, f4.w + ' eq ' + f4.eq);
     check('F4: a stale pre-combine copy merged against storage gives ONE r2 item (no r1 duplicate)', m4.length === 1 && m4[0].r === 2, f4.merged);
-    // F8: a merge over 24 items drops the classic ones, never the T12s
+    // F8: a merge over 60 items drops the classic ones, never the T12s (cycle 26: the Mad Maze pack is 60, was 24; base 22 -> 58 and the extra uids
+    // moved past the base (30/31/50/51 -> 130/131/150/151) so they still do not collide with it)
     const f8 = await A.page.evaluate(() => {
-      const base = []; for (let i = 1; i <= 22; i++) base.push({ n: i, id: 'heartcharm', r: 0 });
-      const mine = { items: base.concat([{ n: 30, id: 'sparkwand', r: 0 }, { n: 31, id: 'sparkwand', r: 0 }]), nextUid: 40, eq: {} };
-      const st = { items: base.concat([{ n: 50, id: 'sparkwand', r: 1, t: 12, a: 7 }, { n: 51, id: 'sparkwand', r: 0, t: 12, a: 8 }]), nextUid: 52, eq: {} };
+      const base = []; for (let i = 1; i <= 58; i++) base.push({ n: i, id: 'heartcharm', r: 0 });
+      const mine = { items: base.concat([{ n: 130, id: 'sparkwand', r: 0 }, { n: 131, id: 'sparkwand', r: 0 }]), nextUid: 140, eq: {} };
+      const st = { items: base.concat([{ n: 150, id: 'sparkwand', r: 1, t: 12, a: 7 }, { n: 151, id: 'sparkwand', r: 0, t: 12, a: 8 }]), nextUid: 152, eq: {} };
       const m = rmMergeSave(mine, st, { known: new Set(base.map((x) => x.n)) });
       return { n: m.items.length, t12: m.items.filter((x) => x.t === 12).length, classicWands: m.items.filter((x) => x.id === 'sparkwand' && !x.t).length, order: m.items.slice(0, 3).map((x) => x.n).join() };
     });
-    check('F8: merge cut to 24 keeps both T12s and drops the two classic wands (kept items stay in order)', f8.n === 24 && f8.t12 === 2 && f8.classicWands === 0 && f8.order === '1,2,3', JSON.stringify(f8));
+    check('F8: merge cut to 60 keeps both T12s and drops the two classic wands (kept items stay in order)', f8.n === 60 && f8.t12 === 2 && f8.classicWands === 0 && f8.order === '1,2,3', JSON.stringify(f8));
     // F5 / F6 inside realm.js: a stacked forged affix is ignored; a forged affix is trimmed into the weapon power cap
     const f56 = await A.page.evaluate(() => {
       const a = window.__mm.arena; a._forC = null;
