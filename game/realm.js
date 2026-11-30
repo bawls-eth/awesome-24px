@@ -239,6 +239,19 @@ const RM_FORGE_ON = !rmFlagOff('gear') && (rmFlag('forge') === '1' || (RM_FORGE_
 // is summed by MMGearStack.stack and the weapon power affixes are soft-capped over the WHOLE build (knee = the old per-item caps), so a forged affix or
 // the Dread pair boost is no longer trimmed to 0. ?stack=0 (or ?gear=0, or no mm-gear-stack.js) = the old path exactly. No save field is involved.
 const RM_STACK_ON = RM_GEAR_ON && !rmFlagOff('stack') && typeof MMGearStack !== 'undefined' && !!MMGearStack && typeof MMGearStack.stack === 'function';
+// Cycle 24 (owner: "3 cursed robes should combine and add more stats from rare to epic" + "Also add rings and charms that do the same"): with gear
+// stacking on, Epic armour gets MMGear.armorStats' epic extras (guard +2 instead of +1, family resist x1.10) and an Epic charm / ring gets one extra stat
+// on top of its rarity-scaled value (RM_EPIC_EXTRA). ?stack=0 (RM_STACK_ON false) = the old numbers exactly; no save field (rarity is stored).
+function rmArmorStats(id, t, r) { return MMGear.armorStats(id, t, r, RM_STACK_ON ? { epic: true } : undefined); }
+const RM_EPIC_EXTRA = Object.freeze({
+  heartcharm: Object.freeze({ key: 'mend', v: 0.3, text: '+0.3 HP/s regen' }), // through the MMGearStack mend curve (knee 1.2, ceiling 1.38)
+  swiftcharm: Object.freeze({ key: 'iframes', v: 0.05, text: '+0.05 s safe time' }),
+  luckring: Object.freeze({ key: 'xp', v: 0.05, text: '+5% XP bonus' }),
+  scholarring: Object.freeze({ key: 'shards', v: 0.05, text: '+5% shard bonus' }),
+  wardring: Object.freeze({ key: 'guard', v: 1, text: '+1 guard' }), // through the MMGearStack guard curve (knee 11, ceiling 12.65)
+});
+const RM_EPIC_R = 3;
+function rmEpicExtra(it) { return RM_STACK_ON && it && it.r === RM_EPIC_R && !it.t && Object.prototype.hasOwnProperty.call(RM_EPIC_EXTRA, it.id) ? RM_EPIC_EXTRA[it.id] : null; }
 const RM_SPLASH_ON = RM_GEAR_ON && !rmFlagOff('splash') && typeof MMSplash !== 'undefined' && !!MMSplash && typeof MMSplash.pick === 'function'; // G11 player splash
 const RM_ARMOR_ICON = { light: '🦺', robe: '👘', heavy: '🛡️' };
 (function rmRegisterArmor() {
@@ -306,7 +319,11 @@ function rmCombinePlan(items, uid, eqUids, perType) {
   const it = items.find((x) => x && x.n === uid);
   const def = it ? RM_ITEM_BY_ID[it.id] : null;
   if (!it || !def || def.inert || !(it.r >= 0) || it.r >= RM_RARITIES.length - 1) return null;
-  const same = (x) => { const d = x ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && x.r === it.r && (x.t || 0) === (it.t || 0) && (perType ? d.slot === def.slot : x.id === it.id); };
+  // cycle 24 (owner: "3 cursed robes should combine"): with perType on, armour of the SAME id combines across tiers of that id's band (a band-5 Cursed
+  // Robe drops as T9 and T10); the survivor takes the highest tier of the three. Weapons / charms / rings keep the same-tier rule; ?stack=0 too.
+  const bandOf = (t) => (typeof MMGear !== 'undefined' && MMGear && typeof MMGear.band === 'function' ? MMGear.band(t) : Math.ceil(t / 2));
+  const armMix = (x) => perType && def.arm && x.id === it.id && (x.t || 0) > 0 && (it.t || 0) > 0 && bandOf(x.t) === bandOf(it.t);
+  const same = (x) => { const d = x ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && x.r === it.r && ((x.t || 0) === (it.t || 0) || armMix(x)) && (perType ? d.slot === def.slot : x.id === it.id); };
   const group = items.filter(same);
   if (group.length < RM_COMBINE_COUNT) return null;
   const eqs = eqUids && typeof eqUids.has === 'function' ? eqUids : new Set(Array.isArray(eqUids) ? eqUids : []);
@@ -314,7 +331,9 @@ function rmCombinePlan(items, uid, eqUids, perType) {
   const nf = (x) => (x.f ? 1 : 0) + (Array.isArray(x.fx) ? x.fx.length : 0);
   const rest = group.filter((x) => x !== keep).map((x, i) => ({ x, i }));
   rest.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || (perType ? nf(a.x) - nf(b.x) : 0) || a.i - b.i);
-  return { keep, spend: rest.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x), group };
+  const spend = rest.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x);
+  const tier = [keep].concat(spend).filter((x) => x.id === keep.id).reduce((m, x) => Math.max(m, x.t || 0), 0); // cycle 24: a combine never loses tier (same id only)
+  return { keep, spend, group, tier };
 }
 // Sell value: the rarity's value, plus 2 x tier for tiered gear (MMGear.sellValue) while gear is on.
 const RM_CACHE_KILLS = 3, RM_CACHE_ALIVE_S = 60; // G-09: a Survivor's cache needs this many kills or seconds alive since the last one
@@ -1205,6 +1224,8 @@ class RealmArena {
       const tb = RM_GEAR_ON && it.t && !gated && def.stat === 'dmg' ? MMGear.weaponBonus(def.amount, it.t, it.r) : null; // tier bonus: amount/0.5 x WD[t] x Q[r]
       const v = tb !== null ? tb : def.amount * RM_RARITIES[it.r].mult; // T0 (and a gated / ?gear=0 tiered item): the classic amount x rarity
       if (tb !== null) { this._affixInto(gr, it, 'weapon', src); eqItems.weapon = it; }
+      const ex = rmEpicExtra(it); // cycle 24: an Epic charm / ring's extra stat (stacking on only; guard / mend go through the MMGearStack curves)
+      if (ex) { if (ex.key === 'guard' || ex.key === 'mend') { if (src) src.push({ [ex.key]: ex.v }); } else st[ex.key] += ex.v; }
       if (def.stat === 'hp') st.maxHp += Math.round(v);
       else if (def.stat === 'dmg') st.dmg += v;
       else if (def.stat === 'rate') st.rate += v;
@@ -1357,7 +1378,7 @@ class RealmArena {
     return '';
   }
   _armorInto(st, gr, it, src) {
-    let s = null; try { s = MMGear.armorStats(it.id, it.t, it.r); } catch (e) { s = null; }
+    let s = null; try { s = rmArmorStats(it.id, it.t, it.r); } catch (e) { s = null; } // cycle 24: Epic armour extras with stacking on
     if (!s) return;
     if (src) { // cycle 17 stacking: the piece is one more source; family resist stays as it was (one body piece)
       const res = {}; if (s.res > 0) MMGear.FAMILIES[s.family].resists.forEach((id) => { res[id] = s.res; }); // per-status, summed by MMGearStack (D audit 2.3)
@@ -4865,6 +4886,7 @@ class RealmArena {
     const word = { weapon: 'weapons', armor: 'armour pieces', charm: 'charms', ring: 'rings' }[def.slot] || 'items';
     const nm = (x) => `${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}`;
     const eqd = RM_EQ_KEYS.some((sl) => sv.eq[sl] === c.keep.n);
+    if (c.tier && c.tier > (c.keep.t || 0) && def.arm) return esc(`Combine ${RM_COMBINE_COUNT} ${RM_RARITIES[c.keep.r].name} ${word} → ${RM_RARITIES[c.keep.r + 1].name}: keeps T${c.tier} ${def.name}${eqd ? ' (equipped)' : ''} (the highest tier), uses ${c.spend.map(nm).join(' + ')}`); // cycle 24
     return esc(`Combine ${RM_COMBINE_COUNT} ${RM_RARITIES[c.keep.r].name} ${word} → ${RM_RARITIES[c.keep.r + 1].name}: keeps ${nm(c.keep)}${eqd ? ' (equipped)' : ''}, uses ${c.spend.map(nm).join(' + ')}`);
   }
   combine(uid) {
@@ -4880,6 +4902,7 @@ class RealmArena {
     const ki = sv.items.indexOf(c.keep); const old = c.keep.n;
     const n = Math.max(sv.nextUid || 1, 1 + sv.items.reduce((m, x) => Math.max(m, x.n), 0)); sv.nextUid = n + 1;
     c.keep = Object.assign({}, c.keep, { n, r: c.keep.r + 1, u: rmItemTag() }); // a new entry: a new UR tag
+    if (c.tier && c.tier > (c.keep.t || 0) && RM_ITEM_BY_ID[c.keep.id] && RM_ITEM_BY_ID[c.keep.id].arm) c.keep.t = c.tier; // cycle 24: mixed-tier armour takes the highest tier
     const ent = (p) => (p.l >= 2 ? { id: p.id, v: p.v, l: p.l } : { id: p.id, v: p.v }); // cycle 24: and every perk level
     if (c.keep.f) c.keep.f = ent(c.keep.f);
     if (Array.isArray(c.keep.fx)) c.keep.fx = c.keep.fx.map(ent); // cycle 19: the survivor keeps every forged perk
@@ -5448,14 +5471,15 @@ class RealmArena {
     const def = RM_ITEM_BY_ID[it.id];
     if (def.inert) return def.text;
     if (def.arm) { // G7 armor: its MMGear numbers
-      let a = null; try { a = MMGear.armorStats(it.id, it.t, it.r); } catch (e) { a = null; }
+      let a = null; try { a = rmArmorStats(it.id, it.t, it.r); } catch (e) { a = null; } // cycle 24: the Epic numbers
       if (!a) return def.text;
       return [`+${a.hp} HP`, `+${a.guard} guard`].concat(a.speed ? [`${a.speed > 0 ? '+' : ''}${a.speed} speed`] : [], a.res > 0 ? [`${Math.round(a.res * 100)}% resist`] : []).join(' · ');
     }
     const tb = RM_GEAR_ON && it.t && def.stat === 'dmg' ? MMGear.weaponBonus(def.amount, it.t, it.r) : null;
     const v = tb !== null ? tb : def.amount * RM_RARITIES[it.r].mult;
     const num = def.pct ? `+${Math.round(v * 100)}%` : `+${Math.round(v * 10) / 10}`;
-    return `${num} ${def.text}`;
+    const ex = rmEpicExtra(it); // cycle 24: the Epic charm / ring extra
+    return `${num} ${def.text}${ex ? ` · Epic: ${ex.text}` : ''}`;
   }
 
   // BP8: the backpack is one clean 8-bit panel. Top: hero name / class / level with HP and XP bars. Tabs (max 3): Gear (slots grid with tier

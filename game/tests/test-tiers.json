@@ -2809,5 +2809,13 @@
   "cyc24-realm-lv-stale-tab.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc24-combine-epic.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc24-realm-combine-epic.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
