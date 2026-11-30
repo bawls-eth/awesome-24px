@@ -114,7 +114,7 @@ const stored = (page) => page.evaluate((k) => { try { return JSON.parse(localSto
       sv.items.length = 0; keep.forEach((x) => sv.items.push(x)); sv.nextUid = nu + 40; a.onSave(sv);
       return r;
     });
-    check('F11: a full pack sells a (non-upgrade) T10 pickup for rmSellValue({r, t}) (not RM_RARITIES[r].sell) and adds no item', f11.gearOn && f11.d1 === f11.want1 && f11.d1 !== f11.classic1 && f11.n === 24, JSON.stringify(f11));
+    check('F11: a full pack sells a (non-upgrade) T10 pickup for rmSellValue({r, t}) (not RM_RARITIES[r].sell) and adds no item', f11.gearOn && f11.d1 === f11.want1 && f11.d1 !== f11.classic1 && f11.n === 60, JSON.stringify(f11));
     check('F11: a tiered BAG picked up on a full pack sells at its tiered value too (the tier rides into the pickup); a classic pickup keeps the classic price', f11.d2 === f11.want2 && f11.d2 !== f11.classic2 && f11.last && f11.last.t === 0 && f11.d3 === f11.classic1 && f11.bGear === null, JSON.stringify(f11));
 
     // F13 in realm.js: a reforge moves the pending find; settle pays the new uid

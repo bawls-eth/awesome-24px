@@ -52,6 +52,7 @@ const RM_LAVA_DAMAGE = 5; const RM_LAVA_TICK = 0.7; const RM_ICE_SLOW = 0.55;
 const RM_DRIFTER_COLORS = { wisp: '#8fb8ff', cinder: '#ffa04a', puff: '#eaf6ff' };
 const RM_SHOP_MULT = 8; // shop price = the item's sell value x this
 const RM_SHOP_RARE_STACK = 96; // cycle 25 D: with gear stacking on a Rare costs this (was sell 15 x 8 = 120): Uncommon 56 + 2 Commons 48 = 104 already combines into a Rare, so 120 was never worth buying. ?stack=0 keeps 120.
+const RM_GC_IDS = ['combine', 'forge', 'epic']; // cycle 25 D: the gear tip ids the save key `gc` may hold (mirrors MMGearCoach.IDS; checked by cyc25-coach-text)
 const RM_COMBINE_COUNT = 3; // identical items (same gear, same rarity) fuse into one of the next rarity
 const RM_SHOP_UNLOCK = [0, 2, 5]; // best wave needed before the shop stocks Common / Uncommon / Rare
 const RM_SHOP_UNLOCK_LV = [1, 4, 8]; // world mode (no waves): the hero level that also unlocks them (either one unlocks; never fewer items than before)
@@ -102,7 +103,7 @@ const RM_NEW_EBOLT = () => ({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, 
 // ---- progression (B2) ----
 const RM_MAX_LEVEL = 20;
 const RM_HP_PER_LEVEL = 8;
-const RM_BACKPACK = 24; // items you can carry; extras are sold for shards on pickup
+const RM_BACKPACK_OLD = 24; // cycle 26 S: the classic pack size (?stack=0, the Town page, every tab before cycle 26); RM_BACKPACK is set below, after RM_STACK_ON
 const RM_RARITIES = [
   { id: 'common', name: 'Common', mult: 1, color: '#c9d1d9', sell: 3 },
   { id: 'uncommon', name: 'Uncommon', mult: 1.6, color: '#7ee787', sell: 7 },
@@ -240,6 +241,9 @@ const RM_FORGE_ON = !rmFlagOff('gear') && (rmFlag('forge') === '1' || (RM_FORGE_
 // is summed by MMGearStack.stack and the weapon power affixes are soft-capped over the WHOLE build (knee = the old per-item caps), so a forged affix or
 // the Dread pair boost is no longer trimmed to 0. ?stack=0 (or ?gear=0, or no mm-gear-stack.js) = the old path exactly. No save field is involved.
 const RM_STACK_ON = RM_GEAR_ON && !rmFlagOff('stack') && typeof MMGearStack !== 'undefined' && !!MMGearStack && typeof MMGearStack.stack === 'function';
+// cycle 26 S (owner: 'En large bag size'): items you can carry (extras are sold for shards on pickup). 60 with stacking on (the Mad Maze Realm);
+// ?stack=0 and the Town page (no mm-gear-stack.js) keep 24 exactly. Overflow past 24 is mirrored in `realmBag` (rmBagKeepOf) so an older 24-slot tab cannot lose it.
+const RM_BACKPACK = RM_STACK_ON ? 60 : RM_BACKPACK_OLD;
 // Cycle 24 (owner: "3 cursed robes should combine and add more stats from rare to epic" + "Also add rings and charms that do the same"): with gear
 // stacking on, Epic armour gets MMGear.armorStats' epic extras (guard +2 instead of +1, family resist x1.10) and an Epic charm / ring gets one extra stat
 // on top of its rarity-scaled value (RM_EPIC_EXTRA). ?stack=0 (RM_STACK_ON false) = the old numbers exactly; no save field (rarity is stored).
@@ -574,6 +578,7 @@ function rmCleanSave(s) {
   if (s.gv === 1 || out.items.some((x) => x.t)) out.gv = 1;
   if (s.dust !== undefined) out.dust = rmCleanCount(s.dust); // GW forge dust: only when present (old saves stay byte-identical); corrupt -> 0
   if (s.gp !== undefined) { const gp = s.gp && typeof s.gp === 'object' && !Array.isArray(s.gp) ? s.gp : {}; out.gp = { b: Math.min(rmCleanCount(gp.b), 9999), d: Math.min(rmCleanCount(gp.d), 9999) }; }
+  if (Array.isArray(s.gc)) { const g = RM_GC_IDS.filter((id) => s.gc.indexOf(id) >= 0); if (g.length) out.gc = g; } // cycle 25 D: the gear tips already shown (additive, only when set; unknown ids dropped)
   if (s.firstEndSeen === 1) out.firstEndSeen = 1; // cycle 10 S (ID-55): the first-session ending card was shown (additive, only when set; anything else = absent)
   { const b1 = rmCleanBuild1(s.build1); if (b1) { out.build1 = b1; const bt = rmCleanBuild1T(s.build1T); if (bt) out.build1T = bt; } const k = rmCleanBuild1Ask(s.build1Ask); if (k) out.build1Ask = k; } // ID-64 (additive, only when set)
   return out;
@@ -682,15 +687,47 @@ function rmLvRestore(sv, keep) {
   });
   return hit ? rmCleanSave(c) : sv;
 }
-// Every mirror on a stored realm (any shape): fx first (an old tab may have stripped fx and its levels), then the levels, then the Dash choice.
-function rmKeepRestore(sv, top) { return top && typeof top === 'object' ? rmB1Restore(rmLvRestore(rmFxRestore(sv, top[RM_FX_KEEP_KEY]), top[RM_LV_KEEP_KEY]), top[RM_B1_KEEP_KEY]) : sv; }
+// cycle 26 S (60-slot pack): every tab before cycle 26 (and the Town page, which keeps 24) cleans `realm` with a 24-slot cleaner, so its write cuts a
+// 60-item pack to 24. Same answer as realmFx / realmLv / realmB1: a SIBLING top-level key `realmBag` = { v: 1, m: [items 25..60, cleaned], e?: {slot: uid} }
+// that every page keeps ({ ...stored, realm }). Only a 60-slot tab writes it (the Town / ?stack=0 never touch it), only while the pack holds more than 24
+// (absent otherwise: an old save stays byte-identical), rebuilt from the live save after every write (a sold / combined item drops out at once). An old
+// tab only ever sees the FIRST 24 items (its cleaner keeps those), so it can never sell or combine an overflow item: restore runs only on a stored pack
+// of <= 24 (what an old writer leaves), puts back only the SAME items (a uid that is absent, below nextUid, whose UR tag no kept item carries), and an
+// overflow item's equip only into an empty slot.
+const RM_BAG_KEEP_KEY = 'realmBag';
+// realm save -> the mirror (null = remove it), or undefined on a 24-slot page (leave the key alone).
+function rmBagKeepOf(sv) {
+  if (RM_BACKPACK <= RM_BACKPACK_OLD) return undefined;
+  const c = rmCleanSave(sv); if (c.items.length <= RM_BACKPACK_OLD) return null;
+  const m = c.items.slice(RM_BACKPACK_OLD).map((it) => JSON.parse(JSON.stringify(it))); const o = { v: 1, m };
+  const ns = new Set(m.map((it) => it.n)); const e = {}; Object.keys(c.eq).forEach((k) => { if (ns.has(c.eq[k])) e[k] = c.eq[k]; }); if (Object.keys(e).length) o.e = e;
+  return o;
+}
+function rmBagRestore(sv, keep) {
+  if (RM_BACKPACK <= RM_BACKPACK_OLD || !keep || typeof keep !== 'object' || Array.isArray(keep) || keep.v !== 1 || !Array.isArray(keep.m)) return sv;
+  if (!sv || typeof sv !== 'object' || Array.isArray(sv) || !Array.isArray(sv.items)) return sv;
+  const c = rmCleanSave(sv); if (c.items.length > RM_BACKPACK_OLD) return sv; // written by a 60-slot tab: nothing was cut
+  const add = rmCleanSave({ items: keep.m.slice(0, RM_BACKPACK - RM_BACKPACK_OLD) }).items; // hostile entries are dropped by the cleaner
+  const uids = new Set(c.items.map((it) => it.n)), tags = new Set(c.items.filter((it) => it.u).map((it) => it.u)); const got = new Set();
+  add.forEach((it) => {
+    if (c.items.length >= RM_BACKPACK || uids.has(it.n) || it.n >= c.nextUid || (it.u && tags.has(it.u))) return;
+    c.items.push(it); uids.add(it.n); if (it.u) tags.add(it.u); got.add(it.n);
+  });
+  if (!got.size) return sv;
+  const e = keep.e && typeof keep.e === 'object' && !Array.isArray(keep.e) ? keep.e : {};
+  RM_EQ_KEYS.forEach((k) => { if (c.eq[k] === undefined && Object.prototype.hasOwnProperty.call(e, k) && got.has(e[k])) c.eq[k] = e[k]; });
+  return rmCleanSave(c);
+}
+// Every mirror on a stored realm (any shape): the cut pack first (cycle 26), then fx (an old tab may have stripped fx and its levels), the levels, the Dash choice.
+function rmKeepRestore(sv, top, noBag) { return top && typeof top === 'object' ? rmB1Restore(rmLvRestore(rmFxRestore(noBag ? sv : rmBagRestore(sv, top[RM_BAG_KEEP_KEY]), top[RM_FX_KEEP_KEY]), top[RM_LV_KEEP_KEY]), top[RM_B1_KEEP_KEY]) : sv; }
 // Rewrite the mirror from what storage holds now (after this tab's write). Only touches `realmFx`; never writes when nothing changes or no fx exists.
 function rmWriteFxKeep() {
   try {
     const raw = localStorage.getItem(RM_SAVE_KEY); const p = raw ? JSON.parse(raw) : null;
     if (!p || typeof p !== 'object' || Array.isArray(p) || !p.realm || typeof p.realm !== 'object') return;
-    const live = rmKeepRestore(p.realm, p); let dirty = false;
-    [[RM_FX_KEEP_KEY, rmFxKeepOf(live)], [RM_LV_KEEP_KEY, rmLvKeepOf(live)], [RM_B1_KEEP_KEY, rmB1KeepOf(live)]].forEach(([key, keep]) => { // cycle 22: the Dash-choice mirror rides the same write
+    const live = rmKeepRestore(p.realm, p, true); let dirty = false; // cycle 26: never the bag restore here (this tab just wrote its full pack; a stale mirror entry is a sold item)
+    [[RM_FX_KEEP_KEY, rmFxKeepOf(live)], [RM_LV_KEEP_KEY, rmLvKeepOf(live)], [RM_B1_KEEP_KEY, rmB1KeepOf(live)], [RM_BAG_KEEP_KEY, rmBagKeepOf(p.realm)]].forEach(([key, keep]) => {
+      if (keep === undefined && key === RM_BAG_KEEP_KEY) return; // cycle 26: a 24-slot page (Town, ?stack=0) leaves realmBag alone // cycle 22: the Dash-choice mirror rides the same write
       const was = p[key] === undefined ? undefined : JSON.stringify(p[key]);
       if (!keep) { if (was === undefined) return; delete p[key]; dirty = true; } else { if (was === JSON.stringify(keep)) return; p[key] = keep; dirty = true; }
     });
@@ -766,7 +803,7 @@ function rmMergeSave(mine, stored, opts) {
     items.push({ ...it }); have.add(it.n);
   });
   const eq = { ...a.eq }; Object.keys(eq).forEach((slot) => { if (remap[eq[slot]] !== undefined) eq[slot] = remap[eq[slot]]; });
-  if (items.length > RM_BACKPACK) { // review F8: the cleaner keeps the first 24, so cut the LEAST valuable first (unequipped, then lowest tier, then lowest rarity), never a T12 before a T0
+  if (items.length > RM_BACKPACK) { // review F8: the cleaner keeps the first RM_BACKPACK (24, or 60 with stacking on since cycle 26), so cut the LEAST valuable first (unequipped, then lowest tier, then lowest rarity), never a T12 before a T0
     const eqd = new Set(Object.keys(eq).map((k) => eq[k]));
     const rank = items.map((it, i) => ({ i, e: eqd.has(it.n) ? 1 : 0, t: it.t || 0, r: it.r }));
     rank.sort((x, y) => (y.e - x.e) || (y.t - x.t) || (y.r - x.r) || (x.i - y.i));
@@ -775,6 +812,7 @@ function rmMergeSave(mine, stored, opts) {
   }
   out.items = items; out.nextUid = next; out.eq = eq; // equipment is per-tab
   if (a.gv || b.gv) out.gv = 1;
+  { const gk = Array.isArray(opts.gcKnown) ? opts.gcKnown : []; const g = RM_GC_IDS.filter((id) => (a.gc || []).indexOf(id) >= 0 || ((b.gc || []).indexOf(id) >= 0 && !(gk.indexOf(id) >= 0 && (a.gc || []).indexOf(id) < 0))); if (g.length) out.gc = g; } // cycle 25 D: a gear tip shown in any tab stays shown (union), except one THIS tab knew and cleared ("show the tips again")
   if (a.firstEndSeen || b.firstEndSeen) out.firstEndSeen = 1; // ID-55: once seen in any tab, seen for good (union)
   if (a.build1 || b.build1) { // ID-64: the newest explicit choice wins (cycle 22: build1T); a tie or no stamps = this tab's (a deliberate latest choice)
     const w = !b.build1 || (a.build1 && (a.build1T || 0) >= (b.build1T || 0)) ? a : b;
@@ -794,8 +832,8 @@ class RealmArena {
     this._onSave = (s) => { const r = pageSave(s); if (r !== false) rmWriteFxKeep(); return r; }; // cycle 21: after the page's write, mirror fx into the top-level `realmFx` an old tab never strips
     this.onSave = (sv) => { this._saveDirty = false; if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = 0; } this.saveWrites = (this.saveWrites || 0) + 1; return this._persist(sv); }; // every save goes through the cross-tab merge first (and covers a pending saveSoon, review F16)
     this.onExit = onExit || (() => {});
-    this.save = rmCleanSave(rmB1Restore(rmLvRestore(rmFxRestore(save, rmReadFxKeep()), rmReadFxKeep(RM_LV_KEEP_KEY)), rmReadFxKeep(RM_B1_KEEP_KEY))); // cycle 24: + the forge levels // cycle 22: + the Dash choice; cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
-    this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
+    this.save = rmCleanSave(rmB1Restore(rmLvRestore(rmFxRestore(rmBagRestore(save, rmReadFxKeep(RM_BAG_KEEP_KEY)), rmReadFxKeep()), rmReadFxKeep(RM_LV_KEEP_KEY)), rmReadFxKeep(RM_B1_KEEP_KEY))); // cycle 26: + the 60-slot overflow (realmBag) // cycle 24: + the forge levels // cycle 22: + the Dash choice; cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
+    this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._gcKnown = this.save.gc ? this.save.gc.slice() : []; this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
     this._hitFxOff = rmFlagOff('hitfx'); this._ebTrails = 0; this.dungeon = null; this.fixedWorld = null; this._dv = null; this._dvOff = rmFlagOff('dview'); // optional run controller + fixed-size world (Mad Maze dungeons); null = classic waves
     this.world = null; this.mode = 'waves'; this.camera = { x: 0, y: 0, vw: 960, vh: RM_SHORT }; this._camF = { x: 0, y: 0 }; // setWorld / setMode: a scrolling world with a camera (null = the screen is the world, today's behaviour)
     this._solidAt = null; this._shotSolidAt = null; this._curDm = 1; this.onEnemyKilled = null; this.onEnemyHit = null; // world tile collision + additive kill / hit callbacks (default null)
@@ -903,7 +941,7 @@ class RealmArena {
   resyncSave() {
     const stored = rmReadStoredRealm();
     if (!stored) return false;
-    this._adopt(rmMergeSave(this.save, stored, { base: this._baseShards, baseDust: this._baseDust, known: this._known, baseGp: this._baseGp }));
+    this._adopt(rmMergeSave(this.save, stored, { base: this._baseShards, baseDust: this._baseDust, known: this._known, baseGp: this._baseGp, gcKnown: this._gcKnown }));
     this._syncBase(stored); // the bases are what storage held at this sync (review F7: not the merged value, or an unsaved in-memory delta is lost)
     return true;
   }
@@ -911,7 +949,7 @@ class RealmArena {
   // The three-way merge bookkeeping (_known uids, shard / dust / pity bases) = exactly what `stored` (the raw realm in storage) holds.
   _syncBase(stored) {
     const st = rmCleanSave(stored);
-    this._known = rmKnownOf(st.items); this._baseShards = st.shards; this._baseDust = st.dust || 0; this._baseGp = rmGpOf(st.gp);
+    this._known = rmKnownOf(st.items); this._baseShards = st.shards; this._baseDust = st.dust || 0; this._baseGp = rmGpOf(st.gp); this._gcKnown = st.gc ? st.gc.slice() : [];
     return st;
   }
 
@@ -4883,13 +4921,15 @@ class RealmArena {
     if (on) this.flushSave(); // review F16: the menu (and its stash settle) sees what storage holds
     if (on && this.onMenuOpen) this.onMenuOpen();
     this._panel(on ? 'menu' : null);
+    if (on && this._menuDom) { const gd = this._menuDom.querySelector('.rm-guide'); if (gd && !gd.classList.contains('hidden')) { gd.classList.add('hidden'); this._menuDom.querySelector('.rm-main').classList.remove('hidden'); } }
     if (on && this._menuDom) { const f = this._menuDom.querySelector('button[data-m="resume"].rm-btn'); if (f && f.focus) f.focus({ preventScroll: true }); }
     else if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
   }
 
   _escMenu() {
     if (this._deathShown) { this.leave(); return; }
-    if (this.panel === 'menu') { if (this._menuDom && !this._menuDom.querySelector('.rm-confirm').classList.contains('hidden')) this._menuConfirm(false); else this.setMenu(false); return; }
+    if (this.panel === 'menu') { if (this._menuDom && this._menuDom.querySelector('.rm-guide') && !this._menuDom.querySelector('.rm-guide').classList.contains('hidden')) { this._guideOpen(false); return; } // cycle 25 D: Esc leaves the Gear guide first
+      if (this._menuDom && !this._menuDom.querySelector('.rm-confirm').classList.contains('hidden')) this._menuConfirm(false); else this.setMenu(false); return; }
     if (this.paused || this.panel) { this.setPaused(false); return; }
     this.setMenu(true);
   }
@@ -4926,7 +4966,8 @@ class RealmArena {
     const wrap = document.createElement('div');
     wrap.id = 'realm-pause'; wrap.className = 'rm-panel hidden'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', 'Menu'); wrap.style.display = 'none';
     wrap.innerHTML = '<div class="realm-bp-card rm-card"><div class="realm-bp-head"><strong>☰ Menu</strong><button id="realm-menu-close" type="button" data-m="resume" aria-label="Close menu">✖</button></div>'
-      + '<div class="rm-main"><button type="button" class="rm-btn" data-m="resume">▶ Resume</button><button type="button" class="rm-btn" data-m="heroes">🦸 Pick hero</button><button type="button" class="rm-btn" data-m="herostats">📊 Hero stats</button><button type="button" class="rm-btn" data-m="restart">↻ Restart run</button><p class="rm-note dim"></p><p class="rm-stash dim hidden" aria-live="polite"></p><button type="button" class="rm-btn" data-m="leave">🚪 Leave</button></div>'
+      + '<div class="rm-main"><button type="button" class="rm-btn" data-m="resume">▶ Resume</button><button type="button" class="rm-btn" data-m="heroes">🦸 Pick hero</button><button type="button" class="rm-btn" data-m="herostats">📊 Hero stats</button><button type="button" class="rm-btn" data-m="restart">↻ Restart run</button><p class="rm-note dim"></p><p class="rm-stash dim hidden" aria-live="polite"></p><button type="button" class="rm-btn hidden" data-m="gearguide">📖 Gear guide</button><button type="button" class="rm-btn" data-m="leave">🚪 Leave</button></div>'
+      + '<div class="rm-guide hidden" id="rm-gear-guide"></div>'
       + '<div class="rm-confirm hidden"><p class="rm-restart-copy"></p><button type="button" class="rm-btn" data-m="restart-yes">Yes, restart</button><button type="button" class="rm-btn" data-m="restart-no">Keep playing</button></div>'
       + '<div class="rm-settings"><strong>Settings</strong><button type="button" class="rm-tog" data-set="sound"></button><button type="button" class="rm-tog" data-set="motion"></button><button type="button" class="rm-tog" data-set="aim"></button></div></div>';
     ov.appendChild(wrap);
@@ -4937,6 +4978,9 @@ class RealmArena {
       else if (m === 'restart') { if (this.canRestart()) this._menuConfirm(true); }
       else if (m === 'heroes') this.openHeroPanel('pick');
       else if (m === 'herostats') this.openHeroPanel('stats');
+      else if (m === 'gearguide') this._guideOpen(true);
+      else if (m === 'guide-back') this._guideOpen(false);
+      else if (m === 'tips-again') { this.gearCoachReset(); this._guideOpen(true); }
       else if (m === 'restart-yes') this.restart();
       else if (m === 'restart-no') this._menuConfirm(false);
       else if (m === 'leave') this.leave();
@@ -4946,6 +4990,21 @@ class RealmArena {
       if (st) this._syncMenu();
     });
     return (this._menuDom = wrap);
+  }
+
+  // cycle 25 D: the Gear guide inside the ☰ Menu (MMGearCoach.guide: every number comes from the real modules / realm.js constants), plus "Show the tips again"
+  _guideOpen(on) {
+    const d = this._menuDom; if (!d || !this.gearCoachOn()) return;
+    const g = d.querySelector('.rm-guide'); if (!g) return;
+    if (on) {
+      g.textContent = '';
+      const h = document.createElement('strong'); h.textContent = '📖 Gear guide'; g.appendChild(h);
+      MMGearCoach.guide(this.gearCoachOpts()).forEach((r) => { const p = document.createElement('p'); p.className = 'rm-guide-row'; p.dataset.guide = r.id; const b = document.createElement('b'); b.textContent = r.head + ': '; p.append(b, r.text); g.appendChild(p); });
+      const again = document.createElement('button'); again.type = 'button'; again.className = 'rm-btn'; again.dataset.m = 'tips-again'; again.textContent = '↺ Show the gear tips again'; again.disabled = !(this.save.gc && this.save.gc.length);
+      const back = document.createElement('button'); back.type = 'button'; back.className = 'rm-btn'; back.dataset.m = 'guide-back'; back.textContent = '← Back'; g.append(again, back);
+    }
+    g.classList.toggle('hidden', !on); d.querySelector('.rm-main').classList.toggle('hidden', on);
+    const f = d.querySelector(on ? 'button[data-m="guide-back"]' : 'button[data-m="gearguide"]'); if (f && f.focus && this.panel === 'menu') f.focus({ preventScroll: true });
   }
 
   _menuConfirm(on) {
@@ -4961,6 +5020,7 @@ class RealmArena {
       ? 'Return to the island spawn? You keep your items and shards.'
       : 'Restart? You keep your items and shards; your wave resets.';
     ['heroes', 'herostats'].forEach((k) => { const hb = d.querySelector(`button[data-m="${k}"]`); if (hb) hb.classList.toggle('hidden', !this.onHeroPanel || !!this.team); });
+    { const gb = d.querySelector('button[data-m="gearguide"]'); if (gb) gb.classList.toggle('hidden', !this.gearCoachOn()); } // cycle 25 D: only where the stacking gear systems exist
     const rs = d.querySelector('button[data-m="restart"]'); const note = d.querySelector('.rm-note');
     const can = this.canRestart(); rs.disabled = !can;
     note.textContent = can ? '' : this.team ? 'Restart is off during a shared run: your partner is fighting too.' : this.dungeon ? 'Restart is off in a Warren: leave and enter again for a new one.' : '';
@@ -5022,6 +5082,38 @@ class RealmArena {
     if (this.save.eq[slot] === uid) delete this.save.eq[slot]; else this.save.eq[slot] = uid;
     this._afterGearChange();
     return true;
+  }
+
+  // ---------- cycle 25 D: gear tips + Gear guide (MMGearCoach). The seen tips live in the additive optional save key `gc` (cleaned by rmCleanSave). ----------
+  gearCoachOn() { return !!RM_STACK_ON && typeof MMGearCoach !== 'undefined' && !!MMGearCoach && !rmFlagOff('gearcoach'); }
+  gearCoachOpts() { return { combineCount: RM_COMBINE_COUNT, rarities: RM_RARITIES.map((r) => r.name), slots: RM_EQ_KEYS.length, rateCap: RM_RATE_CAP }; }
+  gearCoachSeen(id) { return !this.gearCoachOn() || MMGearCoach.seen(this.save.gc, id); }
+  gearCoachText(id) { return this.gearCoachOn() ? MMGearCoach.tip(id, this.gearCoachOpts()) : ''; }
+  gearCoachMark(ids) { // ids: one tip id, an array, or 'all' (Skip tips); persists once
+    if (!this.gearCoachOn()) return false;
+    const list = ids === 'all' ? MMGearCoach.IDS.slice() : [].concat(ids); let g = MMGearCoach.clean(this.save.gc);
+    list.forEach((id) => { g = MMGearCoach.mark(g, id); });
+    if (g.length === MMGearCoach.clean(this.save.gc).length) return false;
+    this.save.gc = g; try { this.onSave(this.save); } catch (e) { /* storage blocked: shown once this visit anyway */ }
+    return true;
+  }
+  gearCoachReset() { if (!this.gearCoachOn() || !this.save.gc) return false; delete this.save.gc; this._gcLive = null; try { this.onSave(this.save); } catch (e) { /* storage blocked */ } return true; }
+  // the tip text to show for `id` inside a panel keyed by `key` (the open forge item): marks it seen at its first display and keeps it up while that same panel stays open
+  gearCoachShow(id, key) {
+    if (!this.gearCoachOn()) return '';
+    if (this._gcLive && this._gcLive.id === id && this._gcLive.key === key) return this.gearCoachText(id);
+    if (this.gearCoachSeen(id)) return '';
+    this.gearCoachMark(id); this._gcLive = { id, key }; return this.gearCoachText(id);
+  }
+  // what the world coach asks at a quiet moment: { trio: three items of one slot type could combine now, epic: an Epic is held }. Cheap: re-read only when the bag changed.
+  gearCoachCtx() {
+    const sv = this.save; const items = sv && Array.isArray(sv.items) ? sv.items : []; const sig = items.length + ':' + sv.nextUid;
+    if (this._gcSig !== sig) {
+      this._gcSig = sig; let trio = false;
+      if (this.combinePerType() && items.length >= RM_COMBINE_COUNT) { for (let i = 0; i < items.length && !trio; i++) { let c = null; try { c = this.combinable(items[i].n); } catch (e) { c = null; } if (c && !c.blocked) trio = true; } }
+      this._gcCtx = { trio, epic: items.some((x) => x && x.r === RM_RARITIES.length - 1) };
+    }
+    return this._gcCtx;
   }
 
   // Fuse RM_COMBINE_COUNT identical items (same gear + rarity) into ONE of the next rarity: +50%..+80% of the stat. The item you clicked survives upgraded.
@@ -5469,6 +5561,9 @@ class RealmArena {
       let box = mk('div', 'rm-forge'); box.id = 'realm-bp-forge'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Forge');
       box.style.cssText = 'grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:12px;line-height:1.35;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
       box.appendChild(mk('div', 'rm-forge-wallet', `You have ${sv.dust || 0} dust · ${sv.shards} 💎`));
+      { const gt = this.gearCoachShow('forge', it.n); if (gt) { // cycle 25 D: the one-time forge tip (12 px, a 44 px Got it and Skip tips)
+        const g = mk('div', 'rm-gear-tip'); g.id = 'rm-gear-tip-forge'; g.setAttribute('role', 'status'); g.appendChild(mk('span', 'rm-gear-tip-t', gt));
+        const gr = row(); gr.appendChild(btn('Got it', { gcDone: 'forge' })); gr.appendChild(btn('Skip tips', { gcDone: 'all' })); g.appendChild(gr); box.appendChild(g); } }
       const ask = this._forgeAsk;
       const sal = this.salvageInfo(it.n);
       if (ask && ask.kind === 'salvage' && sal) {
@@ -5615,6 +5710,7 @@ class RealmArena {
       const b = e.target.closest && e.target.closest('button.fg');
       if (!b || b.disabled || !this.forgeOn()) return;
       const d = b.dataset;
+      if (d.gcDone) { this.gearCoachMark(d.gcDone === 'all' ? 'all' : d.gcDone); this._gcLive = null; this.renderBackpack(); return; } // cycle 25 D: Got it / Skip tips
       { // cyc5 (b02-r3-01): a tap chain starts on "Confirm reforge" and runs while taps keep coming less than RM_FORGE_RHYTHM_MS apart;
         // a Salvage / Confirm salvage tap inside it is ignored. Taps outside a chain (Forge, then Salvage) are not affected.
         const now = rmNowMs(), inChain = Number.isFinite(this._forgeChainAt) && now - this._forgeChainAt < RM_FORGE_RHYTHM_MS;
@@ -5622,7 +5718,7 @@ class RealmArena {
         if (inChain && (d.forgeSalvage || d.forgeYes === 'salvage')) return; }
       if ((d.forgeYes || d.forgeSalvage) && rmNowMs() < (this._forgeArmUntil || 0)) return; // b02-12: too soon after a re-render
       if (d.forgeYes === 'salvage' && rmNowMs() < (this._forgeSalYesUntil || 0)) return; // cyc5: too soon after the salvage ask opened
-      if (d.forgeOpen) { const u = Number(d.forgeOpen); this._forgeUid = this._forgeUid === u ? 0 : u; this._forgeAsk = null; }
+      if (d.forgeOpen) { const u = Number(d.forgeOpen); this._forgeUid = this._forgeUid === u ? 0 : u; this._forgeAsk = null; this._gcLive = null; }
       else if (d.forgeSalvage) this._forgeAsk = { kind: 'salvage' };
       else if (d.forgePick) this._forgeAsk = { kind: 'reforge', id: d.forgePick };
       else if (d.forgeLv !== undefined) this._forgeAsk = { kind: 'lv', index: Number(d.forgeLv) }; // cycle 24
@@ -5897,6 +5993,37 @@ class RealmArena {
     root.addEventListener('focusin', look);
   }
 
+  // ---------- cycle 26 S: 60-slot pack view (owner 'En large bag size') ----------
+  // Only with the 60-slot pack (stacking on): a 'Best first' toggle (equipped, then tier, then rarity: the order the merge keeps when it must cut) and
+  // type chips (All / Weapon / Armour / Charm / Ring). View only, per tab, never saved: the stored item order is untouched. Filtered rows stay in the
+  // DOM with `hidden`, so every lookup by data-uid keeps working. ?bagview=0 turns the chips off.
+  bpViewOn() { return RM_BACKPACK > RM_BACKPACK_OLD && !rmFlagOff('bagview'); }
+  _bpTypeOf(it) { const def = RM_ITEM_BY_ID[it.id] || {}; return def.slot === 'armor' || RM_ARM_ID.test(it.id) ? 'armor' : def.slot === 'weapon' || def.wpn ? 'weapon' : def.slot === 'charm' ? 'charm' : def.slot === 'ring' ? 'ring' : 'other'; }
+  _bpViewItems(eqUids) {
+    const items = this.save.items.map((it, i) => ({ it, i, hide: false }));
+    if (!this.bpViewOn()) return items;
+    const ty = this._bpType || 'all';
+    if (ty !== 'all') items.forEach((x) => { x.hide = this._bpTypeOf(x.it) !== ty; });
+    if (this._bpBest) items.sort((x, y) => ((eqUids.has(y.it.n) ? 1 : 0) - (eqUids.has(x.it.n) ? 1 : 0)) || ((y.it.t || 0) - (x.it.t || 0)) || (y.it.r - x.it.r) || (x.i - y.i));
+    return items;
+  }
+  _bpViewHtml() {
+    if (!this.bpViewOn() || !this.save.items.length) return '';
+    const ty = this._bpType || 'all'; const n = {}; this.save.items.forEach((it) => { const k = this._bpTypeOf(it); n[k] = (n[k] || 0) + 1; });
+    const chip = (k, lab) => `<button type="button" class="rm-bp26-chip${ty === k ? ' on' : ''}" data-bp-type="${k}" aria-pressed="${ty === k ? 'true' : 'false'}">${lab}${k === 'all' ? '' : ` ${n[k] || 0}`}</button>`;
+    return `<div class="rm-bp26-view" role="group" aria-label="Sort and filter the backpack"><button type="button" class="rm-bp26-chip rm-bp26-sort${this._bpBest ? ' on' : ''}" data-bp-sort="1" aria-pressed="${this._bpBest ? 'true' : 'false'}">Sort: ${this._bpBest ? 'best first' : 'newest last'}</button>${chip('all', 'All')}${chip('weapon', 'Weapon')}${chip('armor', 'Armour')}${chip('charm', 'Charm')}${chip('ring', 'Ring')}</div>`;
+  }
+  _bindBpView(root) {
+    const v = root.querySelector('.rm-bp26-view'); if (!v) return;
+    v.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button'); if (!b) return; e.stopPropagation();
+      if (b.dataset.bpSort) this._bpBest = !this._bpBest; else if (b.dataset.bpType) this._bpType = b.dataset.bpType; else return;
+      const card = root.closest('.realm-bp-card') || root; const top = card.scrollTop; // no layout jump: keep the scroll position
+      this.renderBackpack(); card.scrollTop = top;
+      const again = root.querySelector(b.dataset.bpSort ? '.rm-bp26-view [data-bp-sort]' : `.rm-bp26-view [data-bp-type="${b.dataset.bpType}"]`); if (again) again.focus({ preventScroll: true });
+    });
+  }
+
   renderBackpack() {
     const root = document.getElementById('realm-backpack-body');
     if (!root) return;
@@ -5913,18 +6040,18 @@ class RealmArena {
       const tc = it && it.t && RM_GEAR_ON && typeof MMGear !== 'undefined' ? MMGear.TIER_COLORS[it.t - 1] || '' : '';
       html += `<div class="realm-bp-slot${it ? ' full' : ''}${it && it.r === 3 ? ' rm-epic' : ''}" data-slot="${slot}"${tc ? ` style="--tc:${tc}"` : it ? ` style="--tc:${RM_RARITIES[it.r].color}"` : ''}><span class="sl" aria-hidden="true">${slot}</span>${it ? `${this._bpBadge(it)}<span style="color:${RM_RARITIES[it.r].color}">${this._icon(RM_ITEM_BY_ID[it.id])} ${this._tierTag(it)}${RM_ITEM_BY_ID[it.id].name}</span>` : cw ? `<span class="rm-classwpn" title="Class weapon">${this._slotIcon('weapon')}${cw}</span>` : `<span class="dim">${slot === 'armor' ? this._slotIcon('armor') : ''}${slot}: empty</span>`}</div>`;
     });
-    html += `</div><div class="rm-bp8-row"><div class="realm-bp-count">${sv.items.length} / ${RM_BACKPACK} items${this.forgeOn() ? ` · <span id="realm-bp-dust">✨ ${sv.dust || 0} dust</span>` : ''}</div><button type="button" class="eq" data-open-shop="1" aria-label="Open the shop (V)">🛒 Shop (V)</button></div>${this._bpCmpStripHtml()}<ul id="realm-bp-list">`;
+    html += `</div><div class="rm-bp8-row"><div class="realm-bp-count">${sv.items.length} / ${RM_BACKPACK} items${this.forgeOn() ? ` · <span id="realm-bp-dust">✨ ${sv.dust || 0} dust</span>` : ''}</div><button type="button" class="eq" data-open-shop="1" aria-label="Open the shop (V)">🛒 Shop (V)</button></div>${this._bpCmpStripHtml()}${this._bpViewHtml()}<ul id="realm-bp-list"${this.bpViewOn() ? ' class="rm-bp26-list"' : ''}>`;
     if (!sv.items.length) html += '<li class="dim">Nothing yet — defeat enemies to find loot bags.</li>';
-    sv.items.forEach((it) => {
+    this._bpViewItems(eqUids).forEach(({ it, hide }) => { // cycle 26: 'Best first' order / type filter (60-slot pack only; otherwise the stored order, nothing hidden)
       const def = RM_ITEM_BY_ID[it.id]; const rar = RM_RARITIES[it.r]; const on = eqUids.has(it.n); const sell = rmSellValue(it); const why = on ? '' : this._gearWhy(it);
       const cbOk = this.combinable(it.n); const cbTxt = cbOk ? this.combineText(cbOk) : ''; // cycle 19: per-type combine says what happens ('' with ?stack=0). G-02: a row with a Combine button gets its own cell layout (li.cbr) so Combine never sits on top of Equip
-      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}${it.r === 3 ? ' rm-epic' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbOk.blocked ? `<button type="button" class="eq cb" data-combine="${it.n}" data-cb-blocked="${cbOk.blocked === 'wear' ? 'wear' : '1'}" disabled aria-label="${cbTxt}">${cbOk.blocked === 'wear' ? 'Can’t combine' : `Already ${RM_RARITIES[cbOk.keep.r].name}`}</button>` : cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[cbOk.to].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}" role="button" tabindex="0" aria-pressed="false">${cbTxt}</span>` : ''}${cbTxt && !cbOk.blocked ? `<span class="rm-cb-ba" data-cb-ba="${it.n}">${this.combineBA(cbOk)}</span>` : ''}${cbOk ? '<span class="rm-cb-role" aria-hidden="true"></span>' : ''}${cbOk && !cbOk.blocked && this._cbAsk === it.n ? this._cbSureHtml(it.n) : ''}</li>`;
+      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}${it.r === 3 ? ' rm-epic' : ''}"${hide ? ' hidden' : ''}><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbOk.blocked ? `<button type="button" class="eq cb" data-combine="${it.n}" data-cb-blocked="${cbOk.blocked === 'wear' ? 'wear' : '1'}" disabled aria-label="${cbTxt}">${cbOk.blocked === 'wear' ? 'Can’t combine' : `Already ${RM_RARITIES[cbOk.keep.r].name}`}</button>` : cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[cbOk.to].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}" role="button" tabindex="0" aria-pressed="false">${cbTxt}</span>` : ''}${cbTxt && !cbOk.blocked ? `<span class="rm-cb-ba" data-cb-ba="${it.n}">${this.combineBA(cbOk)}</span>` : ''}${cbOk ? '<span class="rm-cb-role" aria-hidden="true"></span>' : ''}${cbOk && !cbOk.blocked && this._cbAsk === it.n ? this._cbSureHtml(it.n) : ''}</li>`;
     });
     html += '</ul></section>';
     html += `<section id="realm-bp-pane-stats" class="rm-bp8-pane" data-bp-pane="stats" role="tabpanel" aria-labelledby="realm-bp-tab-stats"${tab === 'stats' ? '' : ' hidden'}>${this._bpStatBlockHtml()}<div id="realm-bp-stats">${this._statLine()}</div>${this._statsDropHtml()}</section>`;
     html += `<section id="realm-bp-pane-relics" class="rm-bp8-pane" data-bp-pane="relics" role="tabpanel" aria-labelledby="realm-bp-tab-relics"${tab === 'relics' ? '' : ' hidden'}><div class="rm-bp8-h">Collections</div></section></div>`;
     if (this._forgeUid && !sv.items.some((x) => x.n === this._forgeUid)) { this._forgeUid = 0; this._forgeAsk = null; }
-    root.innerHTML = html; this._fixIcons(root); this._bindCmp(root); this._bindCbPrev(root); this._bindStatsDrop(root); this._bindBpTabs(root);
+    root.innerHTML = html; this._fixIcons(root); this._bindCmp(root); this._bindCbPrev(root); this._bindStatsDrop(root); this._bindBpTabs(root); this._bindBpView(root);
     const gp = root.querySelector('#realm-bp-pane-gear'), rp = root.querySelector('#realm-bp-pane-relics');
     this._forgeDom(gp || root); this._bindForge(root); this._relicDom(rp || root);
     if (rp) { this._chaseDom(rp, rp.querySelector('.rm-bp8-h')); if (rp.children.length < 2) { const e = document.createElement('div'); e.className = 'dim rm-bp8-none'; e.textContent = 'Relics you find in the godlands are listed here.'; rp.appendChild(e); } }

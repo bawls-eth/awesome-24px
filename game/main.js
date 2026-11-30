@@ -4298,7 +4298,7 @@ class TownScene extends Phaser.Scene {
       const li = document.createElement('li');
       const nm = document.createElement('span'); nm.textContent = `🧑 ${rp.name}`;
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'realm-invite-btn'; btn.dataset.pid = rp.id;
-      btn.textContent = inv && inv.to === rp.id ? 'Invited…' : 'Invite';
+      btn.textContent = inv && inv.to === rp.id ? 'Invited…' : '🤝 Co-op'; // cyc26-modes: the button names its mode, like Duel and 2v2 next to it (was 'Invite')
       btn.disabled = !!inv || !(this.net && this.net.db);
       const lobby = inv && inv.mode === '2v2';
       btn.setAttribute('aria-label', `Invite ${rp.name} to fight together in the Realm`);

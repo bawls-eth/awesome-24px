@@ -2778,6 +2778,15 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc25-coach-text.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc25-coach-gear.test.js": {
+    "class": "browser",
+    "tier": "full",
+    "timeoutSec": 900
+  },
   "cyc21-fx-keep.test.js": {
     "class": "node",
     "tier": "smoke"
@@ -2797,6 +2806,10 @@
   "cyc22-build1-choice.test.js": {
     "class": "node",
     "tier": "smoke"
+  },
+  "cyc26-modes.test.js": {
+    "class": "browser",
+    "tier": "full"
   },
   "cyc22-realm-build1-chooser.test.js": {
     "class": "browser",
@@ -2873,5 +2886,14 @@
   "cyc25-realm-gear.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc26-bag.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc26-realm-bag.test.js": {
+    "class": "browser",
+    "tier": "full",
+    "timeoutSec": 400
   }
 }

@@ -53,7 +53,7 @@ const forgeInfo = (page) => page.evaluate(() => {
   const picks = Array.from(box.querySelectorAll('button[data-forge-pick]')).map((b) => ({ rect: R(b), dis: b.disabled, no: b.classList.contains('rm-cost-no'), id: b.dataset.forgePick, cost: b.dataset.dust !== undefined }));
   const lvBtns = Array.from(box.querySelectorAll('button[data-forge-lv]')).map((b) => ({ rect: R(b), dis: b.disabled, no: b.classList.contains('rm-cost-no'), col: getComputedStyle(b).color, fs: parseFloat(getComputedStyle(b).fontSize), t: b.textContent }));
   const dps = Array.from(box.querySelectorAll('.rm-forge-lvdps')).map((e) => ({ t: e.textContent, no: e.classList.contains('rm-cost-no'), col: getComputedStyle(e).color }));
-  const btns = Array.from(box.querySelectorAll('button.fg')).map((b) => { const r = b.getBoundingClientRect(); return { h: r.height, w: r.width, fs: parseFloat(getComputedStyle(b).fontSize) }; });
+  const btns = Array.from(box.querySelectorAll('button.fg')).filter((b) => !b.closest('.rm-gear-tip')).map((b) => { const r = b.getBoundingClientRect(); return { h: r.height, w: r.width, fs: parseFloat(getComputedStyle(b).fontSize) }; });
   const fs = Array.from(box.querySelectorAll('*')).filter((e) => e.children.length === 0 && e.textContent.trim()).map((e) => parseFloat(getComputedStyle(e).fontSize));
   const yes = box.querySelector('button[data-forge-yes]'); const li = box.closest('li');
   return { box: R(box), liR: li ? li.getBoundingClientRect().right : 0, perks, picks, lvBtns, dps, btns, minFs: fs.length ? Math.min(...fs) : 0, hasQ: !!box.querySelector('.rm-forge-q'), yesBorder: yes ? getComputedStyle(yes).borderTopColor : '', docW: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth };
