@@ -1,5 +1,5 @@
 {
-  "name": "R49 gravetender idle and walk WIP",
+  "name": "R49 gravetender idle, walk and attack WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -115,6 +115,129 @@
       },
       "native_cell": 64,
       "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "gravetender_attack_down",
+      "category": "character",
+      "class": "gravetender",
+      "action": "attack",
+      "dir": "down",
+      "path": "characters/gravetender/gravetender_attack_down.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 54,
+          "y": 218
+        },
+        {
+          "x": 38,
+          "y": 98
+        },
+        {
+          "x": 118,
+          "y": 222
+        },
+        {
+          "x": 186,
+          "y": 198
+        },
+        {
+          "x": 54,
+          "y": 222
+        }
+      ]
+    },
+    {
+      "id": "gravetender_attack_up",
+      "category": "character",
+      "class": "gravetender",
+      "action": "attack",
+      "dir": "up",
+      "path": "characters/gravetender/gravetender_attack_up.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 214,
+          "y": 206
+        },
+        {
+          "x": 210,
+          "y": 70
+        },
+        {
+          "x": 142,
+          "y": 58
+        },
+        {
+          "x": 222,
+          "y": 134
+        },
+        {
+          "x": 210,
+          "y": 218
+        }
+      ]
+    },
+    {
+      "id": "gravetender_attack_right",
+      "category": "character",
+      "class": "gravetender",
+      "action": "attack",
+      "dir": "right",
+      "path": "characters/gravetender/gravetender_attack_right.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 70,
+          "y": 214
+        },
+        {
+          "x": 70,
+          "y": 66
+        },
+        {
+          "x": 222,
+          "y": 158
+        },
+        {
+          "x": 214,
+          "y": 214
+        },
+        {
+          "x": 98,
+          "y": 222
+        }
+      ]
     }
   ]
 }
