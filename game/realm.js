@@ -1162,6 +1162,7 @@ class RealmArena {
     this._hitPauseOn = !/[?&]hitpause=0(&|$)/.test(hpq); this._hitPauseAt = -1; this.hitPausedFrames = 0; // ID-14
     // AR (NEXT-SLICES-3 Wave 4): Realm one-thumb access, opt-in per page (enableAccess2(); the town classic arena never calls it, duels never use it).
     this._ax2 = false; this._autoFire = false; this._aimToggle = false; this._shapes = false; this._aimPressMax = 0; this.autoFireN = 0;
+    this._asT = null; this._asX = 0; this._asY = 0; this._asVx = 0; this._asVy = 0; // aim-assist snap target + its smoothed velocity (lead, cycle 27 fix E)
     this._afT = null; this._afX = 0; this._afY = 0; this._afVx = 0; this._afVy = 0; // auto-fire target + its smoothed velocity (lead)
     this._txtFont = 'bold 14px system-ui, sans-serif'; this._txtScale = 1;
     this._wireRefresh();
@@ -3636,7 +3637,17 @@ class RealmArena {
       if (this._aimAssist && typeof MMAim !== 'undefined') { // touch aim assist: snap to the nearest enemy within the cone
         const t = this._aimTargets; t.length = 0;
         for (let i = 0; i < this.enemies.length; i++) if (this.enemies[i].active) t.push(this.enemies[i]);
-        p.aim = MMAim.assist(p.aim, p, t, { enabled: true, tile: RM_TILE, cone: this._aimCone || 14 });
+        const a0 = p.aim; p.aim = MMAim.assist(p.aim, p, t, { enabled: true, tile: RM_TILE, cone: this._aimCone || 14 });
+        // cycle 27 fix E: the snap lands on the target's centre NOW; a strafing sniper (80 px/s at 280 px) is ~38 px away by the time the bolt arrives, so every bolt missed (a 65 s standoff in the FTUE bot).
+        // Lead the snapped target by its measured velocity over the bolt's flight time, exactly as the one-thumb auto-fire does (same smoothing); a still target is unchanged.
+        let st = null; if (p.aim !== a0) for (let i = 0; i < t.length; i++) { if (Math.atan2(t[i].y - p.y, t[i].x - p.x) === p.aim) { st = t[i]; break; } }
+        if (st) {
+          if (st !== this._asT || !(dt > 0)) { this._asT = st; this._asVx = 0; this._asVy = 0; }
+          else { this._asVx = this._asVx * 0.6 + ((st.x - this._asX) / dt) * 0.4; this._asVy = this._asVy * 0.6 + ((st.y - this._asY) / dt) * 0.4; }
+          this._asX = st.x; this._asY = st.y;
+          const sx = st.x - p.x; const sy = st.y - p.y; const sft = Math.sqrt(sx * sx + sy * sy) / RM_PLAYER.bulletSpeed;
+          p.aim = Math.atan2(sy + this._asVy * sft, sx + this._asVx * sft);
+        } else this._asT = null;
       }
     } else if (this.aimVec.on) { // cyc25-U: a press on the aim pad without a drag is a one-thumb FIRE button: shoot the nearest enemy in range (aim assist on), else along the last aim
       firing = true;
