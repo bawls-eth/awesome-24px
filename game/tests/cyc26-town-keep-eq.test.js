@@ -39,14 +39,17 @@ const stored = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem('p
   // 2: real clicks in the Town backpack
   if (await page.evaluate(() => document.getElementById('realm-backpack').classList.contains('hidden'))) { await page.click('#realm-bp-btn').catch(() => page.keyboard.press('b')); await page.waitForTimeout(600); }
   const click = async (sel) => { await page.evaluate((q) => { const b = document.querySelector(q); if (b) b.scrollIntoView({ block: 'center' }); }, sel); return page.click(sel, { timeout: 6000 }).then(() => true).catch(() => false); };
-  const w = await click('#realm-bp-list button[data-act="equip"][data-uid="7"]'); await page.waitForTimeout(500);
-  await page.evaluate(() => { const a = window.__g.scene.getScene('Town').realm; a.onSave(a.save); });
-  const s2 = await stored(page); const t2 = await page.evaluate(() => Object.assign({}, window.__g.scene.getScene('Town').realm.save.eq));
-  check('2 a real Equip click on a Spark Wand is refused while the Realm bow is worn', w && s2.eq.weapon === 1 && !t2.weapon, JSON.stringify({ w, stored: s2.eq, town: t2 }));
+  await page.evaluate(() => { const a = window.__g.scene.getScene('Town').realm; window.__calls = []; const e0 = a.equip; a.equip = function (u) { const r = e0.apply(this, arguments); window.__calls.push([u, r]); return r; }; });
+  const calls = () => page.evaluate(() => window.__calls.slice());
   const c = await click('#realm-bp-list button[data-act="equip"][data-uid="4"]'); await page.waitForTimeout(500);
   await page.evaluate(() => { const a = window.__g.scene.getScene('Town').realm; a.onSave(a.save); if (a.flushSave) a.flushSave(); });
-  const s3 = await stored(page);
-  check('2 a charm the Town understands still equips by the old rule', c && s3.eq.charm === 4 && s3.eq.weapon === 1 && s3.eq.armor === 2, JSON.stringify({ c, eq: s3.eq }));
+  const s3 = await stored(page); const k3 = await calls();
+  check('2 a charm the Town understands still equips by the old rule (real click)', c && k3.length === 1 && k3[0][0] === 4 && k3[0][1] === true && s3.eq.charm === 4 && s3.eq.weapon === 1 && s3.eq.armor === 2, JSON.stringify({ c, k3, eq: s3.eq }));
+  if (await page.evaluate(() => document.getElementById('realm-backpack').classList.contains('hidden'))) { await page.click('#realm-bp-btn').catch(() => page.keyboard.press('b')); await page.waitForTimeout(600); }
+  const w = await click('#realm-bp-list button[data-act="equip"][data-uid="7"]'); await page.waitForTimeout(500);
+  await page.evaluate(() => { const a = window.__g.scene.getScene('Town').realm; a.onSave(a.save); });
+  const s2 = await stored(page); const t2 = await page.evaluate(() => Object.assign({}, window.__g.scene.getScene('Town').realm.save.eq)); const k2 = await calls();
+  check('2 a real Equip click on a Spark Wand is refused while the Realm bow is worn', w && k2.length === 2 && k2[1][0] === 7 && k2[1][1] === false && s2.eq.weapon === 1 && !t2.weapon, JSON.stringify({ w, k2, stored: s2.eq, town: t2 }));
   await page.evaluate(() => { const a = window.__g.scene.getScene('Town').realm; a.equip(3); a.onSave(a.save); }); // put the swift charm back for part 3
   // 3: back in the Realm world
   const rp = await ctx.newPage(); rp.on('pageerror', (e) => errors.push('realm: ' + e.message));
