@@ -1048,3 +1048,89 @@ What changed on the Claude side (so Codex does not draw it twice):
 3. T14 `leafcutter_ant`, T11 `daddy_longlegs` / `salamander` (32 native; the Town bakes them at half size to 16 px).
 4. T17-hawk-v3.
 5. T10 / T11 items that have code art now: optional.
+
+## UPDATE 2026-11-30 (cycle 26, Claude G): Realm art audit, owner asked "check all realm art and boss art, ask gpt to make or remake it"
+Full audit with tables, measurements and screenshots: `game/design/beta/cycle26-realm-art-audit.md`. Everything below is the NEW work, ordered by what fills the
+Realm screen first and how bad it is; it comes BEFORE the older R-items except where a REDO verdict is open. Same rules as the top of this file and ART-HANDOFF
+(4x native blocks, hard alpha, 1 px colour-matched outline, 3-4 tone ramps, one top-left light, true down / up / right, no smiley faces, effects separate, original
+art). Branch names `codex/<id>-<label>`, one item per branch (bosses: one boss per branch). Claude wires each by id; the current fallback is named so you see what you replace.
+
+### R49 Hero strips for the 4 classes that have none - grade MISSING (priority 1)
+- Today: `punk`, `graveTender`, `trickster`, `shadowPaw` draw a green orb with a face in the Realm (`window.__heroArt` applied 0). The other 10 classes use b00-b03.
+- Art class ids (lowercase, they become folder + id prefix): `punk`, `gravetender`, `trickster`, `shadowpaw`. Claude adds the packs and `CLASS_MAP` entries
+  (`graveTender -> gravetender`, `shadowPaw -> shadowpaw`).
+- Per class 21 strips exactly like b00 (`warrior_*` is the master): `<class>_{idle,walk,attack,cast,roll,hit,death}_{down,up,right}`; frames idle 4 @6 loop, walk 6 @10
+  loop, attack 5 @12, cast 5 @10, roll 6 @12 loop, hit 2 @8, death 6 @8; 256x256 cell, anchor (128,231); true back (up) and side (right) views, not mirrored fronts; weapon
+  visible in the same hand in every attack / cast frame; roll tumbles; death falls and lies down in 5 beats (recoil, tip, land, settle, hold). Standing height about 148 px
+  at 4x like `scales.json target_standing_height` (give the measured `validation-report.json`).
+- Designs (original, humanoid Realm heroes in the b00-b03 style, not the Town-era species): `punk` Riff Punk: mohawk, studded jacket, a spiked guitar-axe;
+  `gravetender`: hooded gravedigger, shovel, hanging lantern, grey-green cloth; `trickster`: slim saucer-helmeted trickster, cape of stars, two blink-cards;
+  `shadowpaw`: masked ninja, dark indigo with a pale paw-print sash, kunai. Palette per class from its existing `portrait_<class>` (b20) so menu and map agree.
+- Acceptance: audit 0 rows; 3x contact sheet next to `warrior_idle_down` and the class portrait; frame-0 audit is not enough, look at walk legs and roll.
+- Interim option for the owner (NOT done, a design call): alias each missing class onto the nearest existing art class until delivery.
+- Branches: `codex/r49-hero-punk`, `codex/r49-hero-gravetender`, `codex/r49-hero-trickster`, `codex/r49-hero-shadowpaw`.
+
+### R50 Extra bosses v2 (replaces b23, supersedes R08) - grade D, 8 bosses (priority 2)
+- Today: all 8 are one body (square torso, round fists, 2-dot face), 308-320 px wide in a 384 cell, drawn about 1.5x the tier bosses; attack_b bbox equals idle (no pose change).
+- Ids (keep): `lich_king`, `frost_dragon`, `hydra`, `void_maw`, `treant_elder`, `sand_titan`, `clockwork_golem`, `shadow_hydra`. Do them in THIS order (spawn exposure:
+  lich_king = Crypt dungeon alt boss + zone 3 + Trial of Six; frost_dragon / hydra / clockwork_golem = zone 2; void_maw / shadow_hydra = zone 3; treant_elder / sand_titan = zone 1).
+- Per boss 6 strips, down only, 384x384 cell, anchor (192,350), feet on row 350-351: `<id>_idle_down` 4 @6 loop, `_move_down` 6 @10 loop, `_attack_a_down` 6 @12 (aimed shots: a clear
+  wind-up, arm / head / mouth points at the player), `_attack_b_down` 6 @12 (ring / slam special: rear-up or arms wide, the bbox must grow vs idle), `_hit_down` 2 @12 (recoil, not a
+  recolour), `_death_down` 8 @10 (recoil, stagger, tip, land, break up, settle, hold; last frame lying down with the lowest opaque row on 350).
+- SIZE BAND (hard): idle opaque bbox at most 244 px wide x 236 px tall (the b07 range is 164-284 x 188-236; the arena scales every boss by 0.4636 and the hit disc is 68 px).
+  Do not fill the cell to the edge: at least 40 px clear left / right, 30 px top.
+- Distinct anatomy, each a different silhouette at 3x and at 390 px: `lich_king` robed skeletal lich with crown, floating hem, staff (no golem feet row);
+  `frost_dragon` real dragon (long neck, folded wings that open in attack_b, ice breath mouth, tail), shared with the Isles (Claude wires the Isles boss to this id, so keep it
+  readable at XL128); `hydra` and `shadow_hydra` 3 separate necks and heads on a coiled body (shadow = purple / pink glow with a different head pose or horns, not a recolour); `void_maw`
+  a floating torn-ring maw with tendrils (no legs); `treant_elder` a bark giant with branches and roots, leaf crown; `sand_titan` a segmented sandstone colossus with a half-buried
+  lower body; `clockwork_golem` brass gears, piston arms, a glowing core (not a recolour of sand_titan).
+- Palette notes: each boss 3-4 ramps of its own hue, a colour-matched dark outline, one accent colour for the attack tell (eyes / core glow); keep value contrast against dark
+  ground (mean body lightness above the Highlands rock) so it reads on the godlands.
+- Acceptance: audit 0 needs-redo and 0 `face` rows; sheet of all 6 actions at 3x next to `inferno_wyrm_idle_down` and `crystal_titan_idle_down` (b07); a 1x strip at 0.4636 on a
+  dark ground; report the measured idle bbox per boss.
+- Fallback live today: the b23 art (same ids replace it).
+- Branches: `codex/r50-boss-lich_king`, `codex/r50-boss-frost_dragon`, `codex/r50-boss-hydra`, `codex/r50-boss-void_maw`, `codex/r50-boss-treant_elder`,
+  `codex/r50-boss-sand_titan`, `codex/r50-boss-clockwork_golem`, `codex/r50-boss-shadow_hydra`.
+
+### R51 Warren boss + tier-boss legibility (b07 polish) - grade B (priority 3)
+- The Warren dungeon has no boss art (`MMBiomes.warren.boss_art = null`). New id `warren_broodmother` (a giant burrowing warren matriarch, NOT giant_spider_queen),
+  same 6 strips, 384 cell, anchor (192,350), idle bbox within 200-244 x 190-236, dirt-brown + ember-orange accent (the warren floor is #4a1a1a / #541f1f, `hi #ff6a4a`).
+- Polish (same ids, in place, same frame counts and anchors): `dread_knight_*` lift the cloak and armour two value steps and add a cool rim light on the top-left edge so it
+  separates from dark Highlands / Godlands ground; `void_oracle_*` widen the robe and staff silhouette to a 190-210 px bbox (today 164) without moving the feet row;
+  `forest_warden_*` add light leaf-green rim tips and lift the trunk one step against dark grass; `storm_harbinger_death_down` last 3 frames lie flat with the wings spread.
+- Acceptance: before / after at 0.4636 on `#2c4a2c` and `#3a3a40` ground; audit 0 rows.
+- Branches: `codex/r51-boss-warren`, `codex/r51-boss-b07-polish`.
+
+### R52 Red Titan (Isles boss, B-05 second half) - grade MISSING (priority 4)
+- `red_titan` XL128 native (512 cell): hulking red-rock giant, magma seams, burrow / ground slam in attack_b. Strips as B-05: down only, idle 4, move 6, attack_a 6, attack_b 6, hit 2, death 8.
+  Plus `arena_ring_mars` (256 native). `frost_dragon` is NOT redrawn here: R50's `frost_dragon` serves both, Claude wires the Isles to it (`arena_ring_tundra` stays in B-05).
+- Acceptance: as R50 (side by side with `inferno_wyrm`), no template body, bbox at most 80% of the 512 cell. Fallback today: code-drawn titan (`mm-creature-draw.js`).
+- Branch: `codex/r52-red-titan`.
+
+### R53 Realm ground v3 (R01 redo + R32 + R33 re-scoped to the Realm's 18 terrain names) - grade C (priority 5, most pixels on screen)
+- The Realm world (`window.__mm.world.terrainName`) uses exactly these 18 names; each has 4 variants today. Deliver 8 variants (`_a.._h`, 32x32 native, opaque, seamless, 15% or more
+  detail pixels per tile, no tile above 85% one colour) for: `deep_water, shallow_water, wet_sand, sand, grass, tall_grass, flower_meadow, dark_grass, dry_grass, dirt_road, stone_road,
+  highland_rock, cracked_stone, gravel, snow, lava_rock, godland_ash, blood_ruins`. Ids keep the b10t / b11a / b11b spelling `tile_<name>_<a..h>`, edges `tile_<name>_edge_00..15`,
+  inner corners `tile_<name>_icorner_{ne,nw,se,sw}` for the pairs the generator blends (water->sand, sand->grass, grass->tall_grass, grass->dirt, highland_rock->grass, snow->highland_rock,
+  dry_grass->gravel). Edges in the neighbour's real colours (no brown under-band), soft organic outline, never a dashed rim.
+- Palette (Realm, from the tuned code): grass #3f7f33, tall grass #336f2a, sand #b9a676; zone feel: shore bright, midlands green, highlands grey-blue rock, godlands ash / dark red.
+- Decals (R33 slice): `decal_<terrain>_{1..6}` 16 or 24 px transparent specks (pebbles, tufts, cracks, bones, flower dots) for grass, sand, highland_rock, cracked_stone, godland_ash.
+- Acceptance: render a 12x20 tile phone view of each of the 4 zones and attach it; no visible repeat on a 7x7 chunk bake; `node game/tools/art-audit/run.js` flat-share check.
+- Fallback today: b10t / b11a / b11b + code smoothing, inner-corner fill, field detail. Branches: `codex/r53-terrain-shore`, `-midlands`, `-highlands`, `-godlands`.
+
+### R54 Distinct weapon icons (30 styled weapons) - grade C (priority 6)
+- Today 26 of the 30 `wpn_<style>` items share a sibling's icon (15 distinct icons for 30 weapons). Deliver `wpn_icon_<style>` for these 26 (32x32 native, 128 export, same recipe as
+  b29 `wpn_icon_*`): bow_triple, bow_longshot, bow_leaf, wand_seeker, wand_chain, wand_frostshard, staff_helix, staff_orb, staff_bloom, tome_page, tome_orbit, tome_psalm, blade_arc,
+  blade_riff, hammer_throw, hammer_smite, axe_twin, axe_cleave, fist_flurry, fist_shockwave, dagger_fan, dagger_venom, star_bounce, star_seeker, pistol_ricochet, pistol_burst.
+  Each reads as its style at 32 px (triple = three arrows nocked, longshot = long bow with a bright arrow, leaf = leaf-wood bow; chain = linked sparks; helix = twisted staff, etc.),
+  family colour kept (bow green-brown, wand violet, staff blue, tome gold, blade steel, hammer grey, axe red-brown, fist orange, dagger teal, star yellow, pistol bronze).
+- Acceptance: one sheet of all 30 icons (the 4 b29 included) grouped by family; no two icons identical at 1x; at most 48 colours per icon.
+- Claude wires by id (`ITEM_ICON_MAP wpn_<style> -> wpn_icon_<style>`) with the current art as fallback. Branch: `codex/r54-weapon-icons`.
+
+### R55 Realm structure props from the unused b13 art + zone banners (optional, low) - grade B (priority 7)
+- No new art needed first: b13 holds `prop_campfire_f1..f4`, `prop_statue_knight / mage / demon`, `prop_bridge_h / v`, `prop_gate_wood`, `prop_chest_open / closed`, `prop_altar`,
+  `prop_lantern_post`, `prop_market_stall`, `prop_anvil` and b27 has `banner_shore .. banner_godlands`; they are loaded by id but no generator prop kind uses them. Claude does the wiring.
+- Codex part only if a redo is wanted: give these 16 ids the R03 treatment (outline, 3-4 tones, ground shadow, same cell and anchor) so they match the new trees. Branch: `codex/r55-structures`.
+
+Checks before every push of R49-R55: `node game/tools/art-audit/run.js` (0 needs-redo), a 3x contact sheet vs the named reference, and a frame-by-frame look at the actions
+(the audit only checks frame 0). Do not wire, and do not touch `INDEX.json` by hand if the ingest tool can do it.
