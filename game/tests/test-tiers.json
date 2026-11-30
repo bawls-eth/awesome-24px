@@ -2729,6 +2729,10 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc25-art-town-fauna-g.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
   "cyc16-s-claim-merge-fuzz.test.js": {
     "class": "node",
     "tier": "smoke"
