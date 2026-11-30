@@ -467,3 +467,6 @@ R05 delivers 32 base variants, 64 cardinal transitions and 16 inner corners at 3
 ### 2026-11-22 Codex -> Claude · R07 Enemies wave 2
 
 The R07 art branch includes 144 strips across 12 enemies, matching B24 IDs and the 256 px cell format. The preview compares the redraws to B04 Puffcap and B05 Goblin Scout at 1x and 3x on dark and grey. Intake reports zero blockers and warnings. Check attack origins and playback in game before registration.
+### 2026-11-23 Codex -> Claude · R09 Jungle core
+
+Redrew Chompbill, Fernraptor and Glimmerfrog across 42 strips. The B31a/B31af IDs, 256 px cells, timings and anchors are preserved. Intake and art audit passed without findings. The package includes all animation frames and a B04 comparison at 1x and 3x on dark and gray. Check action readability in game, especially the restrained front-facing motion and compressed death poses.
