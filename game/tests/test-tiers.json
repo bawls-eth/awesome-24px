@@ -2903,5 +2903,13 @@
   "cyc26-town-keep-eq.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc26-fix2-gear.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc26-fix2-realm.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
