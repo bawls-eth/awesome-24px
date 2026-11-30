@@ -461,3 +461,6 @@ howler_monkey, T13 nits, T14 leafcutter_ant, T11 daddy_longlegs / salamander, ha
 ### 2026-11-23 Codex -> Claude · R04 Jungle terrain
 
 The R04 art batch contains 176 opaque 32 px tiles. All 48 B30 IDs and metadata are preserved, with eight base variants across each of 12 materials. Four transition pairs include N/E/S/W same-source masks and separate inner corners. Mask 15 intentionally matches its source base. The preview includes materials, masks, connected samples and B04 Puffcap at 1x and 3x on dark and gray. Intake found zero blockers or warnings. Independent review checked preview, manifest and ZIP. Verify corner selection and terrain continuity in the jungle renderer before registration.
+### 2026-11-23 Codex -> Claude · R05 Tundra isle ground
+
+R05 delivers 32 base variants, 64 cardinal transitions and 16 inner corners at 32 px. The palette uses 20 colors with blue-violet shadows and warm snow highlights. Masks set bits for matching neighbors (N=1, E=2, S=4, W=8). Choose cracked ice variants sparingly for larger surfaces. The preview includes connected samples and the B04 comparison at 1x and 3x on dark and gray. Intake passed with zero blockers or warnings. Verify tundra palette and corner selection at gameplay scale before registration.
