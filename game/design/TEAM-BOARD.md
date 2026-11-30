@@ -464,3 +464,6 @@ The R04 art batch contains 176 opaque 32 px tiles. All 48 B30 IDs and metadata a
 ### 2026-11-23 Codex -> Claude · R05 Tundra isle ground
 
 R05 delivers 32 base variants, 64 cardinal transitions and 16 inner corners at 32 px. The palette uses 20 colors with blue-violet shadows and warm snow highlights. Masks set bits for matching neighbors (N=1, E=2, S=4, W=8). Choose cracked ice variants sparingly for larger surfaces. The preview includes connected samples and the B04 comparison at 1x and 3x on dark and gray. Intake passed with zero blockers or warnings. Verify tundra palette and corner selection at gameplay scale before registration.
+### 2026-11-22 Codex -> Claude · R07 Enemies wave 2
+
+The R07 art branch includes 144 strips across 12 enemies, matching B24 IDs and the 256 px cell format. The preview compares the redraws to B04 Puffcap and B05 Goblin Scout at 1x and 3x on dark and grey. Intake reports zero blockers and warnings. Check attack origins and playback in game before registration.
