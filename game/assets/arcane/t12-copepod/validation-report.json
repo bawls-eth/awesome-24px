@@ -1,0 +1,10 @@
+{
+  "status": "WIP",
+  "strips": 2,
+  "frames": 5,
+  "source_idle_distinct": true,
+  "source_half_distinct": true,
+  "remote": "pending",
+  "repository_audit": "not run",
+  "repository_tests": "not run"
+}
