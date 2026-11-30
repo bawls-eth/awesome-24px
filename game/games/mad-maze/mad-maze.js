@@ -231,7 +231,7 @@
     if (!window.MMProfile) return null;
     const active = MMProfile.cleanActive(localStorage.getItem(MMProfile.ACTIVE_KEY)); const prof = MMProfile.clean(localStorage.getItem(MMProfile.KEY));
     const h = (prof.heroes || []).find((x) => x.id === active.heroId) || (prof.heroes || [])[0];
-    return h ? { cls: h.cls, level: h.level } : null;
+    return h ? { cls: h.cls, level: h.level, id: h.id } : null;
   });
 
   // cyc26-fix1 (B1): the active hero levels up with the Realm xp earned while playing it (MMProfile.realmXp, the Realm curve, additive `rx`).
@@ -521,7 +521,7 @@
         b.dataset.hero = h.id; if (h.locked) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); } else b.setAttribute('aria-pressed', h.active ? 'true' : 'false');
         const sw = mk('span', 'hp-swatch', (h.name || '?').charAt(0).toUpperCase()); sw.style.background = SW[h.cls] || '#8a63e0'; sw.setAttribute('aria-hidden', 'true');
         const cv = mk('canvas', 'hp-art'); cv.width = cv.height = 64; cv.hidden = true; cv.setAttribute('aria-hidden', 'true'); const ac = window.MMArt ? MMArt.artClassFor(h.cls) : null; if (ac) cv.setAttribute('data-art', ac);
-        b.append(sw, cv, mk('span', 'hp-name', h.name), mk('span', 'hp-sub', h.clsName + (h.locked ? '' : ' · Lv ' + h.level)));
+        b.append(sw, cv, mk('span', 'hp-name', h.name)); if (!h.locked) b.appendChild(mk('span', 'hp-sub', (h.name === h.clsName ? '' : h.clsName + ' · ') + 'Lv ' + h.level)); // fixC: a locked card / a hero named like its class shows the name once
         const pt = portraitImg(h.cls, sw, cv); if (pt) b.insertBefore(pt, cv.nextSibling);
         if (h.locked) b.appendChild(mk('span', 'hp-hint', '🔒 ' + h.hint)); else if (h.active) b.appendChild(mk('span', 'hp-tag', 'Active'));
         grid.appendChild(b);
@@ -694,9 +694,20 @@
     el.dataset.node = n.id; el.classList.remove('hidden');
     toastTimer = setTimeout(nextToast, 5000);
   }
+  // cycle 27 fixC (journey #3): while a dialog (pause menu, hero picker / stats, bag, Dash card ...) is open the toast is held out of the way (not dropped:
+  // its 5 s timer restarts when the dialog closes), and a node that already showed once this visit is never queued again.
+  const toastShown = {}; let toastHeld = false;
+  function dialogOpen() { const ds = document.querySelectorAll('[role=dialog]'); for (let i = 0; i < ds.length; i++) { const d = ds[i]; if (d.hidden || d.classList.contains('hidden') || !d.getClientRects().length) continue; return true; } return false; }
+  function toastHold() {
+    if (!toastEl) return;
+    const dlg = dialogOpen();
+    if (dlg && !toastHeld) { toastHeld = true; toastEl.classList.add('mm-toast-hold'); if (toastTimer) { clearTimeout(toastTimer); toastTimer = 0; } }
+    else if (!dlg && toastHeld) { toastHeld = false; toastEl.classList.remove('mm-toast-hold'); if (!toastEl.classList.contains('hidden') && !toastTimer) toastTimer = setTimeout(nextToast, 4000); }
+  }
   function unlockTick() {
     try {
       if (!U || !arena.save || document.hidden) return;
+      toastHold();
       const cls = activeHeroClass(); if (!cls) return;
       const lv = Math.floor(Number(arena.save.level)) || 1;
       let arms = armsRead();
@@ -704,8 +715,8 @@
       const fresh = U.unseen(arms, cls, lv); if (!fresh.length) return;
       fresh.forEach((n) => { if (arms.seen.length < U.MAX_SEEN) arms.seen.push(n.id); });
       armsWrite(U.cleanArms(arms));
-      fresh.forEach((n) => toastQ.push(n));
-      if (!toastTimer) nextToast();
+      fresh.forEach((n) => { if (!toastShown[n.id]) { toastShown[n.id] = 1; toastQ.push(n); } });
+      if (!toastTimer && !toastHeld && toastQ.length) nextToast();
     } catch (e) { /* never break the game for a toast */ }
   }
   if (U) { unlockTick(); setInterval(unlockTick, 250); }
@@ -733,7 +744,7 @@
         const reached = U.forLevel(cls, lv).filter((n) => !/^(nova2|dash2)_/.test(n.id)); const nx = U.next(cls, lv);
         sheetEl.appendChild(mkEl('h4', '', 'Class passives'));
         if (!reached.length) sheetEl.appendChild(mkEl('p', 'dim', 'None yet.'));
-        reached.forEach((n) => sheetEl.appendChild(mkEl('p', 'mm-sheet-node', '[x] ' + n.name + ' (Lv ' + n.lv + '): ' + n.text)));
+        reached.forEach((n) => sheetEl.appendChild(mkEl('p', 'mm-sheet-node', '✔ ' + n.name + ' (Lv ' + n.lv + '): ' + n.text)));
         if (nx) sheetEl.appendChild(mkEl('p', 'mm-sheet-node next', 'Next, Lv ' + nx.lv + ': ' + nx.name + ' - ' + nx.text));
       }
       sheetEl.classList.remove('hidden');

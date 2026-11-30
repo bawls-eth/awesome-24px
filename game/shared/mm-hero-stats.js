@@ -231,7 +231,7 @@
     all.forEach((n) => {
       if (!n || typeof n !== 'object' || /^(nova2|dash2)_/.test(String(n.id))) return; // shared actives are shown on the ability bar
       const nm = clean(n.name, 24) || 'Passive';
-      out.push({ label: nm, value: num(n.lv, 99) <= level ? '[x] ' + clean(n.text, 80) : 'Lv ' + Math.floor(num(n.lv, 0)) });
+      out.push({ label: nm, value: num(n.lv, 99) <= level ? 'Unlocked: ' + clean(n.text, 80) : 'Lv ' + Math.floor(num(n.lv, 0)) });
     });
     if (nx) out.push({ label: 'Next', value: 'Lv ' + Math.floor(num(nx.lv, 0)) + ' ' + (clean(nx.name, 24) || 'Passive') });
     return out;

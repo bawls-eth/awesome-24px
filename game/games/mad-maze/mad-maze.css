@@ -331,9 +331,9 @@ div#mm-daily-btn { pointer-events: none; min-height: 28px; font-size: 12px; left
 }
 
 /* ---- S13: unlock toast, ability sheet, UI icons ---- */
-.mm-toast { position: absolute; z-index: 40; left: 50%; top: calc(104px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
+.mm-toast { position: absolute; z-index: 40; left: 50%; top: calc(158px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
   max-width: min(380px, calc(100vw - 32px)); padding: 6px 4px 6px 12px; border-radius: 12px; border: 2px solid #ffe27a; background: rgba(20, 16, 34, 0.94); color: #fff; font: 700 13px/1.3 system-ui, sans-serif; pointer-events: auto; }
-.mm-toast.hidden { display: none; }
+.mm-toast.hidden, .mm-toast.mm-toast-hold { display: none; } /* fixC: held (not dropped) while a dialog is open; top 158 = below the HUD zone + goal lines */
 .mm-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .mm-toast-x, .mm-sheet-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 16px; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .mm-toast:not(.hidden) { animation: mm-toast-in 0.25s ease-out; } }
