@@ -96,7 +96,17 @@ Edits to existing tests (intentional behaviour changes, same strictness):
 3. `cyc24-forge-levels.test.js`: "rmCleanSave: armour perks never keep l" -> "keep l" (owner: armour levels); the source-regex check for the lv push was
    updated to the new code shape (the lv source is still pushed only on the stacking path).
 
-Checks run on the final code: see the coordinator section at the end (filled in from real runs).
+### Checks actually run (port 9113, one at a time, final code unless noted)
+- `node game/tests/run-all.js --only node`: **166 passed, 0 failed** (run on b5147c4; the later commits changed only CSS, two hint / loss-line strings and the
+  browser tests; the cyc25 node tests and cyc24-combine-epic were re-run after them: all pass).
+- Browser, ALL PASSED: cyc25-realm-gear (3 viewports, final), cyc24-realm-combine-epic (final), cyc19-realm-forge-stack, beta-g02-combine,
+  cyc24-realm-forge-levels, cyc24-realm-lv-stale-tab, cyc17-realm-gear-stack, cyc20-ui-forge-cap, cyc20-ui-forge-fit, cyc21-realm-fx-stale-tab,
+  cyc22-realm-build1-chooser, realm-shop-death, save-compat-pages, gear-save-fixes, gear-save-fixes-2.
+- cyc21-realm-dash-build failed twice under load at 1280 ("cd" 2.85 / 2.77 read after the key press, while `_abCd` itself returned max 3: elapsed time on a
+  loaded machine) and passed alone on the third run. No charm is worn in that test, and the node test proves `_abCd` is unchanged without an Epic charm.
+- Not run: a11y-viewport-sweep, the world / boss suites, gear-balance-sim / class-weapon-sim individually (they are in the node run-all, which passed).
+- Screenshots: `game/design/beta/img/cyc25-gear-{combine-sure,replace,stats}-{1280,390,195}.jpg`. At 195x422 the row's Unequip / Sell buttons sit over the
+  item name (the row grid at that width; looks pre-existing, not changed here).
 
 ## Not done / proposals
 - Fleet Lv 50 speed: no tunnelling test; consider a mechanical move-speed limit.
