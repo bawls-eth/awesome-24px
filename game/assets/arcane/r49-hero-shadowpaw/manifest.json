@@ -1,5 +1,5 @@
 {
-  "name": "R49 shadowpaw idle and walk WIP",
+  "name": "R49 shadowpaw idle, walk and attack WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -115,6 +115,129 @@
       },
       "native_cell": 64,
       "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "shadowpaw_attack_down",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "attack",
+      "dir": "down",
+      "path": "characters/shadowpaw/shadowpaw_attack_down.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 70,
+          "y": 194
+        },
+        {
+          "x": 46,
+          "y": 118
+        },
+        {
+          "x": 122,
+          "y": 218
+        },
+        {
+          "x": 174,
+          "y": 190
+        },
+        {
+          "x": 70,
+          "y": 198
+        }
+      ]
+    },
+    {
+      "id": "shadowpaw_attack_up",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "attack",
+      "dir": "up",
+      "path": "characters/shadowpaw/shadowpaw_attack_up.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 190,
+          "y": 190
+        },
+        {
+          "x": 198,
+          "y": 102
+        },
+        {
+          "x": 138,
+          "y": 74
+        },
+        {
+          "x": 202,
+          "y": 126
+        },
+        {
+          "x": 190,
+          "y": 198
+        }
+      ]
+    },
+    {
+      "id": "shadowpaw_attack_right",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "attack",
+      "dir": "right",
+      "path": "characters/shadowpaw/shadowpaw_attack_right.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 90,
+          "y": 194
+        },
+        {
+          "x": 86,
+          "y": 114
+        },
+        {
+          "x": 218,
+          "y": 162
+        },
+        {
+          "x": 202,
+          "y": 190
+        },
+        {
+          "x": 106,
+          "y": 202
+        }
+      ]
     }
   ]
 }

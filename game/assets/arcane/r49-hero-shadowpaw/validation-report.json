@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 6,
+  "strips": 9,
   "expected_strips": 21,
-  "frames": 30,
+  "frames": 45,
   "anchor": [
     128,
     231
@@ -23,6 +23,17 @@
     "bottom_row": 231,
     "source_distinct": true,
     "compression_roundtrip": true,
+    "remote_decode": "pending",
+    "visual_review": "pending"
+  },
+  "attack": {
+    "new_strips": 3,
+    "new_frames": 15,
+    "baseline": 231,
+    "source_unique": true,
+    "source_margin_min": 12,
+    "compression_roundtrip": true,
+    "muzzle_per_frame": true,
     "remote_decode": "pending",
     "visual_review": "pending"
   }
