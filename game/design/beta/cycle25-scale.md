@@ -159,8 +159,9 @@ threshold was not edited. With B 0.7 the run was ALL PASSED.
 
 **No existing test edited.**
 
+**Browser regressions (run one at a time, port 9111):** realm-boss, world-ttk and world-boss-rush each ALL PASSED.
+
 **Not run:**
-- the browser regressions realm-boss, world-ttk and world-boss-rush (state given in the hand-off);
 - `run-all.js`;
 - UI screenshots: this change has no UI.
 
