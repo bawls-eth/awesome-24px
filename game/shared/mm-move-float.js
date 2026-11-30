@@ -46,7 +46,7 @@
   // canStart(x, y): may a touch at (x, y) start the floating stick? (the pref is checked separately by active())
   function canStart(x, y, win, doc, wrap) {
     win = win || root; doc = doc || win.document;
-    const half = (win.innerWidth || 0) / 2; const lh = leftHanded(); // cyc25-U: mirrored in the left-handed layout
+    const half = (win.innerWidth || 0) / 2; let lh = false; try { lh = doc.documentElement.getAttribute('data-touch-left') === '1'; } catch (e) { lh = false; } // cyc25-U: mirrored in the left-handed layout (the attribute refreshLeft sets)
     if (!(lh ? x > half : x < half) || !(y > topBound(win, doc))) return false;
     let hit = null;
     try { hit = doc.elementFromPoint(x, y); } catch (e) { return false; }
