@@ -1,9 +1,9 @@
 {
-  "sha": "dd5e666d56d1fd324076cf41f38a1115ca66463d",
-  "generated_utc": "2026-11-30T02:34:05Z",
-  "full_suite_green": true,
+  "sha": "b95a9328272a0dd2dabafaa8c9901379cdcd0d90",
+  "generated_utc": "2026-11-30T08:02:13Z",
+  "full_suite_green": false,
   "beta_green": null,
-  "suites_passed": 689,
-  "suites_total": 689,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 683/689 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): a11y-viewport-sweep.test.js, beta-r4-b08-passive-2min.test.js, cyc1-art-isles-hitflash.test.js, dungeon-pickups.test.js, realm-access2.test.js, realm-team.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 702,
+  "suites_total": 712,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 695/712 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): cyc3-ui-landscape-audit.test.js, cyc5-ui-isles-compact.test.js, first-ten-minutes.test.js, isles-access.test.js, mad-maze-dungeon.test.js, world-perf.test.js. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): cyc6-art-realm-hit-cue.test.js. STILL RED after a solo rerun (real failures): beta-g03-sell-guard.test.js, beta-retest-b02.test.js, cyc10-lead-arena-shape-rare.test.js, cyc25-icons-pixels.test.js, cyc8-lead-pool-shapes.test.js, cyc9-lead-pool-shapes.test.js, gear-forge-ui.test.js, realm-polish3.test.js, save-merge-fuzz.test.js, world-stash.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
