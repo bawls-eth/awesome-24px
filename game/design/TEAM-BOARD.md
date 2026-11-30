@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### r50-boss-lich_king move WIP
+2026-11-30 movement pass: one new floating movement strip /6 frames @10 loop. Preserves crown, skeletal face, crystal staff and idle palette; row-dependent horizontal robe sway and counter-motion through the hem instead of a leg cycle. Native 96 /384 export; anchor (192,350), bottom row 351. Source frame uniqueness, bounds and exact indexed 4x encode/decode roundtrip pass; preview-move.png includes all six native frames. This is a code-rasterized deformation of provisional idle art, not a final hand-animated or image-model boss. Staff and hand articulation remain limited; reference visual comparison and live review pending. 2 strips /10 frames now; missing attack_a, attack_b, hit, death. Full repository audit/tests not run. Do not wire or merge; b23 fallback stays live. No gameplay, INDEX, tests or Firebase edits.
+
 ### r50-boss-lich_king design WIP
 DESIGN STAGE ONLY — Crowned skeletal lich with layered floating robe, bone hands and crystal staff. Source bbox 240x236px, lowest row 351; 60px left /84px right and 116px top clear. 1 idle strip(s), 4 frames. Native 96px, exact 4x export; source uniqueness, boundary clearance and PNG compression roundtrip passed. Palette provisional, not matched to portrait/reference. Code-rasterized art, not the image-model concept generated in chat (bytes unavailable). Reference contact sheet, visual acceptance, full repository audit, gameplay and independent committed PNG decode pending. Missing move, attack_a, attack_b, hit, death strips; existing b23 fallback stays live. DO NOT WIRE OR MERGE. No INDEX, code, tests or Firebase edits.
 
