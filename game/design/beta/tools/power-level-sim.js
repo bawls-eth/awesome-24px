@@ -25,7 +25,8 @@ function sourcesOf(cls, w) {
   const sets = S.active({ weapon: w, armor: arm }, { uncapped: true }); if (sets.length) src.push(S.extras(sets));
   return src;
 }
-function stackedLv(cls, w) { return K.stack(sourcesOf(cls, w), { knee: K.knee([12]) }); }
+// cycle 24 owner "There shouldn't be a cap on dps": the game passes uncapped (no power ceiling; crit <= 100%, pierce 3, resist 40% stay)
+function stackedLv(cls, w, capped) { return K.stack(sourcesOf(cls, w), capped ? { knee: K.knee([12]) } : { knee: K.knee([12]), uncapped: true }); }
 function run(seeds, levels) {
   const SEEDS = seeds || 60, rows = [];
   P.CLASSES.forEach((cls) => {
@@ -46,10 +47,14 @@ function run(seeds, levels) {
 }
 module.exports = { run, levelled, sourcesOf, stackedLv };
 if (require.main === module) {
-  const seeds = Number(process.argv[2]) || 60, levels = [0, 1, 5, 10];
+  const seeds = Number(process.argv[2]) || 60, levels = [0, 1, 5, 10, 25, 50];
   const rows = run(seeds, levels);
-  console.log(`LEVEL_CEIL ${K.LEVEL_CEIL}, ${seeds} seeds, T12 Epic sparkwand (sig venom), banded armour, best 3 perks per class, all perks at level L`);
+  console.log(`uncapped (game path), ${seeds} seeds, T12 Epic sparkwand (sig venom), banded armour, best 3 perks per class, all perks at level L`);
   console.log('class'.padEnd(13) + levels.map((L) => `L${L} pin/vsInv`.padEnd(15)).join(''));
   P.CLASSES.forEach((cls) => console.log(cls.padEnd(13) + levels.map((L) => { const r = rows.find((x) => x.cls === cls && x.L === L); return `${r.pin.toFixed(3)}/${r.vsInv.toFixed(2)}x`.padEnd(15); }).join('')));
-  levels.forEach((L) => { const sub = rows.filter((r) => r.L === L); const w = sub.reduce((m, r) => (r.pin > m.pin ? r : m)); console.log(`L${L}: worst pin ratio ${w.pin.toFixed(3)} (${w.cls}), luckiest seed ${Math.max(...sub.map((r) => r.max)).toFixed(3)}, vs uninvested ${Math.min(...sub.map((r) => r.vsInv)).toFixed(2)}x..${Math.max(...sub.map((r) => r.vsInv)).toFixed(2)}x, mean power ${(sub.reduce((s, r) => s + r.power, 0) / sub.length).toFixed(3)}`); });
+  const T1 = { rogue: 61.3 }; // cycle 23: zone 3 boss solo, fastest class (rogue), T12 Epic + 3 level-1 perks (gear-balance-sim time x the stacked gain)
+  const r1 = rows.find((r) => r.cls === 'rogue' && r.L === 1).pin;
+  levels.forEach((L) => { const sub = rows.filter((r) => r.L === L); const w = sub.reduce((m, r) => (r.pin > m.pin ? r : m)); const rr = rows.find((r) => r.cls === 'rogue' && r.L === L).pin;
+    const c = L > 1 ? F.levelCostTotal(12, 3, 1, L) : { dust: 0, shards: 0 };
+    console.log(`L${L}: worst pin ratio ${w.pin.toFixed(3)} (${w.cls}), luckiest seed ${Math.max(...sub.map((r) => r.max)).toFixed(3)}, vs uninvested ${Math.min(...sub.map((r) => r.vsInv)).toFixed(2)}x..${Math.max(...sub.map((r) => r.vsInv)).toFixed(2)}x, mean power ${(sub.reduce((s, r) => s + r.power, 0) / sub.length).toFixed(3)}; rogue z3 boss ~${(T1.rogue * r1 / rr).toFixed(1)} s; cost per perk T12 Epic ${c.dust} dust + ${c.shards} shards (x3 perks ~${Math.ceil(3 * c.dust / F.INCOME.dust)} Godlands kills)`); });
 }

@@ -242,6 +242,13 @@ const RM_STACK_ON = RM_GEAR_ON && !rmFlagOff('stack') && typeof MMGearStack !== 
 // Cycle 24 (owner: "3 cursed robes should combine and add more stats from rare to epic" + "Also add rings and charms that do the same"): with gear
 // stacking on, Epic armour gets MMGear.armorStats' epic extras (guard +2 instead of +1, family resist x1.10) and an Epic charm / ring gets one extra stat
 // on top of its rarity-scaled value (RM_EPIC_EXTRA). ?stack=0 (RM_STACK_ON false) = the old numbers exactly; no save field (rarity is stored).
+// cycle 24: compact numbers for very large values (no DPS cap): below 10 000 the old text exactly, then 12.5K / 3.2M / 4.1B.
+function rmCompact(v) {
+  const n = Number(v); if (!Number.isFinite(n)) return '0';
+  const a = Math.abs(n); if (a < 1e4) return String(n);
+  const [d, u] = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
+  return `${n < 0 ? '-' : ''}${Math.round(a / d * 10) / 10}${u}`;
+}
 function rmArmorStats(id, t, r) { return MMGear.armorStats(id, t, r, RM_STACK_ON ? { epic: true } : undefined); }
 const RM_EPIC_EXTRA = Object.freeze({
   heartcharm: Object.freeze({ key: 'mend', v: 0.3, text: '+0.3 HP/s regen' }), // through the MMGearStack mend curve (knee 1.2, ceiling 1.38)
@@ -287,7 +294,8 @@ function rmCleanSig(id, t, a, sig) {
 }
 // cycle 24 (forge levels): `l` = the perk level, kept only on a WEAPON item (id given and not arm_) as an integer 2..RM_PERK_LV_MAX (= MMGearForge.MAX_LEVEL);
 // absent / 1 / hostile -> no `l` (level 1), so an old item stays byte-identical. The stored v stays the level-1 value.
-const RM_PERK_LV_MAX = 10;
+const RM_RATE_CAP = 20, RM_SAFE_MAX = 1e9; // cycle 24: shots/s ceiling of the gear swift (surplus -> damage) and the numeric safety bound
+const RM_PERK_LV_MAX = 50; // = MMGearForge.MAX_LEVEL (a save-format bound; the DPS has no cap, the cost is the limiter)
 const rmLvOf = (p) => (p && typeof p === 'object' && Number.isInteger(p.l) && p.l >= 2 && p.l <= RM_PERK_LV_MAX ? p.l : 1);
 function rmCleanForged(t, f, id) {
   if (!(t >= 7) || !f || typeof f !== 'object' || Array.isArray(f) || typeof f.id !== 'string') return null;
@@ -1264,7 +1272,7 @@ class RealmArena {
     let stk = null;
     if (src) { // cycle 17: one additive, order-independent sum of every source, power affixes soft-capped over the build (MMGearStack)
       const tiers = []; if (eqItems.weapon && eqItems.weapon.t >= 7) tiers.push(eqItems.weapon.t); if (eqItems.armor && MMGear.isSig && MMGear.isSig(eqItems.armor.id)) tiers.push(12);
-      try { stk = MMGearStack.stack(src, { knee: MMGearStack.knee(tiers) }); } catch (e) { stk = null; }
+      try { stk = MMGearStack.stack(src, { knee: MMGearStack.knee(tiers), uncapped: true }); } catch (e) { stk = null; } // cycle 24 owner: "There shouldn't be a cap on dps" (only mechanic limits stay)
       const T = stk ? stk.totals : {}; const v = (k) => (typeof T[k] === 'number' && Number.isFinite(T[k]) ? T[k] : 0);
       st.maxHp += Math.round(v('hp')); st.speed += v('speed'); gr.guard += v('guard') + v('ward'); gr.status += v('status') + v('venom'); gr.venom += v('venom');
       gr.crit += v('keen'); gr.blast += v('blast'); gr.swift += v('swift'); gr.reach += v('reach'); gr.leech += v('leech'); gr.pierce += v('pierce');
@@ -1283,8 +1291,11 @@ class RealmArena {
     st.dmg *= dm;
     // G8 gear extras: affix HP / rate after the class + unlock multipliers; new keys are always present (0 = nothing), so readers never branch on undefined.
     if (gr.vital > 0) st.maxHp = Math.max(1, Math.round(st.maxHp * (1 + gr.vital)));
-    if (gr.swift > 0) st.rate *= 1 + gr.swift;
-    st.crit = Math.min(0.5, gr.crit); st.status = gr.status; st.leech = gr.leech; st.regen = gr.regen; st.reach = gr.reach; st.pierce = Math.min(3, gr.pierce); st.venom = gr.venom; // venom: also its fallback bleed chance (G11)
+    if (gr.swift > 0) { // cycle 24: with no DPS cap a big swift would mean unbounded shots per frame, so fire rate above RM_RATE_CAP turns into damage (same DPS)
+      const mul = 1 + gr.swift, room = RM_STACK_ON ? Math.max(1, RM_RATE_CAP / Math.max(1e-9, st.rate)) : Infinity;
+      if (mul <= room) st.rate *= mul; else { st.rate *= room; st.dmg *= Math.min(RM_SAFE_MAX, mul / room); }
+    }
+    st.crit = Math.min(RM_STACK_ON ? 1 : 0.5, gr.crit); st.status = RM_STACK_ON ? Math.min(1, gr.status) : gr.status; /* cycle 24: crit / status are chances (<= 100%) */ st.leech = gr.leech; st.regen = gr.regen; st.reach = gr.reach; st.pierce = Math.min(3, gr.pierce); st.venom = gr.venom; // venom: also its fallback bleed chance (G11)
     st.splashR = gr.blast > 0 ? 24 + gr.blast : 0; st.splashFrac = gr.blast > 0 ? 0.3 : 0; st.splashMax = gr.blast > 0 ? 3 : 0; // `blast` grants {r 24, frac .30, max 3} (+ its px); used by the splash slice (G11)
     st.resFam = gr.famRes; st.resAll = gr.allRes; st.resIds = gr.resIds; st.resist = Math.min(0.4, gr.famRes + gr.allRes); // armor family resist (statuses in resIds) + the `resist` affix (every status); _resistFor caps at 40%
     st.guard = this._calcGuard(gr.guard);
@@ -1420,7 +1431,7 @@ class RealmArena {
     if (!sm) {
       try {
         const list = it.a ? MMGearAffix.roll(it.id, slot, it.t, it.r, it.a, it.sig).slice() : [];
-        const lv = {}; let lvAny = false; // cycle 24: a levelled perk counts its level-1 value here (today's caps) and its level excess in `lv` (MMGearStack.LEVEL_CEIL)
+        const lv = {}; let lvAny = false; // cycle 24: a levelled perk counts its level-1 value here (today's caps) and its level excess in `lv` (added in full: realm passes MMGearStack uncapped)
         fgs.forEach((fg) => { if (fg.l > 1 && Number.isFinite(fg.base)) { list.push({ id: fg.id, v: fg.base }); const x = fg.v - fg.base; if (x > 0) { lv[fg.id] = (lv[fg.id] || 0) + x; lvAny = true; } } else list.push(fg); });
         sm = MMGearAffix.sum(list);
         if (lvAny) { sm = Object.assign({}, sm); Object.defineProperty(sm, '_lv', { value: Object.freeze(lv), enumerable: false }); }
@@ -3191,7 +3202,7 @@ class RealmArena {
   _numTxt(v, k) {
     const C = this._numC || (this._numC = new Map()); const key = Math.round(v * 10) * 8 + (k < 0 ? 7 : k); // k is -1..6
     let t = C.get(key);
-    if (t === undefined) { t = k < 0 ? `${v}!` : k > 0 ? `${v} ×${k}` : String(v); if (C.size >= 512) C.clear(); C.set(key, t); }
+    if (t === undefined) { const sv = rmCompact(v); t = k < 0 ? `${sv}!` : k > 0 ? `${sv} ×${k}` : sv; if (C.size >= 512) C.clear(); C.set(key, t); } // cycle 24: 12.5K / 3.2M
     return t;
   }
   // P2: the low graphics tier (MMPerf 'low', forced by the Low graphics setting or picked automatically; mad-maze.js publishes it in window.__mmPerf).
@@ -5136,7 +5147,8 @@ class RealmArena {
     if (!RM_STACK_ON) return false;
     let st = null; try { st = this._calcStats({ eqOverride: {} }); } catch (e) { st = null; }
     const p = st && st.stack && st.stack.power;
-    if (p && p.lv) return p.lv.raw >= p.lv.ceil - 1e-9; // cycle 24: a forge-levelled weapon has its own, higher ceiling (MMGearStack.LEVEL_CEIL)
+    if (p && p.uncapped) return false; // cycle 24 owner "There shouldn't be a cap on dps": no power cap exists with stacking on, so there is no note
+    if (p && p.lv) return p.lv.raw >= p.lv.ceil - 1e-9;
     return !!(p && p.hard > 1 && p.raw >= p.hard - 1e-9);
   }
   forgeReplaceOptions(uid, index) {
@@ -5214,7 +5226,7 @@ class RealmArena {
       b.style.cssText = 'height:auto;min-height:44px;min-width:44px;max-width:100%;white-space:normal;text-align:left;padding:6px 10px;box-sizing:border-box;overflow-wrap:anywhere';
       return b;
     };
-    const cost = (c) => `${c.dust} dust + ${c.shards} 💎`;
+    const cost = (c) => `${rmCompact(c.dust)} dust + ${rmCompact(c.shards)} 💎`; // cycle 24: compact above 10 000
     const row = () => { const r = mk('div'); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px'; return r; };
     // cycle 20 U: with the weapon power already at its cap (MMGearStack) a power perk (keen / swift / venom / blast) adds almost nothing: say so under it
     const capOn = this.powerAtCap(); const POW = (typeof MMGearStack !== 'undefined' && MMGearStack && MMGearStack.POWER_IDS) || ['keen', 'swift', 'venom', 'blast'];
@@ -5253,7 +5265,7 @@ class RealmArena {
       } else if (ask && ask.kind === 'lv' && this.forgeLevelOn()) { // cycle 24: level up one forged weapon perk (asks first, like every forge spend)
         const lo = (this.forgeLevelOptions(it.n) || []).find((x) => x.index === ask.index);
         if (lo && lo.next !== null) {
-          box.appendChild(mk('div', 'rm-forge-q', `Level up ${lo.text} to Lv ${lo.next}/${lo.max} (${lo.textNext}) for ${cost(lo.cost)}? Damage/s ${lo.dps.toFixed(1)} → ${lo.dpsNext.toFixed(1)}.`));
+          box.appendChild(mk('div', 'rm-forge-q', `Level up ${lo.text} to Lv ${lo.next}/${lo.max} (${lo.textNext}) for ${cost(lo.cost)}? Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)}.`));
           capNote(box, lo.id);
           const r = row();
           const yes = btn(`Confirm: pay ${cost(lo.cost)}`, { forgeYes: 'level', forgeIdx: ask.index, uid: it.n }); if (!lo.afford) yes.disabled = true;
@@ -5319,7 +5331,7 @@ class RealmArena {
                 const ln = mk('div', 'rm-forge-lv', lo.next === null ? `${lo.text} · Lv ${lo.l}/${lo.max} (max level)` : `${lo.text} · Lv ${lo.l}/${lo.max} → Lv ${lo.next}: ${lo.textNext}`);
                 ln.dataset.lvIdx = String(i); ln.dataset.lv = String(lo.l); box.appendChild(ln);
                 if (lo.next !== null) {
-                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${lo.dps.toFixed(1)} → ${lo.dpsNext.toFixed(1)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}`);
+                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}`);
                   dl.dataset.dps = String(lo.dps); dl.dataset.dpsNext = String(lo.dpsNext); box.appendChild(dl);
                   const name = (lo.text.split(' ')[0] || lo.id);
                   const lb = btn(`⬆ Level up ${name} → Lv ${lo.next} · ${cost(lo.cost)}${!lo.afford ? ' · not enough' : ''}`, { forgeLv: i, uid: it.n }, `Level up the forged ${lo.text} to level ${lo.next} for ${cost(lo.cost)} (asks first)`);
@@ -5873,7 +5885,7 @@ class RealmArena {
     add(ds, `${sgn(ds)}${ds} shot${Math.abs(ds) === 1 ? '' : 's'}`);
     add(dp, `${sgn(dp)}${dp} pierce`, 1, 'ui_affix_pierce');
     const pct = b.dps > 0 ? Math.round((a.dps / b.dps - 1) * 100) : 0;
-    add(pct, `${sgn(pct)}${pct}% damage/s`);
+    add(pct, `${sgn(pct)}${rmCompact(pct)}% damage/s`); // cycle 24: compact for huge gains
     add(dr, `${sgn(dr)}${dr} px range`, 10, 'ui_stat_range');
     add(dsp, `${sgn(dsp)}${dsp} px splash`, 1, 'ui_stat_splash'); // G11: only the splash styles have one
     const sNow = this.activeSets(), sNew = this.activeSets({ weapon: uid }); // GB / GW: a set this swap makes or breaks

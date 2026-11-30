@@ -97,13 +97,13 @@
   // and keeps the others. The game sums every perk through MMGearStack (power cap and soft caps). Old items with only `f` read as a 1-perk list.
   const MAX_PERKS = 3;
   // ---------- cycle 24 (owner: "stacked perks so you can max weapons to very high levels stacking perks of the same to add more dps") ----------
-  // A WEAPON perk can be levelled: the optional integer `l` on an f / fx entry (2..MAX_LEVEL; absent = level 1, so old items read as level 1). The value at
-  // level n = the level-1 value x levelMul(n) = (1 - LEVEL_R^n) / (1 - LEVEL_R) (diminishing, level 10 = 6.52x). Going from level l to l + 1 costs
-  // costFor(t, r) x LEVEL_COST_RATIO^l (geometric), so level 10 of one perk costs ~112x the first forge. Armour perks never level (cycle 19 rules).
-  // The 3-distinct-perk limit stays. The stored v stays the level-1 value (old tabs and ?stack=0 read level 1); MMGearStack gives the level excess
-  // its own ceiling (LEVEL_CEIL), everything else keeps today's caps.
-  const MAX_LEVEL = 10, LEVEL_R = 0.88, LEVEL_COST_RATIO = 1.5;
-  function levelMul(n) { const k = Number.isInteger(n) && n >= 1 ? Math.min(MAX_LEVEL, n) : 1; return (1 - Math.pow(LEVEL_R, k)) / (1 - LEVEL_R); }
+  // A WEAPON perk can be levelled: the optional integer `l` on an f / fx entry (2..MAX_LEVEL; absent = level 1, so old items read as level 1). Owner: "There
+  // shouldn't be a cap on dps", so the curve has NO finite limit: value at level n = the level-1 value x levelMul(n) = n^LEVEL_EXP (0.85: every level adds,
+  // a little less each time, and it keeps growing: Lv 10 = 7.1x, Lv 25 = 15.4x, Lv 50 = 27.8x). MAX_LEVEL 50 is a save-format bound, not a DPS cap: the
+  // limiter is the cost, costFor(t, r) x LEVEL_COST_RATIO^l (geometric x1.25) for level l -> l + 1. Armour perks never level (cycle 19 rules).
+  // The 3-distinct-perk limit stays. The stored v stays the level-1 value (old tabs and ?stack=0 read level 1).
+  const MAX_LEVEL = 50, LEVEL_EXP = 0.85, LEVEL_COST_RATIO = 1.25;
+  function levelMul(n) { const k = Number.isInteger(n) && n >= 1 ? Math.min(MAX_LEVEL, n) : 1; return Math.pow(k, LEVEL_EXP); }
   // levelOf(p) -> the stored level of a perk entry: an integer 2..MAX_LEVEL, anything else (absent, hostile, out of range) reads 1.
   function levelOf(p) { const l = p && typeof p === 'object' ? p.l : undefined; return Number.isInteger(l) && l >= 2 && l <= MAX_LEVEL ? l : 1; }
   function levelCost(t, r, l) { const b = costFor(t, r), m = Math.pow(LEVEL_COST_RATIO, l); return Object.freeze({ dust: Math.round(b.dust * m), shards: Math.round(b.shards * m) }); }
@@ -234,5 +234,5 @@
     const text = dk && sk ? `${dk} more kills of dust and ${sk} of shards` : dk ? `${dk} more kills of dust, shards are enough` : `${sk} more kills of shards, dust is enough`;
     return Object.freeze({ dustKills: dk, shardKills: sk, text: text });
   }
-  return Object.freeze({ MIN_T, MAX_PERKS, MAX_LEVEL, LEVEL_R, LEVEL_COST_RATIO, levelMul, levelOf, levelCost, levelCostTotal, levelOptions, levelUp, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
+  return Object.freeze({ MIN_T, MAX_PERKS, MAX_LEVEL, LEVEL_EXP, LEVEL_COST_RATIO, levelMul, levelOf, levelCost, levelCostTotal, levelOptions, levelUp, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
 });
