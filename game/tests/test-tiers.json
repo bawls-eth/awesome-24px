@@ -2817,5 +2817,13 @@
   "cyc24-realm-combine-epic.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc25-ui-icons-registry.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc25-icons-pixels.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
