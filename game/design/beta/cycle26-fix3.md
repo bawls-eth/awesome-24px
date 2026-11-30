@@ -1,6 +1,6 @@
 # Cycle 26 fix3 (L): enemy HP scales with the REAL forge damage (beta M5)
 
-Branch `cyc26-fix3`, cut from the integration tip 6d613f6. Not pushed. Port 9117. Cache bust `c26e` (`game/index.html` realm.js).
+Branch `cyc26-fix3`, cut from the integration tip 6d613f6, then merged with the tip 27a9d4b. Not pushed. Port 9117. Cache bust `c26e` (`game/index.html` realm.js).
 Firebase was never touched: the browser test runs offline (blockDb, every WebSocket closed) and asserts `db.attempts() === 0`. `firebase-config.js`
 and `net.js` are untouched. No save format change.
 
@@ -150,8 +150,9 @@ Full per-class tables:
 | `cyc25-power-scale` | node | 28/28, unedited | - |
 | `cyc23-power-headroom` | node | 16/16 | first failed 15/16 when realm.js had a second `MMGearStack.stack(` call; fixed in code (`levelFree` in the module), not in the test |
 | gear-balance-sim, class-weapon-sim, cyc24-forge-levels, cyc17-gear-stack, cyc19-forge-stack, cyc24-combine-epic, cyc25-gear, cyc25-armor-levels, cyc25-combine-keep, cyc25-econ, shared-mm-gear-* | node | all passed | - |
-| cyc24-realm-forge-levels, realm-boss, world-ttk, world-boss-rush | browser, one at a time, port 9117 | ALL PASSED each | - |
-| `run-all.js --only node --jobs 3` | node class | see the hand-off report | - |
+| cyc24-realm-forge-levels, cyc25-realm-forge-ui, realm-boss, world-ttk | browser, one at a time, port 9117, after merging the tip 27a9d4b | ALL PASSED each | - |
+| world-boss-rush | browser | ALL PASSED before the merge; after merging the tip 27a9d4b (cyc26-bag) it FAILS "each boss gives its normal boss bags only ... no bag left on the floor". It fails identically with realm.js and mm-gear-stack.js reverted to the tip, so the failure is on the tip (backpack 60 / bag change), not from this fix | - |
+| `run-all.js --only node --jobs 3` (after the merge) | every node-class test | 172 passed, 0 failed | - |
 
 **`cyc26-fix3-power-scale` covers:**
 - `dpsFactor` exact values: the crit cap including the path's own crit, venom <= 100%, and leech / reach / pierce / blast ignored;
