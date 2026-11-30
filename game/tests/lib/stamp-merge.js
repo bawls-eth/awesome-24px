@@ -16,7 +16,8 @@ if (!out || !sha || !first.length) { console.error('usage: stamp-merge.js --sha 
 const total = first.reduce((n, r) => n + (r.total || 0), 0);
 const firstFailed = [].concat(...first.map((r) => r.failed || []));
 const shardSolo = [].concat(...first.map((r) => r.solo || [])); // shards run without --rerun-failed, so normally empty
-const firstPassCount = total - firstFailed.length - shardSolo.length;
+const shardRetry = [].concat(...first.map((r) => r.retried || [])); // cycle 25: passed only on the one in-shard retry (run-all --retry-once)
+const firstPassCount = total - firstFailed.length - shardSolo.length - shardRetry.length;
 const soloPassed = shardSolo.slice(), stillRed = [];
 for (const f of firstFailed) {
   if (rerun && (rerun.passed || []).includes(f)) soloPassed.push(f); else stillRed.push(f);
@@ -26,9 +27,10 @@ let prev = {}; try { prev = read(out); } catch (e) { /* first stamp */ }
 const green = stillRed.length === 0;
 const sorted = (a) => a.slice().sort().join(', ');
 let notes = `${tier === 'full' ? 'Full' : 'Smoke-tier'} run on this exact sha, run as ${shards} parallel shards (--shard i/${shards} --lock-live): ${firstPassCount}/${total} on the first pass.`;
+if (shardRetry.length) notes += ` PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): ${sorted(shardRetry)}.`;
 if (soloPassed.length) notes += ` PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): ${sorted(soloPassed)}.`;
 if (stillRed.length) notes += ` STILL RED after a solo rerun (real failures): ${sorted(stillRed)}.`;
-if (!soloPassed.length && !stillRed.length) notes += ' Every suite passed on the first pass, no reruns.';
+if (!soloPassed.length && !stillRed.length && !shardRetry.length) notes += ' Every suite passed on the first pass, no reruns.';
 notes += ' Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request.';
 const doc = {
   sha, generated_utc: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
