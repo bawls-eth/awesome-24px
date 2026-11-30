@@ -2911,5 +2911,9 @@
   "cyc26-fix2-realm.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc27-quick-salvage.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

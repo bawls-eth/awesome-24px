@@ -5304,7 +5304,7 @@ class RealmArena {
     // cyc5 (b02-r3-01): Confirm salvage sleeps RM_FORGE_SAL_YES_MS after this render (the tap-chain rule is in _bindForge).
     const now = rmNowMs();
     const yesMs = Math.max(RM_FORGE_ARM_MS, RM_FORGE_SAL_YES_MS);
-    const delay = (b) => (b.dataset.forgeYes === 'salvage' ? yesMs : b.dataset.forgeYes || b.dataset.forgeSalvage ? RM_FORGE_ARM_MS : RM_ARM_MS);
+    const delay = (b) => (b.dataset.forgeYes === 'salvage' ? yesMs : b.dataset.forgeYes || b.dataset.forgeSalvage || b.dataset.forgeQuick ? RM_FORGE_ARM_MS : RM_ARM_MS);
     this._forgeArmUntil = now + RM_FORGE_ARM_MS;
     this._forgeSalYesUntil = now + yesMs;
     const ds = list.map(delay);
@@ -5639,6 +5639,8 @@ class RealmArena {
       const tg = btn(open ? '⚒ Close forge' : '⚒ Forge', { forgeOpen: it.n }, open ? 'Close the forge' : 'Open the forge for this item');
       tg.setAttribute('aria-expanded', open ? 'true' : 'false'); tg.style.gridColumn = '1 / -1'; tg.style.justifySelf = 'start';
       const cmpEl = li.querySelector('.rm-cmp'); if (cmpEl) li.insertBefore(tg, cmpEl); else li.appendChild(tg); // above the hover / long-press compare line, so showing it never moves the toggle
+      { const qsi = open ? null : this.salvageInfo(it.n); // cycle 27: one-tap "Quick salvage" on each tiered row: picks only this item and asks Sure? (the forge confirm, with the same warnings and wake delay)
+        if (qsi) { const qs = btn(`♻ Salvage ${qsi.dust}`, { forgeQuick: it.n }, `Quick salvage: this item only, for ${qsi.dust} dust (asks first)`); qs.classList.add('rm-qsalv'); qs.style.gridColumn = '1 / -1'; qs.style.justifySelf = 'start'; tg.after(qs); } }
       if (!open) return;
       li.classList.add('rm-forge-open'); // cycle 20 U: realm-ui.css gives an open-forge row one column of its own width (the forge box no longer runs past the card)
       let box = mk('div', 'rm-forge'); box.id = 'realm-bp-forge'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Forge');
@@ -5805,10 +5807,11 @@ class RealmArena {
         // a Salvage / Confirm salvage tap inside it is ignored. Taps outside a chain (Forge, then Salvage) are not affected.
         const now = rmNowMs(), inChain = Number.isFinite(this._forgeChainAt) && now - this._forgeChainAt < RM_FORGE_RHYTHM_MS;
         if (inChain || d.forgeYes === 'reforge' || d.forgeYes === 'level') this._forgeChainAt = now; // cycle 24: a level-up confirm starts a chain too
-        if (inChain && (d.forgeSalvage || d.forgeYes === 'salvage')) return; }
-      if ((d.forgeYes || d.forgeSalvage) && rmNowMs() < (this._forgeArmUntil || 0)) return; // b02-12: too soon after a re-render
+        if (inChain && (d.forgeSalvage || d.forgeQuick || d.forgeYes === 'salvage')) return; }
+      if ((d.forgeYes || d.forgeSalvage || d.forgeQuick) && rmNowMs() < (this._forgeArmUntil || 0)) return; // b02-12: too soon after a re-render
       if (d.forgeYes === 'salvage' && rmNowMs() < (this._forgeSalYesUntil || 0)) return; // cyc5: too soon after the salvage ask opened
       if (d.forgeOpen) { const u = Number(d.forgeOpen); this._forgeUid = this._forgeUid === u ? 0 : u; this._forgeAsk = null; this._gcLive = null; }
+      else if (d.forgeQuick) { this._forgeUid = Number(d.forgeQuick); this._forgeAsk = { kind: 'salvage' }; this._gcLive = null; } // cycle 27: Quick salvage on the row opens the same Sure? step as Forge > Salvage (every guard and loss warning applies)
       else if (d.forgeSalvage) this._forgeAsk = { kind: 'salvage' };
       else if (d.forgePick) this._forgeAsk = { kind: 'reforge', id: d.forgePick };
       else if (d.forgeLv !== undefined) this._forgeAsk = { kind: 'lv', index: Number(d.forgeLv) }; // cycle 24
