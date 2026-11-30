@@ -62,6 +62,12 @@
     daddy_longlegs: { code: true, cell: 16, fps: { idle: 2, move: 6 }, staged: true },
     // Cycle 16 art (G): the tarantula (5 land specimens, so +5 Sprites per cull pass like the daddy longlegs): staged the same way, wired only with ?ffstaged=1.
     tarantula: { code: true, cell: 16, fps: { idle: 2, move: 6 }, staged: true },
+    // Cycle 25 art (G): leafcutter ant, strawberry poison frog, deathstalker scorpion, desert tortoise (5 land specimens each, default-on:
+    // far resting strips are cheap since cycle 23). Cells = their W-06 SVG size (14 / 14 / 18 / 20), the ant and frog +2.
+    leafcutter_ant: { code: true, cell: 16, fps: { idle: 2, move: 8 } },
+    poison_dart_frog: { code: true, cell: 16, fps: { idle: 2, move: 6 } },
+    scorpion: { code: true, cell: 18, fps: { idle: 2, move: 6 } },
+    desert_tortoise: { code: true, cell: 20, fps: { idle: 1, move: 3 } },
   };
   // Cycle 9 art (G, original code pixel art): in-village species redrawn at the hero's density (one char = one pixel, '.' clear;
   // light top-left, dark colour-matched rim). Right view only: left = flipX, the down / caught poses reuse the profile frames.
@@ -362,6 +368,83 @@
       move_down: [
         ['................', '................', '......oo........', '.....obbo.......', '.o...oybo.......', '.pp..obbbbo...o.', '..pp.obbbbo..pp.', '....pobbyboppp..', '.....obbbbo.....', '.....oybbbo...o.', '.o...obbbbo..pp.', '.pp..obbbyo.pp..', '..pppoybbbop....', '....kwBBBBwk....', '....obBBBBbo....', '.....oooooo.....'],
         ['................', '................', '........oo......', '.......obbo.....', '.......oybo...o.', '.o...obbbbo..pp.', '.pp..obbbbo.pp..', '..pppobbybop....', '.....obbbbo.....', '.o...oybbbo.....', '.pp..obbbbo...o.', '..pp.obbbyo..pp.', '....poybbboppp..', '....kwBBBBwk....', '....obBBBBbo....', '.....oooooo.....'],
+      ],
+    },
+    // Cycle 25 art (G): the last small SVG land animals, original code art from a layout script (shaded ellipses + auto outline pass, thin legs
+    // on top), pasted as literals. Leafcutter ant 16 px (a green leaf blade held over the back; front = from above, head at the bottom),
+    leafcutter_ant: { pal: {'o': '#2c140e', 'r': '#a8421f', 'R': '#d4693a', 'h': '#f0a070', 'd': '#6e2a16', 'k': '#141218', 'l': '#3c1c12', 'g': '#3f9a38', 'G': '#7ccc58', 'n': '#245f2a', 'w': '#f2e6cc'},
+      idle_right: [
+        ['................', '....nnnnnnn.....', '...nGGGGGGGn....', '..nGGGGnnnnGn...', '..ngnnngggggn...', '...nggggggnn..ll', '....onnnooloool.', '..oohoooRRrRRRo.', '.ohhhRRoRrRRRkRo', 'ohhRRRRdrrRRRRro', 'ohRRRrrdrrRRRrdo', '.oRRrrrooooRrrdo', '..oorool.l.oooo.', '....o..l.l..l...', '.......l.l..l...', '................'],
+        ['................', '................', '....nnnnnnn.....', '...nGGGGGGGn....', '..nGGGGnnnnGn..l', '..ngnnngggggn.ll', '...nggggggloool.', '..oohoooRRrRRRo.', '.ohhhRRoRrRRRkRo', 'ohhRRRRdrrRRRRro', 'ohRRRrrdrrRRRrdo', '.oRRrrrooooRrrdo', '..oorool.l.oooo.', '....o..l.l..l...', '.......l.l..l...', '................'],
+      ],
+      move_right: [
+        ['................', '....nnnnnnn.....', '...nGGGGGGGn....', '..nGGGGnnnnGn...', '..ngnnngggggn...', '...nggggggnn..ll', '....onnnooloool.', '..oohoooRRrRRRo.', '.ohhhRRoRrRRRkRo', 'ohhRRRRdrrRRRRro', 'ohRRRrrdrrRRRrdo', '.oRRrrrooooRrrdo', '..oorool.l.oooo.', '....o..l.l..l...', '......l.l....l..', '................'],
+        ['................', '....nnnnnnn.....', '...nGGGGGGGn....', '..nGGGGnnnnGn...', '..ngnnngggggn...', '...nggggggnn..ll', '....onnnooloool.', '..oohoooRRrRRRo.', '.ohhhRRoRrRRRkRo', 'ohhRRRRdrrRRRRro', 'ohRRRrrdrrRRRrdo', '.oRRrrrooooRrrdo', '..ooroo.l..oooo.', '....o...l...ll..', '.......l......l.', '................'],
+      ],
+      idle_down: [
+        ['.......nGn......', '......nGnGn.....', '.....nGGnggn....', '....ohGGnggRo...', '....ohGGnggro...', '....ohGgnggro...', '....oRRgngrro...', '.....oRRgrro....', '.....oRRrrro....', '.....orrrrro....', '......orRro.....', '.....oRRRRRo....', '.....oRkRkro....', '.....oRRrrro....', '......odrdo.....', '.....lloooll....'],
+        ['........n.......', '......onGno.....', '.....ohGnGRo....', '....ohGGnggRo...', '....ohGGnggro...', '....ohGGnggro...', '....oRGgnggro...', '.....oRgngro....', '.....oRRgrro....', '.....orrrrro....', '......orRro.....', '.....oRRRRRo....', '.....oRkRkro....', '.....oRRrrro....', '......odrdo.....', '.....lloooll....'],
+      ],
+      move_down: [
+        ['.......nGn......', '......nGnGn.....', '.....nGGnggn....', '....ohGGnggRo...', '....ohGGnggro...', '....ohGgnggro...', '....oRRgngrro...', '.....oRRgrro....', '.....oRRrrro....', '.....orrrrro....', '......orRro.....', '.....oRRRRRo....', '.....oRkRkro....', '.....oRRrrro....', '.....lodrdo.....', '.....lloooll....'],
+        ['.......nGn......', '......nGnGn.....', '.....nGGnggn....', '....ohGGnggRo...', '....ohGGnggro...', '....ohGgnggro...', '....oRRgngrro...', '.....oRRgrro....', '.....oRRrrro....', '.....orrrrro....', '......orRro.....', '.....oRRRRRo....', '.....oRkRkro....', '.....oRRrrro....', '......odrdol....', '.....lloooll....'],
+      ],
+    },
+    // strawberry poison frog 16 px (red body, blue legs, throat pulse; front = sitting up facing the camera, hop frame lifts the body),
+    poison_dart_frog: { pal: {'o': '#2a0e16', 'r': '#d8322e', 'R': '#f2604a', 'h': '#ff9a80', 'd': '#9c1c28', 'b': '#344f9c', 'B': '#6a88d8', 'k': '#141218', 'w': '#f2e6cc', 'e': '#f2c24a'},
+      idle_right: [
+        ['................', '................', '................', '................', '.....ooooooooo..', '...ooRRRRrRReeo.', '..oRRRRRrRRrkero', '.oRRRRrrrRrrrrro', '.oRBBbrrrrrrrro.', '.oBBbbbrddhhhhho', 'oBBbbbbbddwbbwwo', 'obbbbbbdddobboo.', 'BBBBBboooooBBBBo', 'oooooo.....oooo.', '................', '................'],
+        ['................', '................', '................', '................', '.....ooooooooo..', '...ooRRRRrRReeo.', '..oRRRRRrRRrkero', '.oRRRRrrrRrrrrro', '.oRBBbrrrrrrrro.', '.oBBbbbrddhwwwho', 'oBBbbbbbddwbbwwo', 'obbbbbbdddobboo.', 'BBBBBboooooBBBBo', 'oooooo.....oooo.', '................', '................'],
+      ],
+      move_right: [
+        ['................', '................', '................', '................', '................', '.....ooooooooo..', '...ooRRRRrRReeo.', '..oRRRRRrRRrkero', '.oRRRRrrrRrrrrro', '.oRBBbrrrrrrrro.', '.oBBbbbrddhhhhho', 'oBBbbbbbddwbbwwo', 'obbbbbbdddobboo.', 'BBBBBboooooBBBBo', 'oooooo.....oooo.', '................'],
+        ['................', '.....ooooooooo..', '...ooRRRRrRReeo.', '..oRRRRRrRRrkero', '.oRRRRrrrRrrrrro', '.oRRrrrrrrrrrro.', '.oRbbrrrddhhhhho', '.obbrrrdddwbwwwo', 'oobbodddddooboo.', 'BBBo.ooooo.oboo.', 'ooo.........obBo', '.............oo.', '................', '................', '................', '................'],
+      ],
+      idle_down: [
+        ['................', '........o.......', '.....oooRooo....', '....okeRRreko...', '...oRekrrrkero..', '..oRRRrrrrrrrro.', '...orrrrrrrrro..', '..oRRrhhhhhrddo.', '..oRRrhhhhhdddo.', '..obbrhwwwhbbdo.', '..obbrrrrddbboo.', '.obbbrrddddbbbbo', '.obbbodddddBbbbo', '.obbbooooooobbbo', 'oBBBbo.....oBBBo', '.oooo.......ooo.'],
+        ['................', '........o.......', '.....oooRooo....', '....okeRRreko...', '...oRekrrrkero..', '..oRRRrrrrrrrro.', '...orrrrrrrrro..', '..oRRrhhhhhrddo.', '..oRRrwwwwwdddo.', '..obbrhwwwhbbdo.', '..obbrrrrddbboo.', '.obbbrrddddbbbbo', '.obbbodddddBbbbo', '.obbbooooooobbbo', 'oBBBbo.....oBBBo', '.oooo.......ooo.'],
+      ],
+      move_down: [
+        ['................', '........o.......', '.....oooRooo....', '....okeRRreko...', '...oRekrrrkero..', '..oRRRrrrrrrrro.', '...orrrrrrrrro..', '..oRRrhhhhhrddo.', '..oRRrhhhhhdddo.', '..obbrhwwwhbbdo.', '..obbrrrrddbboo.', '.obbbrrddddbbbbo', '.obbbodddddBbbbo', '.obbbooooooobbbo', 'oBBBbo.....oBBBo', '.oooo.......ooo.'],
+        ['.....oooRooo....', '....okeRRreko...', '...oRekrrrkero..', '..oRRRrrrrrrrro.', '...orrrrrrrrro..', '..oRRrhhhhhrddo.', '..oRRrhhhhhdddo.', '..obbrhwwwhbbdo.', '..obbrrrrddbbo..', '..obbrrddddbbo..', '.oBBBodddddBBBo.', '.oooo.ooooooooo.', 'obbbbo....obbbbo', 'BBBoo......ooBBB', 'BBBo........oBBB', 'ooo..........ooo'],
+      ],
+    },
+    // deathstalker scorpion 18 px (straw body, tail arched over the back, pincers; front = from above, pincers at the bottom),
+    scorpion: { pal: {'o': '#4a3414', 'y': '#d8b45a', 'Y': '#f4dc8e', 'd': '#a8802c', 'D': '#7c5a1e', 'k': '#141218', 's': '#6a3a1a', 'l': '#6a4c18', 'w': '#fff0c0'},
+      idle_right: [
+        ['..................', '.....o.o..........', '...ooyoyoo........', '..oyyyyydyo.......', '.oyyddodyydo......', '.oydoo.oodyo......', 'oyydo...oDso......', '.odo.....oo.......', 'oyydoo..oooooo....', '.odyyyooYYYYkyo.o.', 'oyyyddyyyYyyykyodo', '.oyddyyydyyyydDyyD', '.oydyyyddyyddddyyy', '.oyyyddddyddddoyyD', '..ooodoooooooo.ooo', '...l.ol...l.l.....', '..l...l...l..l....', '..................'],
+        ['..................', '.....o.o..........', '...ooyoyoo........', '..oyyyyydyo.......', '.oyyddodyydo......', '.oydoo.oodo.......', 'oyydo....oyo......', '.odo....oDso......', 'oyydoo..oooooo....', '.odyyyooYYYYkyo.o.', 'oyyyddyyyYyyykyodo', '.oyddyyydyyyydDyyD', '.oydyyyddyyddddyyy', '.oyyyddddyddddoyyD', '..ooodoooooooo.ooo', '...l.ol...l.l.....', '..l...l...l..l....', '..................'],
+      ],
+      move_right: [
+        ['..................', '.....o.o..........', '...ooyoyoo........', '..oyyyyydyo.......', '.oyyddodyydo......', '.oydoo.oodyo......', 'oyydo...oDso......', '.odo.....oo.......', 'oyydoo..oooooo....', '.odyyyooYYYYkyo.o.', 'oyyyddyyyYyyykyodo', '.oyddyyydyyyydDyyD', '.oydyyyddyyddddyyy', '.oyyyddddyddddoyyD', '..ooodoooooooo.ooo', '...l.ol...l.l.....', '..l...l...l..l....', '..................'],
+        ['..................', '.....o.o..........', '...ooyoyoo........', '..oyyyyydyo.......', '.oyyddodyydo......', '.oydoo.oodo.......', 'oyydo....oyo......', '.odo....oDso......', 'oyydoo..oooooo....', '.odyyyooYYYYkyo.o.', 'oyyyddyyyYyyykyodo', '.oyddyyydyyyydDyyD', '.oydyyyddyyddddyyy', '.oyyyddddyddddoyyD', '..ooodoooooooo.ooo', '...l.ol...l.l.....', '...l.l.....ll.....', '..................'],
+      ],
+      idle_down: [
+        ['........ooso......', '.......oysyo......', '.......oyyyo......', '.......oyyyo......', '.......oyDyo......', '......oyyyddo.....', '......oyydddo.....', '......oyydddo.....', '..lll.oyydddo.lll.', '.....loYYYyyol....', '.....oYYYyyydo....', '.....oYkyyykdo....', '...lloyyyydddoll..', '......oDyddDo.....', '...oooDoodooDooo..', '..oyyyo..o..oyyyo.', '.oDyyyyo...oyyyyDo', '..oDyyo.....oyyDo.'],
+        ['.........ooso.....', '........oysyo.....', '........oyyyo.....', '.......oyyyyo.....', '.......oyDyo......', '......oyyyddo.....', '......oyydddo.....', '......oyydddo.....', '..lll.oyydddo.lll.', '.....loYYYyyol....', '.....oYYYyyydo....', '.....oYkyyykdo....', '...lloyyyydddoll..', '......oDyddDo.....', '...oooDoodooDooo..', '..oyyyo..o..oyyyo.', '.oDyyyyo...oyyyyDo', '..oDyyo.....oyyDo.'],
+      ],
+      move_down: [
+        ['........ooso......', '.......oysyo......', '.......oyyyo......', '.......oyyyo......', '.......oyDyo......', '......oyyyddo.....', '......oyydddo.....', '......oyydddo.....', '..lll.oyydddo.lll.', '.....loYYYyyol....', '.....oYYYyyydo....', '.....oYkyyykdo....', '...lloyyyydddoll..', '......oDyddDo.....', '...oooDoodooDooo..', '..oyyyo..o..oyyyo.', '.oDyyyyo...oyyyyDo', '..oDyyo.....oyyDo.'],
+        ['.........ooso.....', '........oysyo.....', '........oyyyo.....', '.......oyyyyo.....', '.......oyDyo......', '......oyyyddo.....', '......oyydddo.....', '......oyydddo.....', '......oyydddo.....', '..lllloYYYyyollll.', '.....oYYYyyydo....', '...lloYkyyykdoll..', '.....oyyyydddo....', '......oDyddDo.....', '...oooDoodooDooo..', '..oyyyo..o..oyyyo.', '.oDyyyyo...oyyyyDo', '..oDyyo.....oyyDo.'],
+      ],
+    },
+    // desert tortoise 20 px (domed scute shell, head bobs / blinks in idle, legs step; front = from above, head at the bottom).
+    desert_tortoise: { pal: {'o': '#2e2214', 'b': '#7a5a34', 'B': '#a8824a', 'h': '#cfae72', 'd': '#4e3a22', 's': '#9a8a5a', 'S': '#c4b27c', 'k': '#141218', 'w': '#e8dcc0'},
+      idle_right: [
+        ['....................', '....................', '....................', '......ooooooo.......', '....oohhhhhhBoo.....', '...ohhhhhhhBBBBo....', '..ohhhhhhdBBBBBBo...', '.ohhhdhhBdBBBdBBboo.', '.ohhdddddddddddbbSSo', 'ohhhdBBBBdBBBbdbSSks', '.ohhdBBBBdBBbbdSSsss', 'ooBBdddddddddddbsssw', 'sssbbbbbbdbbbbbsssso', 'dssddddddddddddddoo.', 'ooooossssbssssssso..', '....ossssossssssso..', '....oSSSSoSSSSSSSo..', '.....oooo.ooooooo...', '....................', '....................'],
+        ['....................', '....................', '....................', '......ooooooo.......', '....oohhhhhhBoo.....', '...ohhhhhhhBBBBo....', '..ohhhhhhdBBBBBBo...', '.ohhhdhhBdBBBdBBbo..', '.ohhdddddddddddbboo.', 'ohhhdBBBBdBBBbdbbSSo', '.ohhdBBBBdBBbbdbSSds', 'ooBBdddddddddddSSsss', 'sssbbbbbbdbbbbbssssw', 'dssddddddddddddddsso', 'ooooossssbsssssssoo.', '....ossssossssssso..', '....oSSSSoSSSSSSSo..', '.....oooo.ooooooo...', '....................', '....................'],
+      ],
+      move_right: [
+        ['....................', '....................', '....................', '......ooooooo.......', '....oohhhhhhBoo.....', '...ohhhhhhhBBBBo....', '..ohhhhhhdBBBBBBo...', '.ohhhdhhBdBBBdBBboo.', '.ohhdddddddddddbbSSo', 'ohhhdBBBBdBBBbdbSSks', '.ohhdBBBBdBBbbdSSsss', 'ooBBdddddddddddbsssw', 'sssbbbbbbdbbbbbsssso', 'dssddddddddddddddoo.', 'ooooossssbssssssso..', '....ossssossssssso..', '....oSSSSoSSSSSSSo..', '.....oooo.ooooooo...', '....................', '....................'],
+        ['....................', '....................', '....................', '......ooooooo.......', '....oohhhhhhBoo.....', '...ohhhhhhhBBBBo....', '..ohhhhhhdBBBBBBo...', '.ohhhdhhBdBBBdBBboo.', '.ohhdddddddddddbbSSo', 'ohhhdBBBBdBBBbdbSSks', '.ohhdBBBBdBBbbdSSsss', 'ooBBdddddddddddbsssw', 'sssbbbbbbdbbbbbsssso', 'dssddddddddddddddoo.', 'oooossssbbbssssssso.', '...ossssooossssssso.', '...oSSSSo.oSSSSSSSo.', '....oooo...ooooooo..', '....................', '....................'],
+      ],
+      idle_down: [
+        ['........ooooo.......', '...oo..ohhhhho..oo..', '..ossoohhhdhBBoosso.', '.osssshhhhdBBBBsssso', '.ossssdddddddddsssso', '.osssshhhhdBBdBsssso', '.oSsshdhhBdBBBdbsSo.', '..oohdddddddddddbo..', '...ohhhBBBdBBbbbbo..', '...ohhBBBBdBBbbbbo..', '..ossBBBBBdBbbbbsso.', '.ossssdddddddddsssso', '.ossssBBBBdbbbbsssso', '.ossssBBBbdbbbbsssso', '.oSssooBbSssbboosSo.', '..ooo..oSSssso..oo..', '.......oSkskso......', '.......ossssso......', '........owwwo.......', '.........ooo........'],
+        ['........ooooo.......', '...oo..ohhhhho..oo..', '..ossoohhhdhBBoosso.', '.osssshhhhdBBBBsssso', '.ossssdddddddddsssso', '.osssshhhhdBBdBsssso', '.oSsshdhhBdBBBdbsSo.', '..oohdddddddddddbo..', '...ohhhBBBdBBbbbbo..', '...ohhBBBBdBBbbbbo..', '..ossBBBBBdBbbbbsso.', '.ossssdddddddddsssso', '.ossssBBBBdbbbbsssso', '.ossssBBBbdbbbbsssso', '.oSssooBbSssbboosSo.', '..ooo..oSSssso..oo..', '.......oSdsdso......', '.......ossssso......', '........owwwo.......', '.........ooo........'],
+      ],
+      move_down: [
+        ['........ooooo.......', '...oo..ohhhhho......', '..ossoohhhdhBBo.oo..', '.osssshhhhdBBBBosso.', '.ossssdddddddddsssso', '.osssshhhhdBBdBsssso', '.oSsshdhhBdBBBdssSso', '..oohdddddddddddsso.', '...ohhhBBBdBBbbbbo..', '...ohhBBBBdBBbbbbo..', '...ohBBBBBdBbbbbsso.', '..ossBdddddddddsssso', '.ossssBBBBdbbbbsssso', '.ossssBBBbdbbbbsssso', '.ossssoBbSssbboosSo.', '.oSsso.oSSssso..oo..', '..ooo..oSkskso......', '.......ossssso......', '........owwwo.......', '.........ooo........'],
+        ['........ooooo.......', '.......ohhhhho..oo..', '...oo.ohhhdhBBoosso.', '..ossohhhhdBBBBsssso', '.ossssdddddddddsssso', '.osssshhhhdBBdBsssso', '.ossssdhhBdBBBdbsSo.', '.oSssdddddddddddbo..', '..oohhhBBBdBBbbbbo..', '...ohhBBBBdBBbbbbo..', '..ossBBBBBdBbbbbbo..', '.ossssdddddddddbsso.', '.ossssBBBBdbbbbsssso', '.ossssBBBbdbbbbsssso', '.oSssooBbSssbbosssso', '..ooo..oSSssso.osSo.', '.......oSkskso..oo..', '.......ossssso......', '........owwwo.......', '.........ooo........'],
       ],
     },
   };
