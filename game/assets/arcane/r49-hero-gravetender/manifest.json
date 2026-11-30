@@ -1,0 +1,63 @@
+{
+  "name": "R49 gravetender idle design WIP",
+  "frame_size": 256,
+  "assets": [
+    {
+      "id": "gravetender_idle_down",
+      "category": "character",
+      "class": "gravetender",
+      "action": "idle",
+      "dir": "down",
+      "path": "characters/gravetender/gravetender_idle_down.png",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "gravetender_idle_up",
+      "category": "character",
+      "class": "gravetender",
+      "action": "idle",
+      "dir": "up",
+      "path": "characters/gravetender/gravetender_idle_up.png",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "gravetender_idle_right",
+      "category": "character",
+      "class": "gravetender",
+      "action": "idle",
+      "dir": "right",
+      "path": "characters/gravetender/gravetender_idle_right.png",
+      "frames": 4,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept"
+    }
+  ]
+}

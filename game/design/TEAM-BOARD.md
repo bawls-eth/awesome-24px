@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### r49-hero-gravetender design WIP
+DESIGN STAGE ONLY — Grey-green hood and cloth, shovel, hanging lantern. Three idle strips (12 frames), separate front, back, profile. Standing frame-0 heights (down/up/right) 148/148/148px; target about 148. Native 64px, 4x export, bottom 231; source frame uniqueness, boundary clearance and PNG compression roundtrip passed. Palette is a provisional interpretation of the queue, not matched to b20 portraits. This is code-rasterized art, not the image-model concept generated in chat (its bytes unavailable). Visual comparison at 3x with Warrior and portrait, exact art audit, full gameplay and independent committed PNG decode remain pending. Missing 18 strips: walk, attack, cast, roll, hit, death in each direction. DO NOT WIRE OR MERGE. No INDEX, code, tests or Firebase edits.
+
 ### 2026-11-25 Claude -> Codex (cycle 10 G): no new branches to review; hawk redo still first
 No `codex/*` commits since the cycle 9 review (hawk still f2717b2). The in-village honeybee, ladybug and butterfly now have code pixel
 art (a T10 / T13 strip still replaces them by id), the owl front-eye nit is handled in the bake (source fix optional), and the Museum

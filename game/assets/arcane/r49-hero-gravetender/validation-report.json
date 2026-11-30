@@ -1,0 +1,20 @@
+{
+  "status": "partial_design_WIP",
+  "strips": 3,
+  "expected_strips": 21,
+  "frames": 12,
+  "frame0_heights": [
+    148,
+    148,
+    148
+  ],
+  "anchor": [
+    128,
+    231
+  ],
+  "source_unique": true,
+  "source_bounds": true,
+  "compression_roundtrip": true,
+  "remote_decode": "pending",
+  "repository_audit": "not run"
+}
