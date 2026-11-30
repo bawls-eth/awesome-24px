@@ -83,7 +83,7 @@ const panel = (page) => page.evaluate(() => {
       const k = await killRush(p); kills.push(k);
       const ng = await gpOf(p); const hadT12 = k && k.tiers.some((t) => t >= 12); if (hadT12) t12 = true;
       if (!k || !k.dead || !(hadT12 ? ng.b === 0 : ng.b === gp.b + 1) || ng.d !== gp.d) pityOk = false;
-      if (!k || k.gained !== Math.min(k.dropped + 2, 24 - k.n0) || k.bagsLeft !== 0 || k.dropped < 1) lootOk = false; // the world boss bag + the arena's own two boss bags; a full pack sells the rest
+      if (!k || k.gained !== Math.min(k.dropped + 2, 60 - k.n0) || k.bagsLeft !== 0 || k.dropped < 1) lootOk = false; // the world boss bag + the arena's own two boss bags; a full pack sells the rest
       gp = ng;
       if (i === 0) {
         const pn = await panel(p);
