@@ -918,6 +918,17 @@
       "source": "codex",
       "branch": "codex/t02-buster",
       "note": "Base 39 frames; palette variants pending; WIP audit not run"
+    },
+    {
+      "id": "t02-frosty",
+      "label": "Town Frosty / pudgypenguins",
+      "path": "assets/arcane/t02-frosty",
+      "manifest": "assets/arcane/t02-frosty/manifest.json",
+      "files": 13,
+      "status": "provisional",
+      "source": "codex",
+      "branch": "codex/t02-frosty",
+      "note": "Base 39 frames; palette variants pending; WIP audit not run"
     }
   ]
 }
