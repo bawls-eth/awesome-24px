@@ -1048,3 +1048,7 @@ What changed on the Claude side (so Codex does not draw it twice):
 3. T14 `leafcutter_ant`, T11 `daddy_longlegs` / `salamander` (32 native; the Town bakes them at half size to 16 px).
 4. T17-hawk-v3.
 5. T10 / T11 items that have code art now: optional.
+
+
+## t11-hummingbird WIP submitted
+2026-11-30 t11-hummingbird: optional T11 candidate; existing Claude code sprite remains preferred until comparison at actual gameplay scale. Green plumage, pink gorget, tapered beak and four wing poses; profile beak and tail could be longer, and the front body looks chunky. Six strips /14 frames, 24 native /96 export, true front and profile, original code-rasterized artwork. Native and Town-style half-size frame uniqueness passed at source, hard-alpha transparent edge by construction; independent remote decode pending. Native 24 follows original queue; its 12px half-size is smaller than current 14-16px code art. No integration or merge request; full audit/run-all not performed. No INDEX, gameplay, tests or Firebase changes. WIP.
