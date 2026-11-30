@@ -1,0 +1,10 @@
+{
+  "status": "WIP",
+  "strips": 6,
+  "frames": 14,
+  "source_native_distinct": true,
+  "source_half_distinct": true,
+  "remote": "pending",
+  "repository_audit": "not run",
+  "repository_tests": "not run"
+}
