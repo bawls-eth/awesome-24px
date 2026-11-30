@@ -30,12 +30,17 @@
   const slotOf = (id) => (id.indexOf('arm_') === 0 ? 'armor' : 'weapon');
 
   const dustFor = (t, r) => 1 + (t || 0) * (1 + r);
-  // salvage(item) -> frozen { dust, t, r, soulbound } or null. Soulbound items may be salvaged. The caller removes the item and adds the dust.
-  function salvage(item) {
+  // cycle 25 D (economy study, beta/cycle25-econ.md): with the any-rarity combine (cycle 24) three equal items fuse into one that salvages for only
+  // 67 / 50 / 44% of their dust (g = 1 / 2 / 3 / 4 per rarity). With opts.stack (the Realm passes it only while gear stacking is on) dust = 1 + t x g[r],
+  // g = 1 / 2 / 4 / 7: a combine keeps 67 / 67 / 58%. Common and Uncommon are unchanged; no opts (and ?stack=0) = the old numbers exactly.
+  const DUST_G_STACK = Object.freeze([1, 2, 4, 7]);
+  const dustForStack = (t, r) => 1 + (t || 0) * DUST_G_STACK[Math.max(0, Math.min(3, r | 0))];
+  // salvage(item[, { stack }]) -> frozen { dust, t, r, soulbound } or null. Soulbound items may be salvaged. The caller removes the item and adds the dust.
+  function salvage(item, opts) {
     const c = view(item);
     if (!c) return null;
     const t = c.t || 0;
-    return Object.freeze({ dust: dustFor(t, c.r), t: t, r: c.r, soulbound: MMGear.soulbound(t) });
+    return Object.freeze({ dust: opts && opts.stack === true ? dustForStack(t, c.r) : dustFor(t, c.r), t: t, r: c.r, soulbound: MMGear.soulbound(t) });
   }
 
   // lvl (cycle 24, optional, weapon perks only): the perk level; the value is the level-1 value x levelMul(lvl) on the same unit grid.
@@ -234,5 +239,5 @@
     const text = dk && sk ? `${dk} more kills of dust and ${sk} of shards` : dk ? `${dk} more kills of dust, shards are enough` : `${sk} more kills of shards, dust is enough`;
     return Object.freeze({ dustKills: dk, shardKills: sk, text: text });
   }
-  return Object.freeze({ MIN_T, MAX_PERKS, MAX_LEVEL, LEVEL_EXP, LEVEL_COST_RATIO, levelMul, levelOf, levelCost, levelCostTotal, levelOptions, levelUp, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
+  return Object.freeze({ DUST_G_STACK, MIN_T, MAX_PERKS, MAX_LEVEL, LEVEL_EXP, LEVEL_COST_RATIO, levelMul, levelOf, levelCost, levelCostTotal, levelOptions, levelUp, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
 });

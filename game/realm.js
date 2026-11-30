@@ -51,6 +51,7 @@ const RM_HAZARD_R = 46;
 const RM_LAVA_DAMAGE = 5; const RM_LAVA_TICK = 0.7; const RM_ICE_SLOW = 0.55;
 const RM_DRIFTER_COLORS = { wisp: '#8fb8ff', cinder: '#ffa04a', puff: '#eaf6ff' };
 const RM_SHOP_MULT = 8; // shop price = the item's sell value x this
+const RM_SHOP_RARE_STACK = 96; // cycle 25 D: with gear stacking on a Rare costs this (was sell 15 x 8 = 120): Uncommon 56 + 2 Commons 48 = 104 already combines into a Rare, so 120 was never worth buying. ?stack=0 keeps 120.
 const RM_COMBINE_COUNT = 3; // identical items (same gear, same rarity) fuse into one of the next rarity
 const RM_SHOP_UNLOCK = [0, 2, 5]; // best wave needed before the shop stocks Common / Uncommon / Rare
 const RM_SHOP_UNLOCK_LV = [1, 4, 8]; // world mode (no waves): the hero level that also unlocks them (either one unlocks; never fewer items than before)
@@ -249,6 +250,7 @@ function rmCompact(v) {
   const [d, u] = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
   return `${n < 0 ? '-' : ''}${Math.round(a / d * 10) / 10}${u}`;
 }
+function rmShopPrice(r) { const rar = RM_RARITIES[r]; return RM_STACK_ON && r === 2 ? RM_SHOP_RARE_STACK : rar.sell * RM_SHOP_MULT; } // cycle 25 D: the one shop price rule (stack on: Rare 96)
 function rmArmorStats(id, t, r) { return MMGear.armorStats(id, t, r, RM_STACK_ON ? { epic: true } : undefined); }
 const RM_EPIC_EXTRA = Object.freeze({
   heartcharm: Object.freeze({ key: 'mend', v: 0.3, text: '+0.3 HP/s regen' }), // through the MMGearStack mend curve (knee 1.2, ceiling 1.38)
@@ -3927,12 +3929,12 @@ class RealmArena {
   // Offers: every item at each rarity your best wave has unlocked, priced at sell value x RM_SHOP_MULT. Fixed stock, no luck.
   shopStock() {
     const best = this.save.bestWave; const out = []; const wc = this._worldCopy(); const lv = this.save.level;
-    RM_RARITIES.forEach((rar, r) => { if (r < RM_SHOP_UNLOCK.length && (best >= RM_SHOP_UNLOCK[r] || (wc && lv >= RM_SHOP_UNLOCK_LV[r]))) RM_BASE_ITEMS.forEach((def) => out.push({ id: def.id, r, price: rar.sell * RM_SHOP_MULT })); });
+    RM_RARITIES.forEach((rar, r) => { if (r < RM_SHOP_UNLOCK.length && (best >= RM_SHOP_UNLOCK[r] || (wc && lv >= RM_SHOP_UNLOCK_LV[r]))) RM_BASE_ITEMS.forEach((def) => out.push({ id: def.id, r, price: rmShopPrice(r) })); });
     // S12: with an active hero, the styled weapons of the hero's family at the same unlocked rarities (never Epic), sell value x RM_SHOP_MULT.
     const fam = RM_WPN_ITEMS.length && this.heroClass() && typeof MMWeapons !== 'undefined' ? MMWeapons.familyOf(this.heroClass()) : null;
     if (fam) {
       const rs = []; out.forEach((o) => { if (rs.indexOf(o.r) < 0) rs.push(o.r); });
-      rs.forEach((r) => RM_WPN_ITEMS.forEach((def) => { if (def.family === fam) out.push({ id: def.id, r, price: RM_RARITIES[r].sell * RM_SHOP_MULT }); }));
+      rs.forEach((r) => RM_WPN_ITEMS.forEach((def) => { if (def.family === fam) out.push({ id: def.id, r, price: rmShopPrice(r) }); }));
     }
     // Armour: the hero's armour family. The tier follows the rarity unlock (Common t1, Uncommon t3, Rare t5 = bands 1/2/3, gates 1/4/8), never Epic,
     // and a row shows only once the hero level meets that tier's gate, so a bought piece can always be worn. Same price rule as every other row.
@@ -3941,7 +3943,7 @@ class RealmArena {
     if (ids) {
       const rs = []; out.forEach((o) => { if (rs.indexOf(o.r) < 0) rs.push(o.r); });
       const hl = this.heroGateLevel();
-      rs.forEach((r) => { const t = r * 2 + 1; const aid = ids[r]; const row = MMGear.TIERS && MMGear.TIERS[t - 1]; if (aid && RM_ITEM_BY_ID[aid] && row && hl >= row.gate) out.push({ id: aid, r, price: RM_RARITIES[r].sell * RM_SHOP_MULT, t }); });
+      rs.forEach((r) => { const t = r * 2 + 1; const aid = ids[r]; const row = MMGear.TIERS && MMGear.TIERS[t - 1]; if (aid && RM_ITEM_BY_ID[aid] && row && hl >= row.gate) out.push({ id: aid, r, price: rmShopPrice(r), t }); });
     }
     return out;
   }
@@ -3950,7 +3952,7 @@ class RealmArena {
     const sv = this.save;
     if (!Object.prototype.hasOwnProperty.call(RM_ITEM_BY_ID, id) || !Number.isInteger(r) || r < 0 || r >= RM_RARITIES.length) return false;
     if (!this.shopStock().some((o) => o.id === id && o.r === r)) return false;
-    const price = RM_RARITIES[r].sell * RM_SHOP_MULT;
+    const price = rmShopPrice(r);
     if (sv.shards < price || sv.items.length >= RM_BACKPACK) return false;
     sv.shards -= price; sv.items.push(rmTagged(RM_ITEM_BY_ID[id].arm ? { n: sv.nextUid++, id, r, t: r * 2 + 1 } : { n: sv.nextUid++, id, r }));
     if (rmShopPinGet() === `${id}:${r}`) { rmShopPinSet(null); this._pinKey = ''; } // ID-56: the goal is bought, the pin clears silently
@@ -3990,7 +3992,7 @@ class RealmArena {
     const sv = this.save; const def = RM_ITEM_BY_ID[id]; const rar = RM_RARITIES[r];
     // cyc9 S: an id / rarity that does not resolve (a stale or edited button) used to return here with no answer at all
     if (!def || !rar) { this._shopMsg = 'That is not for sale right now.'; this.renderShop(); return false; }
-    const price = rar.sell * RM_SHOP_MULT; const n0 = sv.items.length;
+    const price = rmShopPrice(r); const n0 = sv.items.length;
     const ok = this.buy(id, r);
     // cyc9 S: buy() persists through _persist; when that write fails (storage full or blocked) the only warning was a canvas notice drawn
     // BEHIND this 85% overlay, so the panel said "Bought" while the buy would be gone after a reload. Say it here; the next good save writes it.
@@ -5023,7 +5025,7 @@ class RealmArena {
     if (!this.forgeOn()) return null;
     const it = this.save.items.find((x) => x.n === uid);
     if (!it || !it.t) return null;
-    let r = null; try { r = MMGearForge.salvage(this._forgeView(it)); } catch (e) { r = null; }
+    let r = null; try { r = MMGearForge.salvage(this._forgeView(it), RM_STACK_ON ? { stack: true } : undefined); } catch (e) { r = null; }
     return r && Number.isInteger(r.dust) && r.dust > 0 ? r : null;
   }
   // salvage(uid) -> the dust gained, or 0. The item leaves the backpack (and its slot).
