@@ -1,9 +1,9 @@
 {
-  "sha": "473a0c62ed410653b3252f636ba59ba06c715982",
-  "generated_utc": "2026-11-30T01:15:07Z",
+  "sha": "dd5e666d56d1fd324076cf41f38a1115ca66463d",
+  "generated_utc": "2026-11-30T02:34:05Z",
   "full_suite_green": true,
   "beta_green": null,
-  "suites_passed": 684,
-  "suites_total": 684,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 675/684 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): arena-world-hooks.test.js, beta-g08-provoke.test.js, beta-r4-b08-passive-2min.test.js, cyc1-art-isles-hitflash.test.js, cyc12-lead-realm-listeners.test.js, cyc16-ui-isles-toast.test.js, cyc3-ui-landscape-audit.test.js, cyc6-art-realm-hit-cue.test.js, realm-access2.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 689,
+  "suites_total": 689,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 683/689 on the first pass. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): a11y-viewport-sweep.test.js, beta-r4-b08-passive-2min.test.js, cyc1-art-isles-hitflash.test.js, dungeon-pickups.test.js, realm-access2.test.js, realm-team.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
