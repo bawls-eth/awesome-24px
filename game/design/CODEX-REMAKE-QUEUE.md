@@ -1345,3 +1345,10 @@ Cycle 7 Mocha v3 emote redo: three strips/10 frames, all distinct within strip; 
 
 ## Codex Mocha v4 — partial, variants delivered
 Mocha v4 WIP: added vil_coolcats_var0..8 (nine 128x128 idle-down palette samples) and palette.json named ramps / source-to-target maps for all colors present in idle-down. Existing 13 animation strips untouched. Original idle frame decoded, 4x pixel blocks and hard alpha checked; native 32x32 silhouette retained, baseline 119 for every sample, 12 opaque colors per PNG. Variant sheet reviewed at 1x and 3x on all three required backgrounds; no old-avatar comparison, animated walk grid, ankle repair, extra animation-only color mapping, runtime variant wiring, independent PNG decode of new blobs or full repository audit/tests yet. Git DNS unavailable; connector push only. No code changes. Do not merge yet.
+
+## Codex Town Buster submitted
+Town Buster (doge): original shiba with curled tail, blue sports vest, cream muzzle, four directions and emotes; 13 strips/39 cells, 32 native/128 output, eye line approx 11 and feet row 29. Native bounds checked; 4x hard-alpha construction. Walk passing poses repeat and profile left mirrored; asymmetric vest detail, nine recolors, old/new multi-background comparison, GIF/APNG, full audit, independent PNG decode/hash comparison and gameplay review remain pending. No code/tests/Firebase changes.
+
+
+## Codex Buster v2
+Cycle 7 Buster WIP partial redo: six strips/20 frames revised. Preserved original head and tail curl, replaced side torso with narrow chest profile, one visible arm, angled near/far leg movement and side-specific tail detail. Front/rear strides alternate and all four walk frames distinct. Native bounds, hard alpha, baseline 119 and source/output PNG roundtrip checks passed. Contact sheet reviewed: some side passing poses read as a single leg and feet could be less thin; polish before acceptance. Emotes/sleep, nine variants, animated grid, old/new background comparison, independent SHA calculation and full repository audit remain outstanding. No code changes.
