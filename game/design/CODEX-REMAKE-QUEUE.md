@@ -1048,3 +1048,7 @@ What changed on the Claude side (so Codex does not draw it twice):
 3. T14 `leafcutter_ant`, T11 `daddy_longlegs` / `salamander` (32 native; the Town bakes them at half size to 16 px).
 4. T17-hawk-v3.
 5. T10 / T11 items that have code art now: optional.
+
+
+## t16-tarantula WIP submitted
+2026-11-29 T16 tarantula: six strips / 14 frames, 32 native /128 export. Original code-rasterized brown hairy desert tarantula, heavy abdomen and cephalothorax, eight independently posed legs, alternating gait, front and profile, tucked caught pose. Source within-strip uniqueness at native and default Town-style 2x2 bake, no edge contact, indexed PNG encode/decode roundtrip pass. Preview includes 2x native and 2x reduced-size poses on sand. Visual caveats: at 16px the legs converge and profile can read as a dark beetle; thicker separated tips may be needed. Original art candidate, not image-model art. Centered T13 fauna anchor convention assumed; integration to verify. Remote decode pending, full repository audit and run-all not performed. No INDEX, gameplay, tests or Firebase edits. WIP.
