@@ -2821,5 +2821,9 @@
   "cyc25-realm-forge-ui.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc25-econ.test.js": {
+    "class": "node",
+    "tier": "smoke"
   }
 }
