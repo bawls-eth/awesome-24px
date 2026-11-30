@@ -194,3 +194,9 @@ Owner request "Add quick salvage feature, select only one you want": every tiere
 
 ## Cycle 27b pushed (stamp 714/714 on 293eff2)
 Owner request "tap a bunch and salvage at once": the Realm backpack has "Select several to salvage": a Select button per salvageable unworn row (worn pieces show a disabled "Worn"), a bar with the count and dust, Tick all unworn / Clear / Done, and one Sure? step ("Salvage N for D dust", forged-perk and Epic pieces named in amber, a rushed double-tap on Confirm does nothing). salvageMany() takes exactly the ticked pieces in one save and never a worn one. Test cyc27-multi-salvage (desktop + phone). Next: merge the 66 Codex art branches (assets only) and the old docs branches.
+
+## Cycle 27c pushed (stamp 714/714 on 6aafea7)
+Owner: "Merge all". Merged 63 `codex/*` art branches (assets only under game/assets/arcane/<topic>/ plus the three design notes; no code): hero art for punk / graveTender / trickster / shadowPaw, boss art (lich_king etc.), realm / isles terrain, props, town villagers and fauna. INDEX.json batches and the board / queue notes were combined by hand without dropping entries. Also merged the docs-only branches cyc25-forgeui and r4-d5.
+- Held back: codex/w06-puffwool (unaudited WIP redraw of the live Puffwool; it broke isle-meadow-art 3b, merge reverted), codex/t17-hawk (its hawk frames conflict with a branch already merged), dev-qa-integ (old diverged integration branch, not merged blind).
+- Test change: art-integration skips category `villager` frames (loaded by the Town villager loader) in the class-registry check, same as saddle overlays; class coverage is unchanged.
+- Note: the new art is not wired into the game yet except where its loader already reads INDEX.json; wiring is a separate step.
