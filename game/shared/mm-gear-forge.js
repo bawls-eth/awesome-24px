@@ -105,7 +105,7 @@
   // A WEAPON perk can be levelled: the optional integer `l` on an f / fx entry (2..MAX_LEVEL; absent = level 1, so old items read as level 1). Owner: "There
   // shouldn't be a cap on dps", so the curve has NO finite limit: value at level n = the level-1 value x levelMul(n) = n^LEVEL_EXP (0.85: every level adds,
   // a little less each time, and it keeps growing: Lv 10 = 7.1x, Lv 25 = 15.4x, Lv 50 = 27.8x). MAX_LEVEL 50 is a save-format bound, not a DPS cap: the
-  // limiter is the cost, costFor(t, r) x LEVEL_COST_RATIO^l (geometric x1.25) for level l -> l + 1. Armour perks never level (cycle 19 rules).
+  // limiter is the cost, costFor(t, r) x LEVEL_COST_RATIO^l (geometric x1.25) for level l -> l + 1. Armour perks did not level until cycle 25 (see below: they level too now).
   // The 3-distinct-perk limit stays. The stored v stays the level-1 value (old tabs and ?stack=0 read level 1).
   // cycle 25 (owner: "Fix armour upgrade levels"): with the optional last argument o = { armor: true } (realm.js passes it with gear stacking on) ARMOUR
   // perks level too, with the same curve, cost and limits. Without it (every old caller, ?stack=0) armour perks read level 1, exactly as before.

@@ -3273,13 +3273,19 @@
       const st = document.createElement('style'); st.id = 'rw-gear-coach-css';
       st.textContent = '#rw-gear-coach{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;box-sizing:border-box;width:min(360px,calc(100vw - 12px));'
         + 'max-height:44vh;overflow:auto;padding:8px;background:#1c1830;border:2px solid #c9a7ff;border-radius:6px;color:#fff;font:13px/1.35 monospace;box-shadow:0 2px 0 #000;overflow-wrap:anywhere}'
-        + '#rw-gear-coach[hidden]{display:none}#rw-gear-coach p{margin:0 0 6px}#rw-gear-coach .gc-row{display:flex;gap:6px}'
+        + '#rw-gear-coach[hidden],#rw-gear-coach.gc-under{display:none}#rw-gear-coach p{margin:0 0 6px}#rw-gear-coach .gc-row{display:flex;gap:6px}'
         + '#rw-gear-coach button{flex:1 1 0;min-width:44px;min-height:44px;font:12px/1.25 monospace;color:#fff;background:#3a2f63;border:2px solid #8f7ad6;border-radius:4px;padding:4px;cursor:pointer}'
         + '#rw-gear-coach button:focus-visible{outline:3px solid #ffe27a;outline-offset:1px}#rw-gear-coach .gc-skip{background:#2a2440;border-color:#5d5180}'
         + '@media (max-width:300px),(max-height:480px){#rw-gear-coach{padding:6px;font-size:12px}}';
       document.head.appendChild(st); document.body.appendChild(gcEl); // on the body (not the overlay): the HUD links (Daily z 32, compass z 33) are body-level and would sit over a card inside the overlay's stacking context
     }
-    function gcBlocked() { // the first-ten-minutes flow comes first: no tip while the coach, the ID-55 card or the Dash card is up or still due
+    // cycle 27 fix A (F7 / B3-06): the tip sits on the body (z 60), above the Menu / pack / shop dialogs, so it hid Resume, the close button and seven HUD buttons at 195 wide.
+    // While any realm panel (.rm-panel: menu, pack, shop, forge host ...) is open it is not drawn at all (class gc-under, display:none) and no new tip opens; it comes back when the panel closes.
+    function gcPanelUp() { const ov = document.getElementById('realm-overlay'); if (!ov) return false; const ps = ov.querySelectorAll('.rm-panel, [role="dialog"]'); for (let i = 0; i < ps.length; i++) { const e = ps[i]; if (!e.classList.contains('hidden') && e.style.display !== 'none' && e.getClientRects().length) return true; } return false; }
+    function gcSync() { gcEl.classList.toggle('gc-under', gcPanelUp()); }
+    if (GC_ON) { try { const ov = document.getElementById('realm-overlay'); if (ov && typeof MutationObserver === 'function') new MutationObserver(gcSync).observe(ov, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); } catch (e) { /* cosmetic */ } }
+    function gcBlocked() {
+      if (gcPanelUp()) return 'panel'; // the first-ten-minutes flow comes first: no tip while the coach, the ID-55 card or the Dash card is up or still due
       const tut = window.__mmTutorial; if (tut) { try { if (!tut.state().s.finished) return 'tutorial'; } catch (e) { return 'tutorial'; } }
       if (fe.ok === 1 && !feDone) return 'firstend';
       if (feOpen || jh.on || b1.open) return 'card';
@@ -3300,7 +3306,7 @@
       const ok = document.createElement('button'); ok.type = 'button'; ok.id = 'rw-gc-ok'; ok.textContent = 'Got it'; ok.addEventListener('click', () => gcClose('ok'));
       const sk = document.createElement('button'); sk.type = 'button'; sk.id = 'rw-gc-skip'; sk.className = 'gc-skip'; sk.textContent = 'Skip tips'; sk.setAttribute('aria-label', 'Skip all gear tips'); sk.addEventListener('click', () => gcClose('skip'));
       row.append(ok, sk); gcEl.append(p, row); gcEl.dataset.tip = id;
-      gcEl.hidden = false; gc.open = true; gc.id = id; gc.vis = 0; gc.sec = 0.5; window.addEventListener('keydown', onGcKey, true);
+      gcEl.hidden = false; gc.open = true; gc.id = id; gcSync(); gc.vis = 0; gc.sec = 0.5; window.addEventListener('keydown', onGcKey, true);
       gcClear();
       try { ok.focus({ preventScroll: true }); } catch (e) { ok.focus(); }
     }

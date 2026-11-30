@@ -36,6 +36,9 @@ check('tip epic names the top rarity', tip('epic').indexOf(RM.rar[RM.rar.length 
 check('guide combine uses the count and the top rarity', guide.combine.indexOf('Combine ' + RM.combine + ' items') === 0 && guide.combine.indexOf('up to ' + RM.rar[RM.rar.length - 1]) > 0, guide.combine);
 check('guide forge uses MMGearForge.MAX_PERKS', guide.forge.indexOf('up to ' + Forge.MAX_PERKS + ' perks') > 0, guide.forge);
 check('guide levels uses MAX_LEVEL and the cost ratio', guide.levels.indexOf('Lv ' + Forge.MAX_LEVEL) > 0 && guide.levels.indexOf(Forge.LEVEL_COST_RATIO + 'x') > 0, guide.levels);
+// cycle 27 fix A (F3): armour perks DO level (cycle 25); the guide must not say they do not, and must say they do
+check('guide levels does not claim that armour perks do not level', !/do(es)? not level|never level/i.test(guide.levels), guide.levels);
+check('guide levels says armour perks level too (weapon perks add damage, armour perks add defence)', /Armour perks level too/.test(guide.levels) && /defence/.test(guide.levels), guide.levels);
 // the printed cost ratio is the real one: two consecutive level-up costs differ by LEVEL_COST_RATIO (a rounded integer cost, so within rounding)
 { const a = Forge.levelCost(12, 3, 5), b = Forge.levelCost(12, 3, 6); const r = b.dust / a.dust; check('real level-up cost ratio equals the printed ' + Forge.LEVEL_COST_RATIO, Math.abs(r - Forge.LEVEL_COST_RATIO) < 0.01, r); }
 check('Lv ' + Forge.MAX_LEVEL + ' is the real top: levelMul clamps there and levelOf rejects above', Forge.levelOf({ l: Forge.MAX_LEVEL }) === Forge.MAX_LEVEL && Forge.levelOf({ l: Forge.MAX_LEVEL + 1 }) === 1 && Forge.levelMul(Forge.MAX_LEVEL + 5) === Forge.levelMul(Forge.MAX_LEVEL));

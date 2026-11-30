@@ -550,6 +550,10 @@ html body #rw-more-btn.rw-more-warn::after { content: '!'; position: absolute; t
   #realm-bp-list li:not(.rm-forge-open) > button.cb { grid-column: 1 / -1; }
   #realm-bp-list li:not(.rm-forge-open) .st, #realm-bp-list li:not(.rm-forge-open) .rm-afx-i { white-space: normal !important; overflow-wrap: anywhere; }
 }
+/* cycle 27 fix A (F5): long affix / forged-perk text ("Venom +100.8% status chance (forged, Lv 20/50)") was cut by the card edge at 1280 (the span carries an inline
+   nowrap): at every width the affix column may shrink and wrap inside the row, nothing is clipped. */
+#realm-bp-list li .rm-afx, #realm-bp-list li .st { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+#realm-bp-list li .rm-afx-i { white-space: normal !important; overflow-wrap: anywhere; }
 /* ===== end cycle 25 U ===== */
 /* ===== cyc25-U: touch controls (test: game/tests/cyc25-u-touch.test.js) =====
    1. The play surface never scrolls or zooms: touch-action none on the canvas, both sticks and the ability buttons (the buttons were

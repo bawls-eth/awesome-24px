@@ -2935,5 +2935,9 @@
   "cyc27-fixc-ui.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc27-fixa-gear.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
