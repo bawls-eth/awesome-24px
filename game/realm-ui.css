@@ -495,3 +495,5 @@ html body #rw-more-btn.rw-more-warn::after { content: '!'; position: absolute; t
 #realm-bp-list li.rm-forge-open .rm-afx-i { white-space: normal !important; }
 /* cycle 20 U: the "Power is at its cap" line under a power perk in the Forge (12 px, readable on the dark forge box) */
 #realm-bp-forge .rm-forge-cap { font-size: 12px; line-height: 1.35; color: var(--px-9, #ffa300); margin: -2px 0 2px; overflow-wrap: anywhere; }
+/* cycle 25 S (cyc25-gear): the "This loses <perk> Lv N" warning on a forge Replace (12 px, warm, wraps at 195 px) */
+#realm-bp-forge .rm-forge-lvloss { font-size: 12px; line-height: 1.35; color: var(--px-9, #ffa300); font-weight: 700; margin: 2px 0 4px; overflow-wrap: anywhere; }

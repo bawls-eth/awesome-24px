@@ -2817,5 +2817,13 @@
   "cyc24-realm-combine-epic.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc25-gear.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc25-realm-gear.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
