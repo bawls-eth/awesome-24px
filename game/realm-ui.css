@@ -587,3 +587,11 @@ html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-abilities { ri
 #realm-bp-list .rm-cb-sure { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; font-weight: 700; color: var(--px-9, #ffa300); overflow-wrap: anywhere; min-width: 0; }
 #realm-bp-list .rm-cb-yes, #realm-bp-list .rm-cb-no { min-height: 44px; min-width: 44px; font-size: 12px; }
 #realm-bp-list li.cbr button.eq.rm-cb-yes, #realm-bp-list li.cbr button.eq.rm-cb-no { grid-column: 1 / -1; grid-row: auto; width: 100%; order: 3; }
+/* ---------- cycle 25 D (coach): gear tips + Gear guide. Appended block; nothing above changed. 12 px text, 44 px targets, no animation (reduce motion needs nothing). ---------- */
+.rm-gear-tip { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 2px solid #c9a7ff; border-radius: 6px; background: #1c1830; color: #fff; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.rm-gear-tip button.fg { flex: 1 1 0; text-align: center !important; }
+.rm-guide { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.rm-guide.hidden { display: none; }
+.rm-guide-row { margin: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.rm-guide-row b { color: #d2a8ff; }
+@media (max-width: 300px) { .rm-guide-row { font-size: 12px; } }

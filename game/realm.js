@@ -52,6 +52,7 @@ const RM_LAVA_DAMAGE = 5; const RM_LAVA_TICK = 0.7; const RM_ICE_SLOW = 0.55;
 const RM_DRIFTER_COLORS = { wisp: '#8fb8ff', cinder: '#ffa04a', puff: '#eaf6ff' };
 const RM_SHOP_MULT = 8; // shop price = the item's sell value x this
 const RM_SHOP_RARE_STACK = 96; // cycle 25 D: with gear stacking on a Rare costs this (was sell 15 x 8 = 120): Uncommon 56 + 2 Commons 48 = 104 already combines into a Rare, so 120 was never worth buying. ?stack=0 keeps 120.
+const RM_GC_IDS = ['combine', 'forge', 'epic']; // cycle 25 D: the gear tip ids the save key `gc` may hold (mirrors MMGearCoach.IDS; checked by cyc25-coach-text)
 const RM_COMBINE_COUNT = 3; // identical items (same gear, same rarity) fuse into one of the next rarity
 const RM_SHOP_UNLOCK = [0, 2, 5]; // best wave needed before the shop stocks Common / Uncommon / Rare
 const RM_SHOP_UNLOCK_LV = [1, 4, 8]; // world mode (no waves): the hero level that also unlocks them (either one unlocks; never fewer items than before)
@@ -574,6 +575,7 @@ function rmCleanSave(s) {
   if (s.gv === 1 || out.items.some((x) => x.t)) out.gv = 1;
   if (s.dust !== undefined) out.dust = rmCleanCount(s.dust); // GW forge dust: only when present (old saves stay byte-identical); corrupt -> 0
   if (s.gp !== undefined) { const gp = s.gp && typeof s.gp === 'object' && !Array.isArray(s.gp) ? s.gp : {}; out.gp = { b: Math.min(rmCleanCount(gp.b), 9999), d: Math.min(rmCleanCount(gp.d), 9999) }; }
+  if (Array.isArray(s.gc)) { const g = RM_GC_IDS.filter((id) => s.gc.indexOf(id) >= 0); if (g.length) out.gc = g; } // cycle 25 D: the gear tips already shown (additive, only when set; unknown ids dropped)
   if (s.firstEndSeen === 1) out.firstEndSeen = 1; // cycle 10 S (ID-55): the first-session ending card was shown (additive, only when set; anything else = absent)
   { const b1 = rmCleanBuild1(s.build1); if (b1) { out.build1 = b1; const bt = rmCleanBuild1T(s.build1T); if (bt) out.build1T = bt; } const k = rmCleanBuild1Ask(s.build1Ask); if (k) out.build1Ask = k; } // ID-64 (additive, only when set)
   return out;
@@ -775,6 +777,7 @@ function rmMergeSave(mine, stored, opts) {
   }
   out.items = items; out.nextUid = next; out.eq = eq; // equipment is per-tab
   if (a.gv || b.gv) out.gv = 1;
+  { const gk = Array.isArray(opts.gcKnown) ? opts.gcKnown : []; const g = RM_GC_IDS.filter((id) => (a.gc || []).indexOf(id) >= 0 || ((b.gc || []).indexOf(id) >= 0 && !(gk.indexOf(id) >= 0 && (a.gc || []).indexOf(id) < 0))); if (g.length) out.gc = g; } // cycle 25 D: a gear tip shown in any tab stays shown (union), except one THIS tab knew and cleared ("show the tips again")
   if (a.firstEndSeen || b.firstEndSeen) out.firstEndSeen = 1; // ID-55: once seen in any tab, seen for good (union)
   if (a.build1 || b.build1) { // ID-64: the newest explicit choice wins (cycle 22: build1T); a tie or no stamps = this tab's (a deliberate latest choice)
     const w = !b.build1 || (a.build1 && (a.build1T || 0) >= (b.build1T || 0)) ? a : b;
@@ -795,7 +798,7 @@ class RealmArena {
     this.onSave = (sv) => { this._saveDirty = false; if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = 0; } this.saveWrites = (this.saveWrites || 0) + 1; return this._persist(sv); }; // every save goes through the cross-tab merge first (and covers a pending saveSoon, review F16)
     this.onExit = onExit || (() => {});
     this.save = rmCleanSave(rmB1Restore(rmLvRestore(rmFxRestore(save, rmReadFxKeep()), rmReadFxKeep(RM_LV_KEEP_KEY)), rmReadFxKeep(RM_B1_KEEP_KEY))); // cycle 24: + the forge levels // cycle 22: + the Dash choice; cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
-    this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
+    this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._gcKnown = this.save.gc ? this.save.gc.slice() : []; this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
     this._hitFxOff = rmFlagOff('hitfx'); this._ebTrails = 0; this.dungeon = null; this.fixedWorld = null; this._dv = null; this._dvOff = rmFlagOff('dview'); // optional run controller + fixed-size world (Mad Maze dungeons); null = classic waves
     this.world = null; this.mode = 'waves'; this.camera = { x: 0, y: 0, vw: 960, vh: RM_SHORT }; this._camF = { x: 0, y: 0 }; // setWorld / setMode: a scrolling world with a camera (null = the screen is the world, today's behaviour)
     this._solidAt = null; this._shotSolidAt = null; this._curDm = 1; this.onEnemyKilled = null; this.onEnemyHit = null; // world tile collision + additive kill / hit callbacks (default null)
@@ -903,7 +906,7 @@ class RealmArena {
   resyncSave() {
     const stored = rmReadStoredRealm();
     if (!stored) return false;
-    this._adopt(rmMergeSave(this.save, stored, { base: this._baseShards, baseDust: this._baseDust, known: this._known, baseGp: this._baseGp }));
+    this._adopt(rmMergeSave(this.save, stored, { base: this._baseShards, baseDust: this._baseDust, known: this._known, baseGp: this._baseGp, gcKnown: this._gcKnown }));
     this._syncBase(stored); // the bases are what storage held at this sync (review F7: not the merged value, or an unsaved in-memory delta is lost)
     return true;
   }
@@ -911,7 +914,7 @@ class RealmArena {
   // The three-way merge bookkeeping (_known uids, shard / dust / pity bases) = exactly what `stored` (the raw realm in storage) holds.
   _syncBase(stored) {
     const st = rmCleanSave(stored);
-    this._known = rmKnownOf(st.items); this._baseShards = st.shards; this._baseDust = st.dust || 0; this._baseGp = rmGpOf(st.gp);
+    this._known = rmKnownOf(st.items); this._baseShards = st.shards; this._baseDust = st.dust || 0; this._baseGp = rmGpOf(st.gp); this._gcKnown = st.gc ? st.gc.slice() : [];
     return st;
   }
 
@@ -4880,13 +4883,15 @@ class RealmArena {
     if (on) this.flushSave(); // review F16: the menu (and its stash settle) sees what storage holds
     if (on && this.onMenuOpen) this.onMenuOpen();
     this._panel(on ? 'menu' : null);
+    if (on && this._menuDom) { const gd = this._menuDom.querySelector('.rm-guide'); if (gd && !gd.classList.contains('hidden')) { gd.classList.add('hidden'); this._menuDom.querySelector('.rm-main').classList.remove('hidden'); } }
     if (on && this._menuDom) { const f = this._menuDom.querySelector('button[data-m="resume"].rm-btn'); if (f && f.focus) f.focus({ preventScroll: true }); }
     else if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
   }
 
   _escMenu() {
     if (this._deathShown) { this.leave(); return; }
-    if (this.panel === 'menu') { if (this._menuDom && !this._menuDom.querySelector('.rm-confirm').classList.contains('hidden')) this._menuConfirm(false); else this.setMenu(false); return; }
+    if (this.panel === 'menu') { if (this._menuDom && this._menuDom.querySelector('.rm-guide') && !this._menuDom.querySelector('.rm-guide').classList.contains('hidden')) { this._guideOpen(false); return; } // cycle 25 D: Esc leaves the Gear guide first
+      if (this._menuDom && !this._menuDom.querySelector('.rm-confirm').classList.contains('hidden')) this._menuConfirm(false); else this.setMenu(false); return; }
     if (this.paused || this.panel) { this.setPaused(false); return; }
     this.setMenu(true);
   }
@@ -4923,7 +4928,8 @@ class RealmArena {
     const wrap = document.createElement('div');
     wrap.id = 'realm-pause'; wrap.className = 'rm-panel hidden'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', 'Menu'); wrap.style.display = 'none';
     wrap.innerHTML = '<div class="realm-bp-card rm-card"><div class="realm-bp-head"><strong>☰ Menu</strong><button id="realm-menu-close" type="button" data-m="resume" aria-label="Close menu">✖</button></div>'
-      + '<div class="rm-main"><button type="button" class="rm-btn" data-m="resume">▶ Resume</button><button type="button" class="rm-btn" data-m="heroes">🦸 Pick hero</button><button type="button" class="rm-btn" data-m="herostats">📊 Hero stats</button><button type="button" class="rm-btn" data-m="restart">↻ Restart run</button><p class="rm-note dim"></p><p class="rm-stash dim hidden" aria-live="polite"></p><button type="button" class="rm-btn" data-m="leave">🚪 Leave</button></div>'
+      + '<div class="rm-main"><button type="button" class="rm-btn" data-m="resume">▶ Resume</button><button type="button" class="rm-btn" data-m="heroes">🦸 Pick hero</button><button type="button" class="rm-btn" data-m="herostats">📊 Hero stats</button><button type="button" class="rm-btn" data-m="restart">↻ Restart run</button><p class="rm-note dim"></p><p class="rm-stash dim hidden" aria-live="polite"></p><button type="button" class="rm-btn hidden" data-m="gearguide">📖 Gear guide</button><button type="button" class="rm-btn" data-m="leave">🚪 Leave</button></div>'
+      + '<div class="rm-guide hidden" id="rm-gear-guide"></div>'
       + '<div class="rm-confirm hidden"><p class="rm-restart-copy"></p><button type="button" class="rm-btn" data-m="restart-yes">Yes, restart</button><button type="button" class="rm-btn" data-m="restart-no">Keep playing</button></div>'
       + '<div class="rm-settings"><strong>Settings</strong><button type="button" class="rm-tog" data-set="sound"></button><button type="button" class="rm-tog" data-set="motion"></button><button type="button" class="rm-tog" data-set="aim"></button></div></div>';
     ov.appendChild(wrap);
@@ -4934,6 +4940,9 @@ class RealmArena {
       else if (m === 'restart') { if (this.canRestart()) this._menuConfirm(true); }
       else if (m === 'heroes') this.openHeroPanel('pick');
       else if (m === 'herostats') this.openHeroPanel('stats');
+      else if (m === 'gearguide') this._guideOpen(true);
+      else if (m === 'guide-back') this._guideOpen(false);
+      else if (m === 'tips-again') { this.gearCoachReset(); this._guideOpen(true); }
       else if (m === 'restart-yes') this.restart();
       else if (m === 'restart-no') this._menuConfirm(false);
       else if (m === 'leave') this.leave();
@@ -4943,6 +4952,21 @@ class RealmArena {
       if (st) this._syncMenu();
     });
     return (this._menuDom = wrap);
+  }
+
+  // cycle 25 D: the Gear guide inside the ☰ Menu (MMGearCoach.guide: every number comes from the real modules / realm.js constants), plus "Show the tips again"
+  _guideOpen(on) {
+    const d = this._menuDom; if (!d || !this.gearCoachOn()) return;
+    const g = d.querySelector('.rm-guide'); if (!g) return;
+    if (on) {
+      g.textContent = '';
+      const h = document.createElement('strong'); h.textContent = '📖 Gear guide'; g.appendChild(h);
+      MMGearCoach.guide(this.gearCoachOpts()).forEach((r) => { const p = document.createElement('p'); p.className = 'rm-guide-row'; p.dataset.guide = r.id; const b = document.createElement('b'); b.textContent = r.head + ': '; p.append(b, r.text); g.appendChild(p); });
+      const again = document.createElement('button'); again.type = 'button'; again.className = 'rm-btn'; again.dataset.m = 'tips-again'; again.textContent = '↺ Show the gear tips again'; again.disabled = !(this.save.gc && this.save.gc.length);
+      const back = document.createElement('button'); back.type = 'button'; back.className = 'rm-btn'; back.dataset.m = 'guide-back'; back.textContent = '← Back'; g.append(again, back);
+    }
+    g.classList.toggle('hidden', !on); d.querySelector('.rm-main').classList.toggle('hidden', on);
+    const f = d.querySelector(on ? 'button[data-m="guide-back"]' : 'button[data-m="gearguide"]'); if (f && f.focus && this.panel === 'menu') f.focus({ preventScroll: true });
   }
 
   _menuConfirm(on) {
@@ -4958,6 +4982,7 @@ class RealmArena {
       ? 'Return to the island spawn? You keep your items and shards.'
       : 'Restart? You keep your items and shards; your wave resets.';
     ['heroes', 'herostats'].forEach((k) => { const hb = d.querySelector(`button[data-m="${k}"]`); if (hb) hb.classList.toggle('hidden', !this.onHeroPanel || !!this.team); });
+    { const gb = d.querySelector('button[data-m="gearguide"]'); if (gb) gb.classList.toggle('hidden', !this.gearCoachOn()); } // cycle 25 D: only where the stacking gear systems exist
     const rs = d.querySelector('button[data-m="restart"]'); const note = d.querySelector('.rm-note');
     const can = this.canRestart(); rs.disabled = !can;
     note.textContent = can ? '' : this.team ? 'Restart is off during a shared run: your partner is fighting too.' : this.dungeon ? 'Restart is off in a Warren: leave and enter again for a new one.' : '';
@@ -5019,6 +5044,38 @@ class RealmArena {
     if (this.save.eq[slot] === uid) delete this.save.eq[slot]; else this.save.eq[slot] = uid;
     this._afterGearChange();
     return true;
+  }
+
+  // ---------- cycle 25 D: gear tips + Gear guide (MMGearCoach). The seen tips live in the additive optional save key `gc` (cleaned by rmCleanSave). ----------
+  gearCoachOn() { return !!RM_STACK_ON && typeof MMGearCoach !== 'undefined' && !!MMGearCoach && !rmFlagOff('gearcoach'); }
+  gearCoachOpts() { return { combineCount: RM_COMBINE_COUNT, rarities: RM_RARITIES.map((r) => r.name), slots: RM_EQ_KEYS.length, rateCap: RM_RATE_CAP }; }
+  gearCoachSeen(id) { return !this.gearCoachOn() || MMGearCoach.seen(this.save.gc, id); }
+  gearCoachText(id) { return this.gearCoachOn() ? MMGearCoach.tip(id, this.gearCoachOpts()) : ''; }
+  gearCoachMark(ids) { // ids: one tip id, an array, or 'all' (Skip tips); persists once
+    if (!this.gearCoachOn()) return false;
+    const list = ids === 'all' ? MMGearCoach.IDS.slice() : [].concat(ids); let g = MMGearCoach.clean(this.save.gc);
+    list.forEach((id) => { g = MMGearCoach.mark(g, id); });
+    if (g.length === MMGearCoach.clean(this.save.gc).length) return false;
+    this.save.gc = g; try { this.onSave(this.save); } catch (e) { /* storage blocked: shown once this visit anyway */ }
+    return true;
+  }
+  gearCoachReset() { if (!this.gearCoachOn() || !this.save.gc) return false; delete this.save.gc; this._gcLive = null; try { this.onSave(this.save); } catch (e) { /* storage blocked */ } return true; }
+  // the tip text to show for `id` inside a panel keyed by `key` (the open forge item): marks it seen at its first display and keeps it up while that same panel stays open
+  gearCoachShow(id, key) {
+    if (!this.gearCoachOn()) return '';
+    if (this._gcLive && this._gcLive.id === id && this._gcLive.key === key) return this.gearCoachText(id);
+    if (this.gearCoachSeen(id)) return '';
+    this.gearCoachMark(id); this._gcLive = { id, key }; return this.gearCoachText(id);
+  }
+  // what the world coach asks at a quiet moment: { trio: three items of one slot type could combine now, epic: an Epic is held }. Cheap: re-read only when the bag changed.
+  gearCoachCtx() {
+    const sv = this.save; const items = sv && Array.isArray(sv.items) ? sv.items : []; const sig = items.length + ':' + sv.nextUid;
+    if (this._gcSig !== sig) {
+      this._gcSig = sig; let trio = false;
+      if (this.combinePerType() && items.length >= RM_COMBINE_COUNT) { for (let i = 0; i < items.length && !trio; i++) { let c = null; try { c = this.combinable(items[i].n); } catch (e) { c = null; } if (c && !c.blocked) trio = true; } }
+      this._gcCtx = { trio, epic: items.some((x) => x && x.r === RM_RARITIES.length - 1) };
+    }
+    return this._gcCtx;
   }
 
   // Fuse RM_COMBINE_COUNT identical items (same gear + rarity) into ONE of the next rarity: +50%..+80% of the stat. The item you clicked survives upgraded.
@@ -5451,6 +5508,9 @@ class RealmArena {
       let box = mk('div', 'rm-forge'); box.id = 'realm-bp-forge'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Forge');
       box.style.cssText = 'grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:12px;line-height:1.35;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
       box.appendChild(mk('div', 'rm-forge-wallet', `You have ${sv.dust || 0} dust · ${sv.shards} 💎`));
+      { const gt = this.gearCoachShow('forge', it.n); if (gt) { // cycle 25 D: the one-time forge tip (12 px, a 44 px Got it and Skip tips)
+        const g = mk('div', 'rm-gear-tip'); g.id = 'rm-gear-tip-forge'; g.setAttribute('role', 'status'); g.appendChild(mk('span', 'rm-gear-tip-t', gt));
+        const gr = row(); gr.appendChild(btn('Got it', { gcDone: 'forge' })); gr.appendChild(btn('Skip tips', { gcDone: 'all' })); g.appendChild(gr); box.appendChild(g); } }
       const ask = this._forgeAsk;
       const sal = this.salvageInfo(it.n);
       if (ask && ask.kind === 'salvage' && sal) {
@@ -5597,6 +5657,7 @@ class RealmArena {
       const b = e.target.closest && e.target.closest('button.fg');
       if (!b || b.disabled || !this.forgeOn()) return;
       const d = b.dataset;
+      if (d.gcDone) { this.gearCoachMark(d.gcDone === 'all' ? 'all' : d.gcDone); this._gcLive = null; this.renderBackpack(); return; } // cycle 25 D: Got it / Skip tips
       { // cyc5 (b02-r3-01): a tap chain starts on "Confirm reforge" and runs while taps keep coming less than RM_FORGE_RHYTHM_MS apart;
         // a Salvage / Confirm salvage tap inside it is ignored. Taps outside a chain (Forge, then Salvage) are not affected.
         const now = rmNowMs(), inChain = Number.isFinite(this._forgeChainAt) && now - this._forgeChainAt < RM_FORGE_RHYTHM_MS;
@@ -5604,7 +5665,7 @@ class RealmArena {
         if (inChain && (d.forgeSalvage || d.forgeYes === 'salvage')) return; }
       if ((d.forgeYes || d.forgeSalvage) && rmNowMs() < (this._forgeArmUntil || 0)) return; // b02-12: too soon after a re-render
       if (d.forgeYes === 'salvage' && rmNowMs() < (this._forgeSalYesUntil || 0)) return; // cyc5: too soon after the salvage ask opened
-      if (d.forgeOpen) { const u = Number(d.forgeOpen); this._forgeUid = this._forgeUid === u ? 0 : u; this._forgeAsk = null; }
+      if (d.forgeOpen) { const u = Number(d.forgeOpen); this._forgeUid = this._forgeUid === u ? 0 : u; this._forgeAsk = null; this._gcLive = null; }
       else if (d.forgeSalvage) this._forgeAsk = { kind: 'salvage' };
       else if (d.forgePick) this._forgeAsk = { kind: 'reforge', id: d.forgePick };
       else if (d.forgeLv !== undefined) this._forgeAsk = { kind: 'lv', index: Number(d.forgeLv) }; // cycle 24

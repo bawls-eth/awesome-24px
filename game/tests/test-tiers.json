@@ -2778,6 +2778,15 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc25-coach-text.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc25-coach-gear.test.js": {
+    "class": "browser",
+    "tier": "full",
+    "timeoutSec": 900
+  },
   "cyc21-fx-keep.test.js": {
     "class": "node",
     "tier": "smoke"
