@@ -828,6 +828,7 @@
         }
         const zs = (Z.TABLES && Z.TABLES.ZONES) || []; const z = zi && zi.zone >= 0 && zi.zone <= 3 ? zi.zone : 0;
         const next = zs[z + 1]; const lv = arena.save && arena.save.level | 0;
+        if (lv >= 20) return 'Try the Trial of Six, or start a 2nd hero'; // cycle 27 fixC (journey #8): the max-level "what now" (Nexus Trial; Menu > Pick hero opens new classes)
         // cyc1 U-05: no "(Lv N)" suffix: the hero's level is already on the info line right above, and the suffix wrapped the goal onto a 2nd phone line
         if (next && next.name) return lv >= (next.recLv | 0) ? `Head inland to the ${next.name}` : `Reach Lv ${next.recLv} for the ${next.name}`;
         return 'Find a boss altar and defeat its guardian';
@@ -2036,6 +2037,7 @@
       + '#rw-nexus .nx-talk{max-width:760px;width:100%;margin:10px auto;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#231b42;border:1px solid #4a3d85;min-height:44px}#rw-nexus .nx-talk b{color:#ffe27a}'
       + '#rw-nx-act{display:block;margin:8px auto 0;min-height:48px !important;border-color:#ffe27a !important;background:#3a2c10 !important;max-width:100%;white-space:normal}#rw-nx-act.hidden{visibility:hidden}#rw-nexus .nx-stage:focus-visible{outline:3px solid #ffe27a}'
       + 'body.nx-walking #realm-stick-move{z-index:90}body.touch-device.nx-walking #rw-nexus{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}'
+      + 'body.touch-device.nx-walking #rw-nexus .nx-talk{padding-left:120px;min-height:64px}' // cycle 27 fixC (journey #4): the round move stick (bottom left, 24-116 px) never sits over the help text
       + '#rw-nexus.nx-tall .nx-stage{aspect-ratio:400/540;width:min(100%,calc((100vh - 250px)*400/540))}#rw-nexus .nx-talk{flex:0 0 auto;overflow-wrap:anywhere}' // W-04
       + 'body.nx-walking:has(#rw-nx-stall:not(.hidden)) .realm-stick,body.nx-walking:has(#rw-nx-board:not(.hidden)) .realm-stick{display:none !important}' // W-04 (b04-06, b02-13): no stick over the Buy / Claim rows
       + '@media (min-width:1000px) and (min-height:560px){#rw-nexus .nx-board:not(.hidden){position:fixed;right:16px;top:64px;width:min(400px,calc(50vw - 350px));max-height:calc(100vh - 80px);overflow-y:auto;z-index:2;margin:0}}' // W-04 (b04-10): the board opens beside the plaza, not below the fold
@@ -2238,7 +2240,9 @@
       const btn = (id, text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = text; b.addEventListener('click', fn); row.appendChild(b); return b; };
       if (rush.phase === 'rest') { btn('rw-rush-next', 'Next fight: ' + next.name, () => rushNext()); btn('rw-rush-rest', done.restText, () => rushRest()); }
       btn('rw-rush-leave', done.leaveText, () => rushEnd('leave'));
-      rushEl.append(p); if (rushHpEl) rushEl.append(rushHpEl); rushEl.append(row); rushEl.classList.remove('hidden'); rushGoEl.classList.add('hidden');
+      rushEl.append(p);
+      if (rush.phase === 'done') { const nx = document.createElement('p'); nx.id = 'rw-rush-after'; nx.textContent = 'What now? Menu, then Pick hero: start a second hero. New classes open at hero Lv 5, 10 and 20.'; rushEl.append(nx); } // cycle 27 fixC (journey #8): an end card, no new save key
+      if (rushHpEl) rushEl.append(rushHpEl); rushEl.append(row); rushEl.classList.remove('hidden'); rushGoEl.classList.add('hidden');
     }
     let rushHpEl = null;
     function rushHide() { if (rushEl) rushEl.classList.add('hidden'); if (rushGoEl) rushGoEl.classList.add('hidden'); }
@@ -3221,6 +3225,8 @@
       row.append(q, n);
       b1El.append(h, row, mk('rw-b1-later', 'Decide later', () => b1Later(), 'b1-later'));
       b1El.hidden = false; b1.open = true; b1.shown++; b1.sec = 1; window.addEventListener('keydown', onB1Key, true);
+      // cycle 27 fixC (journey #2): dock the card BELOW the top HUD (HP, bag, board, menu, Leave, zone and goal lines stay reachable and visible; the hero in the middle stays visible).
+      try { let low = 0; ['realm-hud', 'rw-zone', 'rw-goal', 'realm-menu-btn', 'realm-bp-btn', 'realm-board-btn', 'realm-aim-btn', 'realm-leave-btn'].forEach((id) => { const e = document.getElementById(id); if (!e || e.hidden || !e.getClientRects().length) return; const r = e.getBoundingClientRect(); if (r.top < 220 && r.bottom > low) low = r.bottom; }); b1El.style.top = low ? Math.ceil(low + 6) + 'px' : ''; } catch (e) { /* the CSS top stays */ }
       try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); }
     }
     function onB1Key(ev) { if (b1.open && ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); b1Later(); } }
@@ -3242,6 +3248,15 @@
       if (feOpen || jh.on || gc.open) { b1.why = 'card'; return; }
       b1.why = feQuietWhy(); if (b1.why) return;
       b1Show();
+    }
+
+    // cycle 27 fixC (journey #8): crossing Lv 20 in this visit says what to do next (after the 2 s level banner): the Trial of Six, or a second hero (new classes). A banner only: no save key.
+    const mx = { lv: arena.save ? arena.save.level | 0 : 0, wait: 0 };
+    function mxTick(dt) {
+      if (!arena.save) return; const lv = arena.save.level | 0;
+      if (lv >= 20 && mx.lv < 20) mx.wait = 2.6;
+      mx.lv = lv;
+      if (mx.wait > 0) { mx.wait -= dt; if (mx.wait <= 0) { mx.wait = 0; try { if (arena.state === 'play') arena._showBanner('Level 20! Next: the Trial of Six at the Nexus, or start a 2nd hero (Menu, Pick hero)', 5); } catch (e) { /* cosmetic */ } } }
     }
 
     // ---------- cycle 25 D: the gear tips (MMGearCoach; text and numbers come from the modules / realm.js constants) ----------
@@ -3347,7 +3362,7 @@
           bossT -= dt; if (bossT <= 0) { bossT = 0.5; bossTick(); }
           sweepT -= dt; if (sweepT <= 0) { sweepT = 1; sweepLost(); }
         }
-        restTick(); jhTick(dt); feTick(dt); b1Tick(dt); gcTick(dt); portalTick(); pickTick(dt); nexusTick(); keyTick(dt); fbTick(dt); exploreTick(dt); quietTick(dt); rushTick(dt);
+        restTick(); jhTick(dt); feTick(dt); b1Tick(dt); mxTick(dt); gcTick(dt); portalTick(); pickTick(dt); nexusTick(); keyTick(dt); fbTick(dt); exploreTick(dt); quietTick(dt); rushTick(dt);
         if (save.questBags) deliverQuestBags();
         if (SITES) siteTick(dt);
         lastEvClock = eventClock();

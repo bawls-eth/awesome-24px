@@ -550,6 +550,17 @@ function rmCleanBuild1(v) { return v === 'a' || v === 'b' || v === 'n' ? v : '';
 function rmCleanBuild1T(v) { return typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 9e15) : 0; }
 function rmCleanBuild1Ask(v) { const k = Math.floor(Number(v)); return typeof v === 'number' && Number.isFinite(k) ? Math.max(0, Math.min(2, k)) : 0; }
 // Everything read back from localStorage goes through here (additive fields: old saves load as level 1).
+// cycle 27 fixC: `eqByHero` = { heroId: { weapon?, charm?, ring?, armor?: uid } } (at most 12 heroes, only uids that still exist); null when empty.
+function rmCleanEqByHero(m, items) {
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  const out = {}; let n = 0;
+  Object.keys(m).forEach((id) => {
+    if (n >= 12 || !/^[\w-]{1,40}$/.test(id) || !m[id] || typeof m[id] !== 'object' || Array.isArray(m[id])) return;
+    const e = {}; RM_EQ_KEYS.forEach((k) => { const u = rmCleanCount(m[id][k]); if (u > 0 && items.some((x) => x.n === u)) e[k] = u; });
+    if (Object.keys(e).length) { out[id] = e; n++; }
+  });
+  return n ? out : null;
+}
 function rmCleanSave(s) {
   s = s && typeof s === 'object' ? s : {};
   const out = { shards: rmCleanCount(s.shards), bestWave: rmCleanCount(s.bestWave), kills: rmCleanCount(s.kills), deaths: rmCleanCount(s.deaths) };
@@ -599,6 +610,7 @@ function rmCleanSave(s) {
   if (s.gp !== undefined) { const gp = s.gp && typeof s.gp === 'object' && !Array.isArray(s.gp) ? s.gp : {}; out.gp = { b: Math.min(rmCleanCount(gp.b), 9999), d: Math.min(rmCleanCount(gp.d), 9999) }; }
   if (Array.isArray(s.gc)) { const g = RM_GC_IDS.filter((id) => s.gc.indexOf(id) >= 0); if (g.length) out.gc = g; } // cycle 25 D: the gear tips already shown (additive, only when set; unknown ids dropped)
   if (s.firstEndSeen === 1) out.firstEndSeen = 1; // cycle 10 S (ID-55): the first-session ending card was shown (additive, only when set; anything else = absent)
+  { const hm = rmCleanEqByHero(s.eqByHero, out.items); if (hm) out.eqByHero = hm; if (typeof s.eqHero === 'string' && /^[\w-]{1,40}$/.test(s.eqHero)) out.eqHero = s.eqHero; } // cycle 27 fixC: per-hero worn gear (additive, only when set)
   { const b1 = rmCleanBuild1(s.build1); if (b1) { out.build1 = b1; const bt = rmCleanBuild1T(s.build1T); if (bt) out.build1T = bt; } const k = rmCleanBuild1Ask(s.build1Ask); if (k) out.build1Ask = k; } // ID-64 (additive, only when set)
   return out;
 }
@@ -835,6 +847,11 @@ function rmMergeSave(mine, stored, opts) {
     for (let i = items.length - 1; i >= 0; i--) if (!keepI.has(i)) items.splice(i, 1); // the kept items stay in their order
   }
   out.items = items; out.nextUid = next; out.eq = eq; // equipment is per-tab
+  if (a.eqHero || b.eqHero || a.eqByHero || b.eqByHero) { // cycle 27 fixC: per-hero gear memory follows this tab's eq (its hero tag), the other tab's heroes are kept
+    const rm = (m) => { const o = {}; Object.keys(m || {}).forEach((id) => { o[id] = {}; Object.keys(m[id]).forEach((k) => { o[id][k] = remap[m[id][k]] !== undefined ? remap[m[id][k]] : m[id][k]; }); }); return o; };
+    const mm = Object.assign({}, b.eqByHero || {}, rm(a.eqByHero)); if (Object.keys(mm).length) out.eqByHero = mm;
+    const th = a.eqHero || b.eqHero; if (th) out.eqHero = th;
+  }
   if (a.gv || b.gv) out.gv = 1;
   { const gk = Array.isArray(opts.gcKnown) ? opts.gcKnown : []; const g = RM_GC_IDS.filter((id) => (a.gc || []).indexOf(id) >= 0 || ((b.gc || []).indexOf(id) >= 0 && !(gk.indexOf(id) >= 0 && (a.gc || []).indexOf(id) < 0))); if (g.length) out.gc = g; } // cycle 25 D: a gear tip shown in any tab stays shown (union), except one THIS tab knew and cleared ("show the tips again")
   if (a.firstEndSeen || b.firstEndSeen) out.firstEndSeen = 1; // ID-55: once seen in any tab, seen for good (union)
@@ -2142,10 +2159,31 @@ class RealmArena {
     const cls = h && typeof h === 'object' && typeof h.cls === 'string' && /^[A-Za-z]{2,16}$/.test(h.cls) ? h.cls : null;
     const lv = h && typeof h === 'object' ? Math.floor(Number(h.level)) : NaN;
     this._hu = cls ? { cls, level: Number.isFinite(lv) && lv >= 1 ? Math.min(RM_MAX_LEVEL, lv) : 0, key: '', agg: null } : null;
-    const wu = this.save && this._heroSrc && !(this.team && this.team.isPvp) ? this.save.eq.weapon : 0; // switching to a hero of another family takes a styled weapon off (it stays in the backpack)
+    // cycle 27 fixC (journey #1): per-hero gear memory. The worn pieces are stashed under the hero that wore them (additive keys `eqHero` = whose gear
+    // `eq` is, `eqByHero` = { heroId: { slot: uid } }) and put back when that hero is picked again; a piece the new hero cannot wear stays in the pack and a toast says so.
+    const sv0 = this.save; const hid = h && typeof h === 'object' && typeof h.id === 'string' && /^[\w-]{1,40}$/.test(h.id) ? h.id : null;
+    const noPvp = !!sv0 && !(this.team && this.team.isPvp);
+    let eqChanged = false;
+    if (sv0 && this._heroSrc && hid && noPvp) {
+      const prev = typeof sv0.eqHero === 'string' ? sv0.eqHero : null;
+      if (prev && prev !== hid) {
+        const mem = sv0.eqByHero && typeof sv0.eqByHero === 'object' && !Array.isArray(sv0.eqByHero) ? sv0.eqByHero : (sv0.eqByHero = {});
+        const worn = {}; RM_EQ_KEYS.forEach((k) => { if (sv0.eq[k]) worn[k] = sv0.eq[k]; });
+        mem[prev] = worn;
+        const back = mem[hid];
+        if (back && typeof back === 'object') RM_EQ_KEYS.forEach((k) => { const u = back[k]; if (u && sv0.eq[k] !== u && sv0.items.some((x) => x.n === u && (RM_ITEM_BY_ID[x.id] || {}).slot === k)) sv0.eq[k] = u; });
+        const ids = Object.keys(mem); if (ids.length > 12) ids.filter((k) => k !== hid && k !== prev).slice(0, ids.length - 12).forEach((k) => { delete mem[k]; });
+        eqChanged = true;
+      }
+      if (sv0.eqHero !== hid) sv0.eqHero = hid;
+    }
+    const off = [];
+    const wu = this.save && this._heroSrc && noPvp ? this.save.eq.weapon : 0; // switching to a hero of another family takes a styled weapon off (it stays in the backpack)
     const wi = wu ? this.save.items.find((x) => x.n === wu) : null;
-    if (wi && RM_ITEM_BY_ID[wi.id] && RM_ITEM_BY_ID[wi.id].wpn && !this._wpnCanEquip(RM_ITEM_BY_ID[wi.id])) delete this.save.eq.weapon;
-    if (RM_GEAR_ON && this.save && !(this.team && this.team.isPvp)) RM_SLOTS.forEach((sl) => { const gi = this.save.eq[sl] ? this.save.items.find((x) => x.n === this.save.eq[sl]) : null; if (gi && !this._gearOk(gi)) delete this.save.eq[sl]; }); // G7: armor of another family / a tier above the gate comes off (it stays in the backpack)
+    if (wi && RM_ITEM_BY_ID[wi.id] && RM_ITEM_BY_ID[wi.id].wpn && !this._wpnCanEquip(RM_ITEM_BY_ID[wi.id])) { delete this.save.eq.weapon; off.push(RM_ITEM_BY_ID[wi.id].name); }
+    if (RM_GEAR_ON && this.save && noPvp) RM_SLOTS.forEach((sl) => { const gi = this.save.eq[sl] ? this.save.items.find((x) => x.n === this.save.eq[sl]) : null; if (gi && !this._gearOk(gi)) { delete this.save.eq[sl]; off.push((RM_ITEM_BY_ID[gi.id] || {}).name || sl); } }); // G7: armor of another family / a tier above the gate comes off (it stays in the backpack)
+    if (off.length && this._heroSrc) { try { this.chaseToast((off.length > 2 ? off.slice(0, 2).join(', ') + ' +' + (off.length - 2) : off.join(' and ')) + ' stay' + (off.length > 1 ? '' : 's') + ' in your bag: this hero cannot wear ' + (off.length > 1 ? 'them' : 'it'), '🎒'); } catch (e) { /* cosmetic */ } eqChanged = true; }
+    if (eqChanged && this.saveSoon) this.saveSoon();
     if (this.save) { this.markStatsDirty(); this._calcStats(); if (this.player && this.player.hp > this.stats.maxHp) this.player.hp = this.stats.maxHp; if (this.active) this._syncHud(); }
     return this._hu ? { cls: this._hu.cls, level: this.heroLevel() } : null;
   }
@@ -2746,11 +2784,24 @@ class RealmArena {
     el.dataset.mmInput = '1';
   }
 
+  // cycle 27 fixC (B3-07): the open Realm dialog (menu, hero picker / stats, bag, board, shop, the fall card) traps Tab; focus goes back to what had it when the dialog closes.
+  _dialogEl() { const id = this._deathShown ? 'realm-death' : ({ menu: 'realm-pause', hero: 'realm-hero', bp: 'realm-backpack', board: 'realm-board', shop: 'realm-shop' })[this.panel]; return id ? document.getElementById(id) : null; }
+  _trapTab(e) {
+    const d = this._dialogEl(); if (!d || !d.getClientRects().length) return false;
+    const f = Array.prototype.filter.call(d.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]'), (x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+    if (!f.length) { e.preventDefault(); return true; }
+    const a = document.activeElement; const i = f.indexOf(a);
+    const out = !a || !d.contains(a);
+    if (out || (i === f.length - 1 && !e.shiftKey) || (i === 0 && e.shiftKey)) { e.preventDefault(); const t = e.shiftKey ? f[f.length - 1] : f[0]; try { t.focus({ preventScroll: true }); } catch (er) { t.focus(); } return true; }
+    return false;
+  }
+
   _bindInput() {
     this.onKeyDown = (e) => {
       if (!this.active) return;
       this._wake(); // ID-51: any key is play input (ends an idle rest at once)
       const k = e.key.toLowerCase();
+      if (k === 'tab' && this._trapTab(e)) return; // cycle 27 fixC (B3-07): Tab / Shift+Tab never leave an open Realm dialog
       if (k === 'escape') {
         e.preventDefault();
         if (this._menuMode) { this._escMenu(); return; }
@@ -4916,7 +4967,9 @@ class RealmArena {
   _panel(name, keepEntry) {
     if (name && this.state === 'dead') return; // no panels while the death message runs (it would freeze the exit)
     const prev = this.panel || null;
+    if (name && !prev) { const ae = typeof document !== 'undefined' ? document.activeElement : null; this._focusReturn = ae && ae !== document.body ? ae : null; }
     this._panelSet(name);
+    if (!name && prev && this._focusReturn) { const r = this._focusReturn; this._focusReturn = null; if (r.isConnected && r.getClientRects().length && typeof r.focus === 'function') { try { r.focus({ preventScroll: true }); this._lastRestored = r; } catch (er) { /* cosmetic */ } } } // fixC: focus back where it was
     this._backGuard(!!name, keepEntry);
     if (prev !== (name || null)) this._snd(name ? 'ui_open' : 'ui_close'); // CHIP-AUDIO: panel open / close blips (rate-limited by MMSfx)
     if (this.onPanel && prev !== (name || null)) { try { this.onPanel(name || null, prev); } catch (e) { /* a page hook never breaks the panels */ } } // optional page hook (realm-world: Nexus return)
@@ -4968,7 +5021,8 @@ class RealmArena {
     this._panel(on ? 'menu' : null);
     if (on && this._menuDom) { const gd = this._menuDom.querySelector('.rm-guide'); if (gd && !gd.classList.contains('hidden')) { gd.classList.add('hidden'); this._menuDom.querySelector('.rm-main').classList.remove('hidden'); } }
     if (on && this._menuDom) { const f = this._menuDom.querySelector('button[data-m="resume"].rm-btn'); if (f && f.focus) f.focus({ preventScroll: true }); }
-    else if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
+    else if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body && document.activeElement !== this._lastRestored) document.activeElement.blur(); // fixC: not the opener focus just restored
+    this._lastRestored = null;
   }
 
   _escMenu() {
@@ -6389,7 +6443,7 @@ class RealmArena {
     if (!ent || !ent.t || !RM_GEAR_ON || !this.chaseOn()) return;
     if (ent.t > prevBest) { this._chaseBestT = ent.t; this.chaseToast('New best tier: T' + ent.t + ' ' + ((RM_ITEM_BY_ID[ent.id] || {}).name || '')); }
   }
-  chaseToast(text) {
+  chaseToast(text, icon) {
     const host = this.container || document.body; if (!host || typeof document === 'undefined') return;
     let el = document.getElementById('realm-chase-toast');
     if (!el) {
@@ -6403,7 +6457,7 @@ class RealmArena {
       if (host !== document.body && getComputedStyle(host).position === 'static') host.style.position = 'relative';
       host.appendChild(el);
     }
-    el.querySelector('.txt').textContent = '✨ ' + text; el.hidden = false; this.lastChaseToast = text; // test hook
+    el.querySelector('.txt').textContent = (icon || '✨') + ' ' + text; el.hidden = false; this.lastChaseToast = text; // test hook
     clearTimeout(this._chaseToastT); this._chaseToastT = setTimeout(() => { el.hidden = true; }, 4500);
   }
   _bindStatsDrop(root) {

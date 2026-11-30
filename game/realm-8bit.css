@@ -74,7 +74,8 @@ html body #realm-backpack { align-items: flex-start; }
 html body #realm-abilities .realm-ab.locked, html body #realm-abilities .realm-ab.cooling { opacity: 1; filter: none; }
 html body #realm-abilities .realm-ab.locked > .ico, html body #realm-abilities .realm-ab.locked > img.realm-ab-img { opacity: 0.35; filter: grayscale(1); }
 html body #realm-abilities .realm-ab.cooling > .ico, html body #realm-abilities .realm-ab.cooling > img.realm-ab-img { opacity: 0.4; }
-html body #realm-abilities .realm-ab .nm { font-size: 12px; letter-spacing: 0; color: #c2c3c7; opacity: 1; }
+html body #realm-abilities .realm-ab .nm { font-size: 12px; letter-spacing: -0.5px; overflow: visible; color: #c2c3c7; opacity: 1; } /* cycle 27 fixC: 'Blizzard' (58 px at 12 px) fits the 56 px button, never clipped */
+html body #realm-abilities .realm-ab.locked .nm { display: none; } /* a locked slot shows only its 'Lv7' (the name is in the aria-label and the long-press sheet) */
 html body #realm-abilities .realm-ab .cd { color: #fff1e8; }
 html body #realm-abilities .realm-ab.locked .cd { color: #c2c3c7; }
 html body #realm-abilities .realm-ab .key { color: var(--r8-yel, #ffec27); opacity: 1; }

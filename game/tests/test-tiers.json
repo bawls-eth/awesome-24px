@@ -2927,5 +2927,13 @@
   "cyc27-hitbox-coverage.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc27-fixc-hero-gear.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
+  "cyc27-fixc-ui.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
