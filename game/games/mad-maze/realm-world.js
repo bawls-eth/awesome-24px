@@ -2986,7 +2986,7 @@
       if (bossRect()) return 'boss';
       let ev = false; evState.forEach((st) => { if (st.phase === 'active') ev = true; }); if (ev) return 'event';
       if (arena.panel || arena.paused || nxOpen || panelHid) return 'panel';
-      if (feOpen) return 'card';
+      if (feOpen || gc.open) return 'card'; // cycle 25 D: the gear tip card is a card too (gc is declared below; read only at run time)
       if (arena._noticeT > 0) return 'toast';
       if (jhVisible(hintEl) || jhVisible(document.getElementById('realm-banner')) || jhVisible(document.getElementById('mm-coach')) || jhVisible(document.getElementById('mm-coach-toast'))) return 'toast';
       return '';
@@ -3239,9 +3239,74 @@
       if (!b1.due) return;
       if (!b1Need()) { b1.due = false; return; }
       b1.wait -= dt; if (b1.wait > 0) return; b1.wait = 0.5;
-      if (feOpen || jh.on) { b1.why = 'card'; return; }
+      if (feOpen || jh.on || gc.open) { b1.why = 'card'; return; }
       b1.why = feQuietWhy(); if (b1.why) return;
       b1Show();
+    }
+
+    // ---------- cycle 25 D: the gear tips (MMGearCoach; text and numbers come from the modules / realm.js constants) ----------
+    // The first time the hero holds a combinable trio (3 items of one slot type, any rarity) or the first Epic, ONE short card (<= 2 lines on a phone, 12 px+)
+    // says what the system does: 'Combine 3 of a kind: ...' / 'Epic gear has bonus stats ...'. The forge tip is inside the forge panel (realm.js). Rules: only at a
+    // quiet moment (feQuietWhy), only after the first-ten-minutes coach and the ID-55 card are finished (never lengthens the FTUE: no tip card exists before
+    // the third copy / first Epic AND the tutorial is over), never with the Dash card, the ID-55 card or another toast up, at the TOP of the screen (the hero
+    // in the middle stays visible), Got it / Esc = seen, Skip tips = all seen, an enemy within 300 px closes it (back at the next quiet moment, twice at most,
+    // and it counts as seen only when read >= 4 s or answered). Remembered in the additive save key `gc`; ?gearcoach=0 turns every tip off. No animation.
+    const GC_ON = !/[?&]gearcoach=0(&|$)/.test(qs0);
+    const gc = { open: false, id: '', sec: 0, vis: 0, retry: 0, wait: 1, why: '' };
+    const gcEl = document.createElement('section'); gcEl.id = 'rw-gear-coach'; gcEl.hidden = true; gcEl.setAttribute('role', 'status'); gcEl.setAttribute('aria-live', 'polite');
+    if (GC_ON) {
+      const st = document.createElement('style'); st.id = 'rw-gear-coach-css';
+      st.textContent = '#rw-gear-coach{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;box-sizing:border-box;width:min(360px,calc(100vw - 12px));'
+        + 'max-height:44vh;overflow:auto;padding:8px;background:#1c1830;border:2px solid #c9a7ff;border-radius:6px;color:#fff;font:13px/1.35 monospace;box-shadow:0 2px 0 #000;overflow-wrap:anywhere}'
+        + '#rw-gear-coach[hidden]{display:none}#rw-gear-coach p{margin:0 0 6px}#rw-gear-coach .gc-row{display:flex;gap:6px}'
+        + '#rw-gear-coach button{flex:1 1 0;min-width:44px;min-height:44px;font:12px/1.25 monospace;color:#fff;background:#3a2f63;border:2px solid #8f7ad6;border-radius:4px;padding:4px;cursor:pointer}'
+        + '#rw-gear-coach button:focus-visible{outline:3px solid #ffe27a;outline-offset:1px}#rw-gear-coach .gc-skip{background:#2a2440;border-color:#5d5180}'
+        + '@media (max-width:300px),(max-height:480px){#rw-gear-coach{padding:6px;font-size:12px}}';
+      document.head.appendChild(st); ov.appendChild(gcEl);
+    }
+    function gcBlocked() { // the first-ten-minutes flow comes first: no tip while the coach, the ID-55 card or the Dash card is up or still due
+      const tut = window.__mmTutorial; if (tut) { try { if (!tut.state().s.finished) return 'tutorial'; } catch (e) { return 'tutorial'; } }
+      if (fe.ok === 1 && !feDone) return 'firstend';
+      if (feOpen || jh.on || b1.open) return 'card';
+      const tk = document.getElementById('mm-coach-toast'); if (tk && !tk.classList.contains('hidden') && tk.getBoundingClientRect().height > 0) return 'toast';
+      return '';
+    }
+    function gcClose(why) {
+      if (!gc.open) return; gc.open = false; gc.why = why; gcEl.hidden = true; window.removeEventListener('keydown', onGcKey, true);
+      if (why === 'danger' && gc.vis < 4 && gc.retry < 2) { gc.retry++; gc.wait = 10; }
+      else { try { arena.gearCoachMark(why === 'skip' ? 'all' : gc.id); } catch (e) { /* storage blocked: seen for this visit */ } }
+      gc.id = '';
+      const cw = document.getElementById('realm-canvas-wrap'); if (cw) { try { cw.focus({ preventScroll: true }); } catch (e) { cw.focus(); } }
+    }
+    function gcShow(id) {
+      gcEl.textContent = '';
+      const p = document.createElement('p'); p.className = 'gc-text'; p.textContent = arena.gearCoachText(id);
+      const row = document.createElement('div'); row.className = 'gc-row';
+      const ok = document.createElement('button'); ok.type = 'button'; ok.id = 'rw-gc-ok'; ok.textContent = 'Got it'; ok.addEventListener('click', () => gcClose('ok'));
+      const sk = document.createElement('button'); sk.type = 'button'; sk.id = 'rw-gc-skip'; sk.className = 'gc-skip'; sk.textContent = 'Skip tips'; sk.setAttribute('aria-label', 'Skip all gear tips'); sk.addEventListener('click', () => gcClose('skip'));
+      row.append(ok, sk); gcEl.append(p, row); gcEl.dataset.tip = id;
+      gcEl.hidden = false; gc.open = true; gc.id = id; gc.vis = 0; gc.sec = 0.5; window.addEventListener('keydown', onGcKey, true);
+      try { ok.focus({ preventScroll: true }); } catch (e) { ok.focus(); }
+    }
+    function onGcKey(ev) { if (gc.open && ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); gcClose('ok'); } }
+    function gcDueId() { // the tip that is due now, or ''
+      if (!arena.save || typeof arena.gearCoachCtx !== 'function' || !arena.gearCoachOn()) return '';
+      const c = arena.gearCoachCtx(); return MMGearCoach.due({ trio: c.trio, epic: c.epic }, arena.save.gc);
+    }
+    function gcTick(dt) {
+      if (!GC_ON || !arena.save) return;
+      if (gc.open) {
+        gc.vis += dt; gc.sec -= dt; if (gc.sec > 0) return; gc.sec = 0.5;
+        const p = arena.player; const es = arena.enemies || [];
+        if (arena.save.gc && MMGearCoach.seen(arena.save.gc, gc.id)) { gcClose('ok'); return; } // answered in another tab
+        for (let i = 0; i < es.length; i++) { const e = es[i]; if (e && e.active && Math.hypot(e.x - p.x, e.y - p.y) < FE_NEAR) { gcClose('danger'); return; } }
+        if (arena.state !== 'play' || bossRect() || rush.on) gcClose('danger');
+        return;
+      }
+      gc.wait -= dt; if (gc.wait > 0) return; gc.wait = 1;
+      const id = gcDueId(); if (!id) return;
+      gc.why = gcBlocked() || feQuietWhy(); if (gc.why) return;
+      gcShow(id);
     }
 
     const hooks = {
@@ -3276,7 +3341,7 @@
           bossT -= dt; if (bossT <= 0) { bossT = 0.5; bossTick(); }
           sweepT -= dt; if (sweepT <= 0) { sweepT = 1; sweepLost(); }
         }
-        restTick(); jhTick(dt); feTick(dt); b1Tick(dt); portalTick(); pickTick(dt); nexusTick(); keyTick(dt); fbTick(dt); exploreTick(dt); quietTick(dt); rushTick(dt);
+        restTick(); jhTick(dt); feTick(dt); b1Tick(dt); gcTick(dt); portalTick(); pickTick(dt); nexusTick(); keyTick(dt); fbTick(dt); exploreTick(dt); quietTick(dt); rushTick(dt);
         if (save.questBags) deliverQuestBags();
         if (SITES) siteTick(dt);
         lastEvClock = eventClock();
@@ -3381,6 +3446,7 @@
       eventTick: () => evTick(), eventsNow: () => Z.eventsFor(world, eventClock()), eventMarkers: evMarkers,
       events: () => { const o = []; evState.forEach((st) => o.push({ id: st.id, kind: st.plan.kind, region: st.plan.region, boss: st.plan.boss, site: st.plan.site, phase: st.phase, startsAt: st.ev.startsAt, endsAt: st.ev.endsAt, alive: evAliveEnts(st), spawned: st.ents.length, total: st.total, dealt: st.dealt, reward: st.reward })); return o; },
       eventEntities: (id) => { const st = evState.get(id); return st ? st.ents.filter((e) => e.active && e.evid === id) : []; },
+      gearCoach: { on: GC_ON, state: () => ({ open: gc.open, id: gc.id, vis: gc.vis, retry: gc.retry, why: gc.why }), due: () => gcDueId(), blocked: () => gcBlocked() || feQuietWhy(), el: gcEl },
       eventHud: () => ({ text: evEl.textContent, hidden: evEl.classList.contains('hidden'), state: evEl.dataset.state || '', hint: hintEl.classList.contains('hidden') ? '' : hintEl.textContent }),
       setEventCredit: (on) => { evCredit = !!on; }, lastEventReward: () => lastEvReward,
       onEventFame: ST ? (n) => { try { ST.addFameTo(localStorage, n); } catch (e) { /* storage blocked */ } } : null,
