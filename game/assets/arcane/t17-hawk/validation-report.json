@@ -390,5 +390,33 @@
     "repository_audit": "not run",
     "repository_tests": "not run",
     "live_game_review": "not run"
+  },
+  "hawk_v4": {
+    "frames_revised": [
+      3,
+      4
+    ],
+    "frames_unchanged": [
+      1,
+      2
+    ],
+    "iou": [
+      {
+        "frame": 3,
+        "before": 0.652819,
+        "after": 0.459807
+      },
+      {
+        "frame": 4,
+        "before": 0.55836,
+        "after": 0.460641
+      }
+    ],
+    "target_met": true,
+    "local_roundtrip": "pass",
+    "native_distinct": true,
+    "default_mode_distinct": true,
+    "remote": "pending",
+    "repository_audit": "not run"
   }
 }
