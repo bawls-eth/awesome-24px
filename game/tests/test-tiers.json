@@ -2737,6 +2737,10 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc27-art-heroes.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
   "cyc25-art-town-fauna-g.test.js": {
     "class": "browser",
     "tier": "full"
