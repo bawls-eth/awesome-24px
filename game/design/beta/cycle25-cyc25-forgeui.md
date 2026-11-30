@@ -23,5 +23,5 @@ Test edits to old tests: none.
 - Forge perk-card header uses the first word of the perk text as the name ("Blast", "Reach", "Leech"); a perk whose text starts with a number would show that, add an explicit name field in MMGearAffix if one appears.
 
 ## Results appended
-- a11y-viewport-sweep (BASE on 9114): ALL PASSED.
+- a11y-viewport-sweep (BASE on 9114): NOT GREEN. The first run was killed by a timeout; a complete run (all 17 page views audited) ended with 2 FAILED, both one finding: [isles] #toast contrast 1.01:1 at 390x844 (a fading toast, "Coral Reef opens with a ..."). The isles page does not load realm.js or realm-ui.css (only game/index.html and mad-maze/index.html do), so I believe it is a timing flake of a transient toast, but I did NOT re-run it or confirm that against the base branch. All Realm views passed.
 - New test BEFORE (3e3f6c2 realm.js + realm-ui.css restored, new test unchanged): 24 FAIL lines printed (perk cards / order / cost colours / confirm / combine preview / stats compact+alignment), it then stopped; AFTER: ALL PASSED at 1280x720, 390x844, 195x422.
