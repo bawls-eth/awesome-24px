@@ -364,26 +364,43 @@ function rmCombinePlan(items, uid, eqUids, perType, opts) {
   const canWear = opts && typeof opts.canWear === 'function' ? opts.canWear : null;
   const group = items.filter((x) => { const d = x && typeof x === 'object' ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && d.slot === def.slot && Number.isInteger(x.r) && x.r >= 0 && x.r < RM_RARITIES.length; });
   if (group.length < RM_COMBINE_COUNT) return null;
-  const others = group.filter((x) => x !== it).map((x, i) => ({ x, i }));
-  others.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || rmCombineRank(a.x, b.x, canWear) || a.i - b.i); // unequipped, then weakest first
-  const trio = [it].concat(others.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x));
-  let keep = trio.reduce((m, x) => (rmCombineRank(x, m, canWear) > 0 ? x : m), trio[0]);
-  // cycle 25 (cycle 24 unresolved: a robe wearer ended with a heavy cuirass): wearability is a stronger tie-break. When the best of the three cannot be
-  // worn, the best piece the hero CAN wear survives instead if its rarity is within RM_COMBINE_WEAR_STEP of the best; otherwise the best still survives
-  // ("best survives" stays the rule) and `wear` says why: 'pref' = a wearable piece was preferred, 'none' = none of the three can be worn.
-  let wear = '';
-  if (canWear) {
-    const ok = (x) => { try { return !!canWear(x); } catch (e) { return false; } };
-    if (!ok(keep)) {
-      const wl = trio.filter(ok);
-      const bw = wl.length ? wl.reduce((m, x) => (rmCombineRank(x, m, canWear) > 0 ? x : m), wl[0]) : null;
+  const ok = (x) => { if (!canWear) return true; try { return !!canWear(x); } catch (e) { return false; } };
+  const best = (list) => list.reduce((m, x) => (rmCombineRank(x, m, canWear) > 0 ? x : m), list[0]);
+  // cycle 25 (cycle 24 unresolved: a robe wearer ended with a heavy cuirass): wearability is a stronger tie-break. When the best of three cannot be worn,
+  // the best piece the hero CAN wear survives instead if its rarity is within RM_COMBINE_WEAR_STEP of the best; otherwise the best still survives
+  // ("best survives" stays the rule). wear: 'pref' = a wearable piece was preferred, 'none' = none of the three can be worn.
+  const pick = (trio) => {
+    let keep = best(trio), wear = '';
+    if (canWear && !ok(keep)) {
+      const wl = trio.filter(ok); const bw = wl.length ? best(wl) : null;
       if (bw && keep.r - bw.r <= RM_COMBINE_WEAR_STEP) { keep = bw; wear = 'pref'; } else if (!wl.length) wear = 'none';
     }
+    return { keep, wear };
+  };
+  const others = group.filter((x) => x !== it).map((x, i) => ({ x, i }));
+  others.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || rmCombineRank(a.x, b.x, canWear) || a.i - b.i); // unequipped, then weakest first
+  let trio = [it].concat(others.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x));
+  let { keep, wear } = pick(trio);
+  // cycle 25 (owner: "I had weapon disappear upon combine and stats were lost"): a combine never leaves a worn slot empty. A slot type has at most one worn
+  // item. If it would be spent: a wearable survivor takes its slot (eqTake = the spent worn uid); an unwearable survivor first tries a trio of only
+  // unworn items (the worn one stays, eqKept), else the best WEARABLE piece of the three survives and takes the slot (wear 'equip'), else blocked 'wear'.
+  let eqTake = 0, eqKept = 0;
+  const worn = () => trio.find((x) => x !== keep && eqs.has(x.n));
+  let w = worn();
+  if (w && !ok(keep)) {
+    const free = group.filter((x) => x !== keep && !eqs.has(x.n)).map((x, i) => ({ x, i }));
+    free.sort((a, b) => rmCombineRank(a.x, b.x, canWear) || a.i - b.i);
+    if (free.length >= RM_COMBINE_COUNT - 1) { trio = [keep].concat(free.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x)); ({ keep, wear } = pick(trio)); eqKept = w.n; }
+    else { const wl = trio.filter(ok); if (wl.length) { keep = best(wl); wear = 'equip'; } else return { keep, spend: trio.filter((x) => x !== keep), group, to: null, blocked: 'wear', worn: w.n }; }
+    w = worn();
   }
+  if (w) eqTake = w.n;
   const spend = trio.filter((x) => x !== keep);
   const out = { keep, spend, group, to: keep.r + 1 };
   if (keep.r >= Math.min(RM_TOP_R, RM_RARITIES.length - 1)) { out.to = null; out.blocked = 'epic'; }
   if (wear) out.wear = wear;
+  if (eqTake) out.eqTake = eqTake;
+  if (eqKept) out.eqKept = eqKept;
   return out;
 }
 // Sell value: the rarity's value, plus 2 x tier for tiered gear (MMGear.sellValue) while gear is on.
@@ -4944,9 +4961,10 @@ class RealmArena {
   combinable(uid) {
     const sv = this.save;
     const eqUids = new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean));
-    const canWear = (x) => { const d = RM_ITEM_BY_ID[x.id]; return this._gearOk(x) && !(d && d.wpn && !this._wpnCanEquip(d)); }; // cycle 24: survivor tie-break
+    const canWear = (x) => this._combineWearOk(x); // cycle 24: survivor tie-break; cycle 25: also who may take a worn slot
     return rmCombinePlan(sv.items, uid, eqUids, this.combinePerType(), { canWear });
   }
+  _combineWearOk(x) { const d = x && RM_ITEM_BY_ID[x.id]; return !!d && this._gearOk(x) && !(d.wpn && !this._wpnCanEquip(d)); }
 
   // combineText(plan) -> 'Combine 3 Rare weapons → Epic: keeps T9 Spark Wand (equipped), uses Quickfire Wand + Spark Wand' (per-type only, else '').
   combineText(c) {
@@ -4958,18 +4976,24 @@ class RealmArena {
     const eqd = RM_EQ_KEYS.some((sl) => sv.eq[sl] === c.keep.n);
     // cycle 24 (owner: any 3 of a type, the best survives one rarity up): say exactly what happens, whichever row was tapped
     const wt = c.wear === 'none' ? ` Your hero cannot wear any of these 3 ${word}.` : ''; // cycle 25: wearability
+    const byN = (u) => sv.items.find((x) => x.n === u);
+    if (c.blocked === 'wear') { const w = byN(c.worn); return esc(`Cannot combine: your equipped ${w ? nm(w) : 'item'} would be used, and your hero cannot wear the best of these 3 ${word} (${nm(c.keep)}). Unequip it or get more ${word} first.`); }
     if (c.blocked) return esc(`Already ${RM_RARITIES[c.keep.r].name}: nothing to upgrade (the best of these 3 ${word} is ${nm(c.keep)})${wt}`);
-    if (c.wear === 'pref') return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best one you can wear (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses ${c.spend.map(nm).join(' + ')} → ${RM_RARITIES[c.to].name}`);
-    return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses the ${RM_COMBINE_COUNT - 1} weakest (${c.spend.map(nm).join(' + ')}) → ${RM_RARITIES[c.to].name}${wt}`);
+    // cycle 25: what happens to the worn item (the owner lost a weapon: the worn one was used and the survivor stayed in the bag)
+    const tk = c.eqTake ? byN(c.eqTake) : null, kp = c.eqKept ? byN(c.eqKept) : null;
+    const eqt = (tk ? ` Your equipped ${nm(tk)} will be used and the ${RM_RARITIES[c.to].name} ${nm(c.keep).replace(/^\S+ /, '')} takes its place.` : '') + (kp ? ` Your equipped ${nm(kp)} stays equipped (not used).` : '');
+    if (c.wear === 'pref' || c.wear === 'equip') return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best one you can wear (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses ${c.spend.map(nm).join(' + ')} → ${RM_RARITIES[c.to].name}${eqt}`);
+    return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses the ${RM_COMBINE_COUNT - 1} weakest (${c.spend.map(nm).join(' + ')}) → ${RM_RARITIES[c.to].name}${wt}${eqt}`);
   }
   combine(uid) {
-    const c = this.combinable(uid); if (!c || c.blocked) return false; // cycle 24: an Epic-led trio is never consumed
+    const c = this.combinable(uid); if (!c || c.blocked) return false; // cycle 24: an Epic-led trio is never consumed (cycle 25: nor a 'wear'-blocked one)
+    if (c.eqTake && !this._combineWearOk(c.keep)) return false; // cycle 25: never empty a worn slot
     const sv = this.save;
     // The survivor: with stacking on the best of the three (rmCombinePlan, cycle 24), with ?stack=0 the equipped copy, else the one you clicked.
     const others = c.spend;
     const gone = new Set(others.map((x) => x.n));
     sv.items = sv.items.filter((x) => !gone.has(x.n));
-    RM_EQ_KEYS.forEach((slot) => { if (gone.has(sv.eq[slot])) delete sv.eq[slot]; });
+    const wornGone = {}; RM_EQ_KEYS.forEach((slot) => { if (gone.has(sv.eq[slot])) { wornGone[slot] = sv.eq[slot]; delete sv.eq[slot]; } });
     // review F4: the survivor is replaced by a FRESH uid entry one rarity up (like reforge), never changed in place: a tab still holding the old r would
     // otherwise see a uid collision in the cross-tab merge and keep both copies. Its t / a / sig / f and its slot are kept.
     const ki = sv.items.indexOf(c.keep); const old = c.keep.n;
@@ -4980,6 +5004,10 @@ class RealmArena {
     if (Array.isArray(c.keep.fx)) c.keep.fx = c.keep.fx.map(ent); // cycle 19: the survivor keeps every forged perk
     if (ki >= 0) sv.items[ki] = c.keep; else sv.items.push(c.keep);
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === old) sv.eq[slot] = n; });
+    // cycle 25 (owner: "I had weapon disappear upon combine"): the survivor takes the slot of a worn item this combine spent (the plan made sure it can be
+    // worn), so a worn slot never ends empty.
+    const ks = (RM_ITEM_BY_ID[c.keep.id] || {}).slot;
+    if (ks && wornGone[ks] && !sv.eq[ks] && this._combineWearOk(c.keep)) sv.eq[ks] = n;
     if (this._forgeUid === old) this._forgeUid = n;
     rmGearHintOwn(sv);
     this._snd('levelup');
@@ -5722,7 +5750,7 @@ class RealmArena {
     sv.items.forEach((it) => {
       const def = RM_ITEM_BY_ID[it.id]; const rar = RM_RARITIES[it.r]; const on = eqUids.has(it.n); const sell = rmSellValue(it); const why = on ? '' : this._gearWhy(it);
       const cbOk = this.combinable(it.n); const cbTxt = cbOk ? this.combineText(cbOk) : ''; // cycle 19: per-type combine says what happens ('' with ?stack=0). G-02: a row with a Combine button gets its own cell layout (li.cbr) so Combine never sits on top of Equip
-      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbOk.blocked ? `<button type="button" class="eq cb" data-combine="${it.n}" data-cb-blocked="1" disabled aria-label="${cbTxt}">Already ${RM_RARITIES[cbOk.keep.r].name}</button>` : cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[cbOk.to].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}">${cbTxt}</span>` : ''}</li>`;
+      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbOk.blocked ? `<button type="button" class="eq cb" data-combine="${it.n}" data-cb-blocked="${cbOk.blocked === 'wear' ? 'wear' : '1'}" disabled aria-label="${cbTxt}">${cbOk.blocked === 'wear' ? 'Can’t combine' : `Already ${RM_RARITIES[cbOk.keep.r].name}`}</button>` : cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[cbOk.to].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}">${cbTxt}</span>` : ''}</li>`;
     });
     html += '</ul></section>';
     html += `<section id="realm-bp-pane-stats" class="rm-bp8-pane" data-bp-pane="stats" role="tabpanel" aria-labelledby="realm-bp-tab-stats"${tab === 'stats' ? '' : ' hidden'}>${this._bpStatBlockHtml()}<div id="realm-bp-stats">${this._statLine()}</div>${this._statsDropHtml()}</section>`;

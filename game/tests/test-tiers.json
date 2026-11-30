@@ -2818,6 +2818,10 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc25-combine-keep.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
   "cyc25-gear.test.js": {
     "class": "node",
     "tier": "smoke"
