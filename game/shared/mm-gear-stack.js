@@ -166,7 +166,7 @@
   //    game model, beta/cycle25-scale.md): every level still kills faster, it just pays less. No punishment for investing.
   // B 0.7: a Lv 50 build's zone 3 boss takes ~0.64x its level-1 time on the plain bolt (gain = r there, the browser test) and 49 s fastest class /
   // 57 s class median in tools/power-scale-sim.js (class weapons, gain ~ r^0.84), instead of 22-29 s. ?scale=0 = off (scaleOn).
-  const THREAT_B = 0.7, THREAT_RMAX = 1e4;
+  const THREAT_B = 0.78, THREAT_RMAX = 4000; // cycle 26 fix3: B 0.7 -> 0.78 with the real-DPS ratio (threatDps), RMAX 1e4 -> 4000 so hpScale stays < 700 (4000^0.78 = 645); beta/cycle26-fix3.md
   function threatRatio(pFull, pRef) {
     if (!num(pFull) || !num(pRef) || pRef <= 0 || pFull <= pRef) return 1;
     return Math.min(THREAT_RMAX, pFull / pRef);
@@ -185,5 +185,33 @@
   function scaleOn(search) {
     try { if (typeof URLSearchParams === 'undefined') return true; return new URLSearchParams(String(search || '')).getAll('scale').map((v) => String(v).trim()).indexOf('0') < 0; } catch (e) { return true; }
   }
-  return Object.freeze({ CAPS, HEADROOM, LEVEL_CEIL, UNCAPPED_HARD, SAFE_MAX, CURVES, POWER_IDS, KEYS, HARD, capOf, knee, power, soft, eff, stack, isOn, THREAT_B, THREAT_RMAX, threatRatio, hpScale, threat, scaleOn });
+  // cycle 26 fix3 (beta M5: "enemy HP scaling outruns the real forge damage"): threat() above counts the power PRODUCT, which keeps Keen up to 100% and
+  // Blast, while the class weapon / class volley roll crit at min(50%, base crit + keen) (realm.js _wShot / _firePlayerVolley) and Blast is splash only.
+  // A Lv 38 Keen build then scaled HP by x2.57 for a real gain of x2.75 -> slower than Lv 10. The game now scales by the REAL single-target damage/s
+  // gain, the factor realm.js _gearDps (the forge panel's "Damage/s") multiplies the base damage x rate with:
+  // dpsFactor(totals, ctx) = (1 + swift) x (1 + min(critCap, crit0 + keen)) x (1 + 0.5 x min(1, venom)).
+  //  - swift: realm.js turns fire rate above RM_RATE_CAP into damage at the same product, so (1 + swift) is exact;
+  //  - ctx.crit0 = the fire path's own crit (weapon style / class volley), ctx.critCap = what that path rolls (0.5 there, 1 on the plain bolt);
+  //  - venom is a chance (bleed / status), wasted above 100%; leech, reach, pierce, blast, vital, ... add no single-target damage: not counted.
+  function dpsFactor(tot, ctx) {
+    const g = (k) => (tot && typeof tot === 'object' && num(tot[k]) && tot[k] > 0 ? Math.min(SAFE_MAX, tot[k]) : 0);
+    const c = ctx && typeof ctx === 'object' ? ctx : {};
+    const cap = num(c.critCap) && c.critCap >= 0 ? Math.min(1, c.critCap) : 1, c0 = num(c.crit0) && c.crit0 > 0 ? c.crit0 : 0;
+    const crit = Math.min(cap, c0 + Math.min(1, g('keen')));
+    return (1 + g('swift')) * (1 + crit) * (1 + 0.5 * Math.min(1, g('venom')));
+  }
+  // threatDps(sources, opts, ctx) -> dpsFactor(build) / dpsFactor(build without its `lv` sources), both uncapped (the game path). 1 with no `lv` source
+  // or when the levels add no real damage (Keen past the crit cap, Leech, ...). This is the ratio realm.js scales enemy HP by (hpScale).
+  function threatTotals(full, ref, ctx) { return threatRatio(dpsFactor(full, ctx), dpsFactor(ref, ctx)); }
+  const lvOf = (s) => s && typeof s === 'object' && !Array.isArray(s) && has(s, 'lv');
+  // levelFree(sources, opts) -> the uncapped stack() totals of the same build with every `lv` source removed, or null when it has none (realm.js caches it).
+  function levelFree(sources, opts) {
+    if (!Array.isArray(sources) || !sources.some(lvOf)) return null;
+    return stack(sources.filter((s) => !lvOf(s)), Object.assign({}, opts && typeof opts === 'object' ? opts : {}, { uncapped: true })).totals;
+  }
+  function threatDps(sources, opts, ctx) {
+    const ref = levelFree(sources, opts); if (!ref) return 1;
+    return threatTotals(stack(sources, Object.assign({}, opts && typeof opts === 'object' ? opts : {}, { uncapped: true })).totals, ref, ctx);
+  }
+  return Object.freeze({ CAPS, HEADROOM, LEVEL_CEIL, UNCAPPED_HARD, SAFE_MAX, CURVES, POWER_IDS, KEYS, HARD, capOf, knee, power, soft, eff, stack, isOn, THREAT_B, THREAT_RMAX, threatRatio, hpScale, threat, scaleOn, dpsFactor, threatTotals, threatDps, levelFree });
 });

@@ -14,6 +14,10 @@ const W = require('../../../shared/mm-weapons.js');
 // The cycle 23 / 24 DPS model caps crit at 50%; the game (cycle 24, stacking on) allows 100%. GAME = 1 folds the game's crit back in:
 // dps x (1 + min(1, c0 + keen)) / (1 + min(0.5, c0 + min(0.5, keen))), c0 = the class weapon's own crit. Both are reported.
 let GAME = 1;
+// cycle 26 fix3: RATIO 'dps' (the game now) = MMGearStack.threatDps, the real damage/s gain with the fire path's crit cap (class weapon: 50% incl. its own
+// crit; GAME = 1 models a 100% cap); RATIO 'power' = the cycle 25 power-product ratio (before the fix), kept for the before / after tables.
+let RATIO = 'dps';
+const ctxOf = (cls) => ({ crit0: W.resolve(cls, 'base', 0).crit || 0, critCap: GAME ? 1 : 0.5 });
 function dpsOf(cls, b12, tot) {
   const d = P.singleDps(cls, b12, tot); if (!GAME) return d;
   const c0 = W.resolve(cls, 'base', 0).crit || 0, k = (tot && tot.keen) || 0;
@@ -34,7 +38,7 @@ function run(seeds, levels) {
       const legal = (F.addOptions(WPN(a)) || []).map((x) => x.id);
       levels.forEach((lv) => {
         let best = d0, br = 1;
-        if (lv > 0) subsets(legal, 3).forEach((ids) => { let w = WPN(a); ids.forEach((id) => { w = F.addPerk(w, id) || w; }); w = L.levelled(w, lv); const src = L.sourcesOf(cls, w); const d = dpsOf(cls, b12, K.stack(src, { knee: K.knee([12]), uncapped: true }).totals); if (d > best) { best = d; br = K.threat(src, { knee: K.knee([12]) }); } });
+        if (lv > 0) subsets(legal, 3).forEach((ids) => { let w = WPN(a); ids.forEach((id) => { w = F.addPerk(w, id) || w; }); w = L.levelled(w, lv); const src = L.sourcesOf(cls, w); const d = dpsOf(cls, b12, K.stack(src, { knee: K.knee([12]), uncapped: true }).totals); if (d > best) { best = d; br = RATIO === 'power' ? K.threat(src, { knee: K.knee([12]) }) : K.threatDps(src, { knee: K.knee([12]) }, ctxOf(cls)); } });
         const e = acc[lv]; e.gain += best / d0 / SEEDS; e.ratio += br / SEEDS; e.scale += (K.hpScale(br) - 1) / SEEDS; // the excess is averaged, so an all-1 level reads exactly 1
       });
     }
@@ -44,12 +48,43 @@ function run(seeds, levels) {
   });
   return rows;
 }
-module.exports = { run, BOSS, setGame: (g) => { GAME = g ? 1 : 0; } };
+// ---------- cycle 26 fix3: the beta tester's three Lv 20 ranger builds (cyc26-beta-play.js `ttk`: T12 Epic Triple Shot bow + T12 light armour) ----------
+// mid = no forge, l10 / l38 = Keen / Swift / Leech forged and levelled to 10 / 38 (the tester's perk values). The ranger fires the bow_triple style:
+// crit = min(50%, 5% own + keen) (realm.js _wShot). gain = dpsFactor(build) / dpsFactor(mid); TTK = base x hpScale(ratio) / gain with base = the tester's
+// measured mid numbers (Trial of Six boss 23 s, Godlands 61 kills / 60 s = 0.98 s per kill = AIM_S + mob TTK); 'before' = the cycle 25 power ratio.
+const G = require('../../../shared/mm-gear.js'), A = require('../../../shared/mm-gear-affix.js'), S = require('../../../shared/mm-gear-sets.js');
+function betaSources(l) {
+  const w = { n: 1, id: 'wpn_bow_triple', r: 3, t: 12, a: 3 };
+  if (l > 0) { w.f = { id: 'keen', v: 0.081, l }; w.fx = [{ id: 'swift', v: 0.054, l }, { id: 'leech', v: 0.032, l }]; if (l <= 1) { delete w.f.l; w.fx.forEach((x) => { delete x.l; }); } }
+  const arm = { n: 2, id: G.armorId('light', 12), r: 3, t: 12, a: 7 };
+  const ps = F.perks(w) || [], wl = A.roll(w.id, 'weapon', 12, 3, w.a).slice(); ps.forEach((p) => wl.push({ id: p.id, v: p.base !== undefined ? p.base : p.v }));
+  const lv = {}; let any = false; ps.forEach((p) => { if (p.l > 1) { lv[p.id] = (lv[p.id] || 0) + (p.v - p.base); any = true; } });
+  const src = [A.sum(wl), A.sum(A.roll(arm.id, 'armor', 12, 3, 7))]; if (any) src.push({ lv });
+  const sets = S.active({ weapon: w, armor: arm }, { uncapped: true }); if (sets.length) src.push(S.extras(sets));
+  return src;
+}
+const B_OLD = 0.7; // the cycle 25 exponent, for the 'before' column (cycle 25 power ratio x B 0.7 = what the tester played)
+const BETA_CTX = { crit0: W.resolve('ranger', 'bow_triple', 3).crit || 0, critCap: 0.5 }, TRIAL_S = 23, KILL_S = 60 / 61;
+function beta(levels) {
+  const kn = { knee: K.knee([12]) }, tot = (src) => K.stack(src, Object.assign({ uncapped: true }, kn)).totals;
+  const d0 = K.dpsFactor(tot(betaSources(0)), BETA_CTX), mobT = KILL_S - AIM_S;
+  return (levels || [0, 1, 10, 38]).map((l) => {
+    const src = betaSources(l), gain = K.dpsFactor(tot(src), BETA_CTX) / d0;
+    const rOld = K.threat(src, kn), rNew = K.threatDps(src, kn, BETA_CTX), sOld = rOld > 1 ? Math.pow(rOld, B_OLD) : 1, sNew = K.hpScale(rNew);
+    return { L: l, gain, rOld, rNew, sOld, sNew, trialBefore: TRIAL_S * sOld / gain, trialAfter: TRIAL_S * sNew / gain,
+      kpmBefore: 60 / (AIM_S + mobT * sOld / gain), kpmAfter: 60 / (AIM_S + mobT * sNew / gain) };
+  });
+}
+module.exports = { run, beta, betaSources, BETA_CTX, BOSS, setGame: (g) => { GAME = g ? 1 : 0; }, setRatio: (r) => { RATIO = r === 'power' ? 'power' : 'dps'; } };
 if (require.main === module) {
   const seeds = Number(process.argv[2]) || 30, levels = [0, 1, 5, 10, 25, 50];
-  GAME = process.argv[3] === 'sim' ? 0 : 1;
+  GAME = process.argv[3] === 'game' ? 1 : 0; // cycle 26 fix3: default = the class weapon model (crit <= 50%, what _wShot rolls); 'game' = a 100% cap
+  RATIO = process.argv[4] === 'power' ? 'power' : 'dps';
+  console.log('beta tester builds (Lv 20 ranger, T12 Epic Triple Shot bow): gain, ratio before -> after, HP x before -> after, Trial boss s before -> after, Godlands kills/min before -> after');
+  beta().forEach((b) => console.log(`${b.L === 0 ? 'no forge' : 'perks Lv ' + b.L}: gain ${b.gain.toFixed(3)}x, ratio ${b.rOld.toFixed(3)} -> ${b.rNew.toFixed(3)}, HP x ${b.sOld.toFixed(3)} -> ${b.sNew.toFixed(3)}, Trial ${b.trialBefore.toFixed(1)} -> ${b.trialAfter.toFixed(1)} s, kills/min ${b.kpmBefore.toFixed(1)} -> ${b.kpmAfter.toFixed(1)}`));
+  console.log('');
   const rows = run(seeds, levels);
-  console.log(`THREAT_B ${K.THREAT_B}, ${seeds} seeds, crit model: ${GAME ? 'game (<= 100%)' : 'cycle 24 sim (<= 50%)'}. zone 3 boss solo s before -> after (hp x scale), per class`);
+  console.log(`THREAT_B ${K.THREAT_B}, ${seeds} seeds, ratio ${RATIO}, crit model: ${GAME ? '<= 100% (plain bolt)' : 'class weapon (<= 50%, as _wShot)'}. zone 3 boss solo s before -> after (hp x scale), per class`);
   console.log('class'.padEnd(13) + levels.map((lv) => `L${lv}`.padEnd(15)).join(''));
   P.CLASSES.forEach((cls) => console.log(cls.padEnd(13) + levels.map((lv) => { const r = rows.find((x) => x.cls === cls && x.L === lv); return `${r.bossBefore.toFixed(1)}->${r.bossAfter.toFixed(1)}`.padEnd(15); }).join('')));
   console.log('\nper level (rogue = fastest class): gain, ratio, hp scale, rogue boss s before -> after, class median boss after, z3 mob kills/min before -> after (class median)');
