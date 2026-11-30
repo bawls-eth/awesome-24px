@@ -165,13 +165,20 @@
     return amount / 0.5 * row.wd * Q[clampR(r)];
   }
   // armorStats(id, t, r) -> frozen { hp, guard, speed, res, statusChance, family } or null. `t` is clamped into the id's band.
-  function armorStats(id, t, r) {
+  // Cycle 24 (owner: "3 cursed robes should combine and add more stats from rare to epic"): opts.epic (the Realm passes it with gear stacking on; ?stack=0
+  // and every other caller get the old numbers exactly) makes Rare -> Epic a visible step: Epic guard gets +2 (Rare +1) and the family resist x EPIC_RES
+  // (still under the 40% per-status hard cap). HP keeps the Q curve.
+  const EPIC_GUARD = 2, EPIC_RES = 1.10;
+  function armorStats(id, t, r, opts) {
     const info = armorInfo(id);
     if (!info || !isInt(t) || t < 1 || t > MAX_T) return null;
     const tt = info.sig ? SIG_T : clampInt(t, info.band * 2 - 1, info.band * 2), row = TIERS[tt - 1], fam = FAMILIES[info.family], rr = clampR(r);
+    const ep = !!(opts && opts.epic === true) && rr >= 3;
     const hp = Math.max(1, Math.round(row.hp * Q[rr] * fam.hp));
-    const guard = Math.max(1, Math.round((row.grd + (rr >= 2 ? 1 : 0)) * fam.grd));
-    return Object.freeze({ hp: hp, guard: guard, speed: fam.speed[info.band - 1], res: row.res / 100, statusChance: fam.statusChance[info.band - 1], family: info.family, t: tt });
+    const g = (k) => Math.max(1, Math.round((row.grd + k) * fam.grd));
+    const guard = ep ? Math.max(g(EPIC_GUARD), g(1) + 1) : g(rr >= 2 ? 1 : 0); // Epic: always at least 1 more than Rare after the family's rounding
+    const res = ep ? Math.min(0.4, Math.round(row.res * EPIC_RES * 10) / 1000) : row.res / 100;
+    return Object.freeze({ hp: hp, guard: guard, speed: fam.speed[info.band - 1], res: res, statusChance: fam.statusChance[info.band - 1], family: info.family, t: tt });
   }
 
   // canEquip(id, t, cls, level) -> { ok, reason }. reason: '' | 'unknown' | 'class' | 'level'. Level gate is the caller's hero or account level.
@@ -229,7 +236,7 @@
     return Object.freeze(out);
   }
 
-  return Object.freeze({
+  return Object.freeze({ EPIC_GUARD, EPIC_RES,
     TIERS, Q, TIER_COLORS, FAMILIES, FAMILY_KEYS, CLASS_ARMOR, ARMOR_IDS, ARMOR_ART, ARMOR_NAMES, GEAR_ID_RE, MAX_T, AFFIX_MIN_T,
     SIG_IDS, SIG_BY_BOSS, SIG_BY_FAMILY, SIG_T, sigInfo, isSig,
     tierOf, gate, band, bagFor, soulbound, armorId, armorFamilyOf, alias, clean, sellValue, weaponBonus, armorStats, canEquip, describe, gearStats,

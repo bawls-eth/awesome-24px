@@ -1,3 +1,5 @@
+// Cycle 24 note: the owner removed the DPS cap ("There shouldn't be a cap on dps"); with stacking on there is no power cap, so the note never shows
+// (checked at the three sizes below); the original cycle 20 description follows.
 // Cycle 20 U item 2: the Forge says when a weapon power perk is worthless. With the stacked weapon power already at its cap (MMGearStack power: raw >= hard,
 // headroom 0) a keen / swift / venom / blast perk adds almost nothing, so the forge shows "Power is at its cap: this perk adds little" (>= 12 px) under each
 // power perk option and under each forged power perk row. It is NOT shown below the cap, for reach / leech / pierce (and armour) perks, or with ?stack=0.
@@ -60,19 +62,20 @@ const POWER = ['keen', 'swift', 'venom', 'blast'];
     const A = await open(browser, CAPPED, '', vp);
     await setAsk(A.page, null);
     const n = await notes(A.page);
-    check(`${tag} at the cap: the build really is at the power cap (MMGearStack raw >= hard, hard > 1)`, n.at && n.pw && n.pw.raw >= n.pw.hard - 1e-9 && n.pw.hard > 1, JSON.stringify(n.pw));
-    const offered = n.n.filter((x) => n.picks.indexOf(x.after) >= 0).map((x) => x.id); // swift is forged already (its note sits on its Forged-perks row), so Blast is the one power option
-    check(`${tag} at the cap: the power perk option (Blast) has the note, and reach / leech / pierce do not`, offered.join() === 'blast' && n.n.every((x) => POWER.indexOf(x.id) >= 0) && ['reach', 'leech', 'pierce'].every((p) => n.picks.indexOf(p) >= 0 && offered.indexOf(p) < 0), JSON.stringify({ picks: n.picks, notes: n.n.map((x) => [x.id, x.after]) }));
-    check(`${tag} at the cap: the forged power perk row (Swift) carries the note`, n.n.filter((x) => /^rep/.test(x.after)).map((x) => x.id).sort().join() === 'swift', JSON.stringify(n.n));
-    check(`${tag} at the cap: the note text is the short readable line, >= 12 px, inside the card, no sideways scroll`, n.n.length >= 2 && n.n.every((x) => NOTE.test(x.text) && x.fs >= 12 && x.inside) && n.docW <= n.vw, JSON.stringify({ n: n.n.map((x) => [x.fs, x.inside]), docW: n.docW, vw: n.vw }));
+    // cycle 24 edit (owner: "There shouldn't be a cap on dps"): with stacking on the game passes MMGearStack uncapped, so this build (which WAS at the
+    // T9 cap) is no longer capped and the note must not show anywhere; the power perks stay offered and the layout rules still hold. The note itself
+    // (text, 12 px, placement) is unchanged code and still guarded by the ?stack=0 / below-cap checks below; before this edit these checks asserted it showed.
+    check(`${tag} (was at the cap): no power cap exists with stacking on (MMGearStack uncapped: eff = raw above the old knee, hard = Infinity, powerAtCap false)`, !n.at && n.pw && Math.abs(n.pw.eff - n.pw.raw) < 1e-9 && n.pw.raw > n.pw.knee && !(n.pw.hard < 1e300), JSON.stringify(n.pw));
+    check(`${tag} (was at the cap): no "Power is at its cap" note on any option or forged row; the power perk (Blast) and reach / leech / pierce are offered`, n.n.length === 0 && ['blast', 'reach', 'leech', 'pierce'].every((p) => n.picks.indexOf(p) >= 0), JSON.stringify({ picks: n.picks, notes: n.n.map((x) => [x.id, x.after]) }));
+    check(`${tag}: no sideways scroll`, n.docW <= n.vw, JSON.stringify({ docW: n.docW, vw: n.vw }));
     if (SHOT) { await A.page.evaluate(() => document.getElementById('realm-bp-forge').scrollIntoView({ block: 'start' })); await A.page.screenshot({ path: `${SHOT}/cyc20-ui-cap-${vp.width}.jpg`, quality: 70 }); }
     if (vp.width === 1280) {
       await setAsk(A.page, { kind: 'reforge', id: 'blast' });
       const c = await A.page.evaluate(() => { const b = document.getElementById('realm-bp-forge'); return { t: b ? b.textContent : '', cap: b ? b.querySelectorAll('.rm-forge-cap').length : 0 }; });
-      check('1280 at the cap: the add-perk confirm for a power perk repeats the note', c.cap === 1 && NOTE.test(c.t), JSON.stringify(c));
+      check('1280 (was at the cap): the add-perk confirm for a power perk has no cap note', c.cap === 0 && !NOTE.test(c.t) && /Forge Blast/.test(c.t), JSON.stringify(c));
       await setAsk(A.page, { kind: 'reforge', id: 'pierce' });
       const c2 = await A.page.evaluate(() => { const b = document.getElementById('realm-bp-forge'); return b ? b.querySelectorAll('.rm-forge-cap').length : -1; });
-      check('1280 at the cap: no note on the pierce confirm', c2 === 0, String(c2));
+      check('1280: no note on the pierce confirm', c2 === 0, String(c2));
     }
     check(`${tag}: no DB traffic (db.attempts() === 0)`, A.db.attempts() === 0, JSON.stringify({ http: A.db.http, ws: A.db.ws }));
     errs.push(...A.errors); await A.ctx.close();

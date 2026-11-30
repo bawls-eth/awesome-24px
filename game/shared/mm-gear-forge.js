@@ -38,10 +38,15 @@
     return Object.freeze({ dust: dustFor(t, c.r), t: t, r: c.r, soulbound: MMGear.soulbound(t) });
   }
 
-  function forgedValue(affixId, t, r) {
+  // lvl (cycle 24, optional, weapon perks only): the perk level; the value is the level-1 value x levelMul(lvl) on the same unit grid.
+  function forgedValue(affixId, t, r, lvl) {
     const rg = MMGearAffix.rangeOf(affixId, t), d = MMGearAffix.get(affixId);
     if (!rg || !d) return null;
-    const raw = Math.min(rg[1], (rg[0] + rg[1]) / 2 * RARITY_FACTOR[r]);
+    let raw = Math.min(rg[1], (rg[0] + rg[1]) / 2 * RARITY_FACTOR[r]);
+    if (lvl !== undefined && lvl > 1) {
+      const v1 = forgedValue(affixId, t, r);
+      raw = v1 * levelMul(lvl);
+    }
     if (d.unit === 'int') return Math.round(raw);
     if (d.unit === 'pct') return Math.round(raw * 1000) / 1000;
     return Math.round(raw * 10) / 10;
@@ -91,6 +96,19 @@
   // stored v. Adding the k-th extra perk (k = perks already forged) costs costFor x (k + 1); replacing one chosen perk costs costFor (the old reforge)
   // and keeps the others. The game sums every perk through MMGearStack (power cap and soft caps). Old items with only `f` read as a 1-perk list.
   const MAX_PERKS = 3;
+  // ---------- cycle 24 (owner: "stacked perks so you can max weapons to very high levels stacking perks of the same to add more dps") ----------
+  // A WEAPON perk can be levelled: the optional integer `l` on an f / fx entry (2..MAX_LEVEL; absent = level 1, so old items read as level 1). Owner: "There
+  // shouldn't be a cap on dps", so the curve has NO finite limit: value at level n = the level-1 value x levelMul(n) = n^LEVEL_EXP (0.85: every level adds,
+  // a little less each time, and it keeps growing: Lv 10 = 7.1x, Lv 25 = 15.4x, Lv 50 = 27.8x). MAX_LEVEL 50 is a save-format bound, not a DPS cap: the
+  // limiter is the cost, costFor(t, r) x LEVEL_COST_RATIO^l (geometric x1.25) for level l -> l + 1. Armour perks never level (cycle 19 rules).
+  // The 3-distinct-perk limit stays. The stored v stays the level-1 value (old tabs and ?stack=0 read level 1).
+  const MAX_LEVEL = 50, LEVEL_EXP = 0.85, LEVEL_COST_RATIO = 1.25;
+  function levelMul(n) { const k = Number.isInteger(n) && n >= 1 ? Math.min(MAX_LEVEL, n) : 1; return Math.pow(k, LEVEL_EXP); }
+  // levelOf(p) -> the stored level of a perk entry: an integer 2..MAX_LEVEL, anything else (absent, hostile, out of range) reads 1.
+  function levelOf(p) { const l = p && typeof p === 'object' ? p.l : undefined; return Number.isInteger(l) && l >= 2 && l <= MAX_LEVEL ? l : 1; }
+  function levelCost(t, r, l) { const b = costFor(t, r), m = Math.pow(LEVEL_COST_RATIO, l); return Object.freeze({ dust: Math.round(b.dust * m), shards: Math.round(b.shards * m) }); }
+  // levelCostTotal(t, r, from, to) -> the summed cost of going from level `from` to level `to` (economy reports)
+  function levelCostTotal(t, r, from, to) { let d = 0, s = 0; for (let l = Math.max(1, from); l < Math.min(MAX_LEVEL, to); l++) { const c = levelCost(t, r, l); d += c.dust; s += c.shards; } return Object.freeze({ dust: d, shards: s }); }
   const cleanPerk = (p) => (p && typeof p === 'object' && !Array.isArray(p) && typeof p.id === 'string' && has(MMGearAffix.AFFIXES, p.id) ? p : null);
   function legalIds(item) { // null, or { c, rolled: [ids, signature included], legal: [ids that may be forged] }
     const c = view(item);
@@ -109,9 +127,13 @@
     const fx = has(item, 'fx') && Array.isArray(item.fx) ? item.fx.slice(0, 8) : []; // a few junk entries are skipped, never more than MAX_PERKS kept
     fx.forEach((p) => raw.push(cleanPerk(p)));
     const out = [], seen = [];
+    const lvOk = slotOf(L.c.id) === 'weapon';
     raw.forEach((p) => {
       if (!p || out.length >= MAX_PERKS || seen.indexOf(p.id) >= 0 || L.legal.indexOf(p.id) < 0) return;
-      seen.push(p.id); out.push(Object.freeze({ id: p.id, v: forgedValue(p.id, L.c.t, L.c.r) }));
+      const l = lvOk ? levelOf(p) : 1;
+      seen.push(p.id);
+      // cycle 24: l (and base, the level-1 value) only when levelled, so a level-1 list is exactly the cycle 19 shape
+      out.push(Object.freeze(l > 1 ? { id: p.id, v: forgedValue(p.id, L.c.t, L.c.r, l), l: l, base: forgedValue(p.id, L.c.t, L.c.r) } : { id: p.id, v: forgedValue(p.id, L.c.t, L.c.r) }));
     });
     return Object.freeze(out);
   }
@@ -137,9 +159,30 @@
     const out = { n: c.n, id: c.id, r: c.r, t: c.t };
     if (c.a) out.a = c.a;
     if (c.sig) out.sig = c.sig;
-    if (list.length) out.f = Object.freeze({ id: list[0].id, v: list[0].v });
-    if (list.length > 1) out.fx = Object.freeze(list.slice(1).map((p) => Object.freeze({ id: p.id, v: p.v })));
+    const ent = (p) => Object.freeze(p.l > 1 ? { id: p.id, v: p.base !== undefined ? p.base : p.v, l: p.l } : { id: p.id, v: p.base !== undefined ? p.base : p.v }); // the stored v is the level-1 value
+    if (list.length) out.f = ent(list[0]);
+    if (list.length > 1) out.fx = Object.freeze(list.slice(1).map(ent));
     return Object.freeze(out);
+  }
+  // levelOptions(item) -> frozen [{ index, id, l, next, max, v, vNext, text, textNext, cost }] (one per forged perk; at MAX_LEVEL next / vNext /
+  // cost are null), [] for armour (no levels) or an item without perks, null for a non-forgeable item.
+  function levelOptions(item) {
+    const L = legalIds(item), have = perks(item);
+    if (!L || !have) return null;
+    if (slotOf(L.c.id) !== 'weapon') return Object.freeze([]);
+    return Object.freeze(have.map((p, i) => {
+      const l = p.l || 1, top = l >= MAX_LEVEL, vn = top ? null : forgedValue(p.id, L.c.t, L.c.r, l + 1);
+      return Object.freeze({ index: i, id: p.id, l: l, next: top ? null : l + 1, max: MAX_LEVEL, v: p.v, vNext: vn, text: MMGearAffix.describe([{ id: p.id, v: p.v }])[0],
+        textNext: top ? null : MMGearAffix.describe([{ id: p.id, v: vn }])[0], cost: top ? null : levelCost(L.c.t, L.c.r, l) });
+    }));
+  }
+  // levelUp(item, index) -> a NEW frozen item where perk `index` is one level higher (every other perk kept), or null (armour, max level, bad index).
+  function levelUp(item, index) {
+    const opts = levelOptions(item);
+    if (!opts || !Number.isInteger(index) || index < 0 || index >= opts.length || opts[index].next === null) return null;
+    const list = perks(item).map((p) => ({ id: p.id, v: p.base !== undefined ? p.base : p.v, l: p.l || 1 }));
+    list[index].l = opts[index].next;
+    return withPerks(item, list);
   }
   // addPerk(item, affixId) -> a NEW frozen item with the perk appended (f, then fx), or null. The caller charges the cost addOptions showed.
   function addPerk(item, affixId) {
@@ -155,7 +198,7 @@
     const opts = replaceOptions(item, index);
     const o = opts ? opts.find((e) => e.id === affixId) : null;
     if (!o) return null;
-    const list = perks(item).slice(); list[index] = { id: o.id, v: o.v };
+    const list = perks(item).slice(); list[index] = { id: o.id, v: o.v }; // cycle 24: the new perk starts at level 1 (the replaced perk's levels go with it)
     return withPerks(item, list);
   }
 
@@ -191,5 +234,5 @@
     const text = dk && sk ? `${dk} more kills of dust and ${sk} of shards` : dk ? `${dk} more kills of dust, shards are enough` : `${sk} more kills of shards, dust is enough`;
     return Object.freeze({ dustKills: dk, shardKills: sk, text: text });
   }
-  return Object.freeze({ MIN_T, MAX_PERKS, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
+  return Object.freeze({ MIN_T, MAX_PERKS, MAX_LEVEL, LEVEL_EXP, LEVEL_COST_RATIO, levelMul, levelOf, levelCost, levelCostTotal, levelOptions, levelUp, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
 });

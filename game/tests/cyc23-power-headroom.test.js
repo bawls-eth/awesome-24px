@@ -49,9 +49,11 @@ check('order independence over the soft region (200 shuffles, identical totals =
 
 // ---- ?stack=0 exactly the old behaviour ----
 const realm = fs.readFileSync(path.join(__dirname, '../realm.js'), 'utf8');
-check('?stack=0: realm.js calls MMGearStack.stack only on the stacking path (src = RM_STACK_ON ? [] : null), with no headroom argument (the default)', (() => {
+// cycle 24 edit (owner "There shouldn't be a cap on dps"): the game's stacking path now passes uncapped: true (no weapon power ceiling); the module's
+// capped behaviour (knee + headroom 0.14) is still pinned by every other check in this file. Was: "with no headroom argument (the default)".
+check('?stack=0: realm.js calls MMGearStack.stack only on the stacking path (src = RM_STACK_ON ? [] : null); the game passes uncapped: true (cycle 24)', (() => {
   const calls = realm.match(/MMGearStack\.stack\(/g) || [];
-  return calls.length === 1 && /const src = RM_STACK_ON \? \[\] : null;/.test(realm) && /if \(src\) \{[^\n]*\n\s*const tiers[^\n]*\n\s*try \{ stk = MMGearStack\.stack\(src, \{ knee: MMGearStack\.knee\(tiers\) \}\); \}/.test(realm) && /powerAtCap\(\) \{\s*if \(!RM_STACK_ON\) return false;/.test(realm) && K.isOn('?stack=0') === false && K.isOn('') === true;
+  return calls.length === 1 && /const src = RM_STACK_ON \? \[\] : null;/.test(realm) && /if \(src\) \{[^\n]*\n\s*const tiers[^\n]*\n\s*try \{ stk = MMGearStack\.stack\(src, \{ knee: MMGearStack\.knee\(tiers\), uncapped: true \}\); \}/.test(realm) && /powerAtCap\(\) \{\s*if \(!RM_STACK_ON\) return false;/.test(realm) && K.isOn('?stack=0') === false && K.isOn('') === true;
 })());
 check('headroom 0 (opts) is still exactly the old cap: min(raw, knee)', (() => { for (let x = 0; x <= 2; x += 0.02) { const r = K.stack([{ keen: 0.06 }, { swift: x }], { knee: 1.10, headroom: 0 }); if (r.power.hard !== 1.10 || Math.abs(r.power.eff - Math.min(r.power.raw, 1.10)) > 1e-9) return false; } return true; })());
 

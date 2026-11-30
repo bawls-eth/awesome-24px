@@ -239,6 +239,26 @@ const RM_FORGE_ON = !rmFlagOff('gear') && (rmFlag('forge') === '1' || (RM_FORGE_
 // is summed by MMGearStack.stack and the weapon power affixes are soft-capped over the WHOLE build (knee = the old per-item caps), so a forged affix or
 // the Dread pair boost is no longer trimmed to 0. ?stack=0 (or ?gear=0, or no mm-gear-stack.js) = the old path exactly. No save field is involved.
 const RM_STACK_ON = RM_GEAR_ON && !rmFlagOff('stack') && typeof MMGearStack !== 'undefined' && !!MMGearStack && typeof MMGearStack.stack === 'function';
+// Cycle 24 (owner: "3 cursed robes should combine and add more stats from rare to epic" + "Also add rings and charms that do the same"): with gear
+// stacking on, Epic armour gets MMGear.armorStats' epic extras (guard +2 instead of +1, family resist x1.10) and an Epic charm / ring gets one extra stat
+// on top of its rarity-scaled value (RM_EPIC_EXTRA). ?stack=0 (RM_STACK_ON false) = the old numbers exactly; no save field (rarity is stored).
+// cycle 24: compact numbers for very large values (no DPS cap): below 10 000 the old text exactly, then 12.5K / 3.2M / 4.1B.
+function rmCompact(v) {
+  const n = Number(v); if (!Number.isFinite(n)) return '0';
+  const a = Math.abs(n); if (a < 1e4) return String(n);
+  const [d, u] = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
+  return `${n < 0 ? '-' : ''}${Math.round(a / d * 10) / 10}${u}`;
+}
+function rmArmorStats(id, t, r) { return MMGear.armorStats(id, t, r, RM_STACK_ON ? { epic: true } : undefined); }
+const RM_EPIC_EXTRA = Object.freeze({
+  heartcharm: Object.freeze({ key: 'mend', v: 0.3, text: '+0.3 HP/s regen' }), // through the MMGearStack mend curve (knee 1.2, ceiling 1.38)
+  swiftcharm: Object.freeze({ key: 'iframes', v: 0.05, text: '+0.05 s safe time' }),
+  luckring: Object.freeze({ key: 'xp', v: 0.05, text: '+5% XP bonus' }),
+  scholarring: Object.freeze({ key: 'shards', v: 0.05, text: '+5% shard bonus' }),
+  wardring: Object.freeze({ key: 'guard', v: 1, text: '+1 guard' }), // through the MMGearStack guard curve (knee 11, ceiling 12.65)
+});
+const RM_EPIC_R = 3;
+function rmEpicExtra(it) { return RM_STACK_ON && it && it.r === RM_EPIC_R && !it.t && Object.prototype.hasOwnProperty.call(RM_EPIC_EXTRA, it.id) ? RM_EPIC_EXTRA[it.id] : null; }
 const RM_SPLASH_ON = RM_GEAR_ON && !rmFlagOff('splash') && typeof MMSplash !== 'undefined' && !!MMSplash && typeof MMSplash.pick === 'function'; // G11 player splash
 const RM_ARMOR_ICON = { light: '🦺', robe: '👘', heavy: '🛡️' };
 (function rmRegisterArmor() {
@@ -272,43 +292,74 @@ function rmCleanSig(id, t, a, sig) {
   if (typeof MMGear !== 'undefined' && MMGear && typeof MMGear.clean === 'function') { const c = MMGear.clean({ n: 1, id, r: 0, t, a, sig }); return c && c.sig ? c.sig : ''; }
   return (id === 'sparkwand' || RM_WPN_ID.test(id)) && RM_SIG_IDS.indexOf(sig) >= 0 ? sig : '';
 }
-function rmCleanForged(t, f) {
+// cycle 24 (forge levels): `l` = the perk level, kept only on a WEAPON item (id given and not arm_) as an integer 2..RM_PERK_LV_MAX (= MMGearForge.MAX_LEVEL);
+// absent / 1 / hostile -> no `l` (level 1), so an old item stays byte-identical. The stored v stays the level-1 value.
+const RM_RATE_CAP = 20, RM_SAFE_MAX = 1e9; // cycle 24: shots/s ceiling of the gear swift (surplus -> damage) and the numeric safety bound
+const RM_PERK_LV_MAX = 50; // = MMGearForge.MAX_LEVEL (a save-format bound; the DPS has no cap, the cost is the limiter)
+const rmLvOf = (p) => (p && typeof p === 'object' && Number.isInteger(p.l) && p.l >= 2 && p.l <= RM_PERK_LV_MAX ? p.l : 1);
+function rmCleanForged(t, f, id) {
   if (!(t >= 7) || !f || typeof f !== 'object' || Array.isArray(f) || typeof f.id !== 'string') return null;
   const ok = typeof MMGearAffix !== 'undefined' && MMGearAffix && MMGearAffix.AFFIXES ? Object.prototype.hasOwnProperty.call(MMGearAffix.AFFIXES, f.id) : RM_AFFIX_IDS.indexOf(f.id) >= 0;
   const v = Number(f.v);
   if (!ok || !(typeof f.v === 'number' && Number.isFinite(v) && v > 0 && v <= 100)) return null;
-  return { id: f.id, v: Math.round(v * 1000) / 1000 };
+  const o = { id: f.id, v: Math.round(v * 1000) / 1000 };
+  if (typeof id === 'string' && id.indexOf('arm_') !== 0 && Number.isInteger(f.l) && f.l >= 2 && f.l <= RM_PERK_LV_MAX) o.l = f.l;
+  return o;
 }
 // cycle 19: `fx` = up to 2 more forged perks (MMGearForge.MAX_PERKS - 1), kept only next to a valid `f`; each entry passes rmCleanForged, ids are distinct
 // and differ from f.id. Anything else (not an array, junk entries, duplicates, a third entry) is dropped; an item without fx stays byte-identical.
 const RM_FORGED_X_MAX = 2;
-function rmCleanForgedX(t, fx, f) {
+function rmCleanForgedX(t, fx, f, id) {
   if (!f || !Array.isArray(fx)) return null;
   const out = [], seen = [f.id];
   for (let i = 0; i < fx.length && i < 8 && out.length < RM_FORGED_X_MAX; i++) {
-    const c = rmCleanForged(t, fx[i]);
+    const c = rmCleanForged(t, fx[i], id);
     if (c && seen.indexOf(c.id) < 0) { seen.push(c.id); out.push(c); }
   }
   return out.length ? out : null;
 }
-// cycle 19 (owner: "combine should be per type of item"): the pure Combine plan. Any RM_COMBINE_COUNT items of the same slot type (weapon / armor / charm /
-// ring), the same rarity and the same tier (0 untiered) fuse; with perType false (?stack=0) only identical items (same id too), the old rule. Inert items
-// and the top rarity never combine. The survivor is the equipped item of the group (if any), else the tapped one; it keeps everything of its own. The
-// spent items are the others: unequipped first, then those with fewer forged perks, then backpack order. -> { keep, spend, group } or null.
-function rmCombinePlan(items, uid, eqUids, perType) {
+// cycle 19 (owner: "combine should be per type of item") + cycle 24 (owner: "Rarity shouldn't matter on combine and should always combine into highest
+// stat even if combined on lower stat item"): the pure Combine plan. With perType on (gear stacking) ANY RM_COMBINE_COUNT items of the same slot type
+// (weapon / armor / charm / ring) combine, whatever their rarity and tier: the tapped item plus the two weakest other items of that type (unequipped
+// first). The SURVIVOR is the best of those three (rmCombineRank: rarity, then tier, then its own stat total, then one the hero can wear (opts.canWear),
+// then the lowest uid), whichever row was tapped; it keeps everything of its own and moves one rarity up. A trio whose best is already the top rarity
+// does not run (blocked: 'epic', so nothing is consumed for nothing). Inert items never combine. perType false (?stack=0): the old rule exactly (identical
+// id, rarity and tier; the survivor is the equipped copy, else the tapped one). -> { keep, spend, group, to, blocked? } or null.
+const RM_TOP_R = 3;
+function rmCombineStat(x) { // the item's own stat total for the survivor rank: its sell value plus every forged perk level (cycle 24)
+  let s = 0; try { s = rmSellValue(x) || 0; } catch (e) { s = 0; }
+  [x.f].concat(Array.isArray(x.fx) ? x.fx : []).forEach((p) => { if (p && typeof p === 'object') s += rmLvOf(p); });
+  return s;
+}
+function rmCombineRank(a, b, canWear) { // > 0 when a is better than b
+  const w = (x) => { try { return canWear && canWear(x) ? 1 : 0; } catch (e) { return 0; } };
+  return (a.r - b.r) || ((a.t || 0) - (b.t || 0)) || (rmCombineStat(a) - rmCombineStat(b)) || (w(a) - w(b)) || (b.n - a.n);
+}
+function rmCombinePlan(items, uid, eqUids, perType, opts) {
   if (!Array.isArray(items)) return null;
   const it = items.find((x) => x && x.n === uid);
   const def = it ? RM_ITEM_BY_ID[it.id] : null;
-  if (!it || !def || def.inert || !(it.r >= 0) || it.r >= RM_RARITIES.length - 1) return null;
-  const same = (x) => { const d = x ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && x.r === it.r && (x.t || 0) === (it.t || 0) && (perType ? d.slot === def.slot : x.id === it.id); };
-  const group = items.filter(same);
-  if (group.length < RM_COMBINE_COUNT) return null;
+  if (!it || !def || def.inert || !(Number.isInteger(it.r) && it.r >= 0 && it.r < RM_RARITIES.length)) return null;
   const eqs = eqUids && typeof eqUids.has === 'function' ? eqUids : new Set(Array.isArray(eqUids) ? eqUids : []);
-  const keep = group.find((x) => eqs.has(x.n)) || it;
-  const nf = (x) => (x.f ? 1 : 0) + (Array.isArray(x.fx) ? x.fx.length : 0);
-  const rest = group.filter((x) => x !== keep).map((x, i) => ({ x, i }));
-  rest.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || (perType ? nf(a.x) - nf(b.x) : 0) || a.i - b.i);
-  return { keep, spend: rest.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x), group };
+  if (!perType) { // ?stack=0: the old identical-item rule, exactly
+    if (it.r >= RM_RARITIES.length - 1) return null;
+    const group = items.filter((x) => { const d = x ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && x.r === it.r && (x.t || 0) === (it.t || 0) && x.id === it.id; });
+    if (group.length < RM_COMBINE_COUNT) return null;
+    const keep = group.find((x) => eqs.has(x.n)) || it;
+    const rest = group.filter((x) => x !== keep).map((x, i) => ({ x, i }));
+    rest.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || a.i - b.i);
+    return { keep, spend: rest.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x), group, to: keep.r + 1 };
+  }
+  const canWear = opts && typeof opts.canWear === 'function' ? opts.canWear : null;
+  const group = items.filter((x) => { const d = x && typeof x === 'object' ? RM_ITEM_BY_ID[x.id] : null; return !!d && !d.inert && d.slot === def.slot && Number.isInteger(x.r) && x.r >= 0 && x.r < RM_RARITIES.length; });
+  if (group.length < RM_COMBINE_COUNT) return null;
+  const others = group.filter((x) => x !== it).map((x, i) => ({ x, i }));
+  others.sort((a, b) => ((eqs.has(a.x.n) ? 1 : 0) - (eqs.has(b.x.n) ? 1 : 0)) || rmCombineRank(a.x, b.x, canWear) || a.i - b.i); // unequipped, then weakest first
+  const trio = [it].concat(others.slice(0, RM_COMBINE_COUNT - 1).map((e) => e.x));
+  const keep = trio.reduce((m, x) => (rmCombineRank(x, m, canWear) > 0 ? x : m), trio[0]);
+  const spend = trio.filter((x) => x !== keep);
+  if (keep.r >= Math.min(RM_TOP_R, RM_RARITIES.length - 1)) return { keep, spend, group, to: null, blocked: 'epic' };
+  return { keep, spend, group, to: keep.r + 1 };
 }
 // Sell value: the rarity's value, plus 2 x tier for tiered gear (MMGear.sellValue) while gear is on.
 const RM_CACHE_KILLS = 3, RM_CACHE_ALIVE_S = 60; // G-09: a Survivor's cache needs this many kills or seconds alive since the last one
@@ -450,8 +501,8 @@ function rmCleanSave(s) {
     if (g.t) {
       o.t = g.t; if (g.a) o.a = g.a;
       const sg = rmCleanSig(id, g.t, g.a, it.sig); if (sg) o.sig = sg; // GB / GW: additive, only when valid
-      const fg = rmCleanForged(g.t, it.f); if (fg) o.f = fg;
-      const fx = rmCleanForgedX(g.t, it.fx, fg); if (fx) o.fx = fx; // cycle 19: stacked forged perks (additive)
+      const fg = rmCleanForged(g.t, it.f, id); if (fg) o.f = fg; // cycle 24: + the weapon perk level `l`
+      const fx = rmCleanForgedX(g.t, it.fx, fg, id); if (fx) o.fx = fx; // cycle 19: stacked forged perks (additive)
     }
     out.items.push(o);
   });
@@ -519,7 +570,7 @@ function rmFxRestore(sv, keep) {
     const k = rmFxKey(it); if (!Object.prototype.hasOwnProperty.call(m, k)) return;
     const e = m[k]; if (!e || typeof e !== 'object' || Array.isArray(e)) return;
     if (it.u && rmCleanTag(e.u) && e.u !== it.u) return; // UR: a different item reused the uid
-    const fx = rmCleanForgedX(it.t, e.fx, it.f); if (fx) { it.fx = fx; hit = true; }
+    const fx = rmCleanForgedX(it.t, e.fx, it.f, it.id); if (fx) { it.fx = fx; hit = true; }
   });
   return hit ? rmCleanSave(c) : sv;
 }
@@ -544,15 +595,47 @@ function rmB1Restore(sv, keep) {
   if (kk > (c.build1Ask || 0)) { c.build1Ask = kk; hit = true; }
   return hit ? rmCleanSave(c) : sv;
 }
-// Both mirrors on a stored realm (any shape).
-function rmKeepRestore(sv, top) { return top && typeof top === 'object' ? rmB1Restore(rmFxRestore(sv, top[RM_FX_KEEP_KEY]), top[RM_B1_KEEP_KEY]) : sv; }
+// cycle 24 S (forge levels): every tab before cycle 24 cleans `l` off f / fx entries, and a cycle 21-23 tab rebuilds `realmFx` from its own (level-less)
+// fields on every write, so the level cannot live inside `realmFx` (the cycle 22 build1 reasoning). It is a SIBLING top-level key
+// `realmLv` = { v: 1, m: { "<rmFxKey>": { p: { perkId: level }, u? } } } (only while some item has a level >= 2; absent otherwise, so an old save stays
+// byte-identical). Restore puts the level back on THE SAME item (same uid, id, rarity, tier, seed, first perk, UR tag) and never lowers one: a level-up
+// always gives the item a fresh uid + tag, so a mirror entry only ever matches the exact item it was written for.
+const RM_LV_KEEP_KEY = 'realmLv';
+const rmPerksOf = (it) => [it.f].concat(Array.isArray(it.fx) ? it.fx : []).filter((p) => p && typeof p === 'object');
+function rmLvKeepOf(sv) {
+  const c = rmCleanSave(sv); const m = {}; let any = false;
+  c.items.forEach((it) => {
+    if (!it.f) return; const p = {}; let lv = false;
+    rmPerksOf(it).forEach((q) => { if (q.l >= 2) { p[q.id] = q.l; lv = true; } });
+    if (!lv) return; const e = { p }; if (it.u) e.u = it.u; m[rmFxKey(it)] = e; any = true;
+  });
+  return any ? { v: 1, m } : null;
+}
+function rmLvRestore(sv, keep) {
+  const m = keep && typeof keep === 'object' && !Array.isArray(keep) && keep.v === 1 && keep.m && typeof keep.m === 'object' && !Array.isArray(keep.m) ? keep.m : null;
+  if (!m || !sv || typeof sv !== 'object' || !Array.isArray(sv.items)) return sv;
+  const c = rmCleanSave(sv); let hit = false;
+  c.items.forEach((it) => {
+    if (!it.f || !it.t || it.id.indexOf('arm_') === 0) return;
+    const k = rmFxKey(it); if (!Object.prototype.hasOwnProperty.call(m, k)) return;
+    const e = m[k]; if (!e || typeof e !== 'object' || Array.isArray(e) || !e.p || typeof e.p !== 'object' || Array.isArray(e.p)) return;
+    if (it.u && rmCleanTag(e.u) && e.u !== it.u) return; // UR: a different item reused the uid
+    rmPerksOf(it).forEach((q) => {
+      if (!Object.prototype.hasOwnProperty.call(e.p, q.id)) return; const l = e.p[q.id];
+      if (Number.isInteger(l) && l >= 2 && l <= RM_PERK_LV_MAX && l > (q.l || 1)) { q.l = l; hit = true; }
+    });
+  });
+  return hit ? rmCleanSave(c) : sv;
+}
+// Every mirror on a stored realm (any shape): fx first (an old tab may have stripped fx and its levels), then the levels, then the Dash choice.
+function rmKeepRestore(sv, top) { return top && typeof top === 'object' ? rmB1Restore(rmLvRestore(rmFxRestore(sv, top[RM_FX_KEEP_KEY]), top[RM_LV_KEEP_KEY]), top[RM_B1_KEEP_KEY]) : sv; }
 // Rewrite the mirror from what storage holds now (after this tab's write). Only touches `realmFx`; never writes when nothing changes or no fx exists.
 function rmWriteFxKeep() {
   try {
     const raw = localStorage.getItem(RM_SAVE_KEY); const p = raw ? JSON.parse(raw) : null;
     if (!p || typeof p !== 'object' || Array.isArray(p) || !p.realm || typeof p.realm !== 'object') return;
     const live = rmKeepRestore(p.realm, p); let dirty = false;
-    [[RM_FX_KEEP_KEY, rmFxKeepOf(live)], [RM_B1_KEEP_KEY, rmB1KeepOf(live)]].forEach(([key, keep]) => { // cycle 22: the Dash-choice mirror rides the same write
+    [[RM_FX_KEEP_KEY, rmFxKeepOf(live)], [RM_LV_KEEP_KEY, rmLvKeepOf(live)], [RM_B1_KEEP_KEY, rmB1KeepOf(live)]].forEach(([key, keep]) => { // cycle 22: the Dash-choice mirror rides the same write
       const was = p[key] === undefined ? undefined : JSON.stringify(p[key]);
       if (!keep) { if (was === undefined) return; delete p[key]; dirty = true; } else { if (was === JSON.stringify(keep)) return; p[key] = keep; dirty = true; }
     });
@@ -611,6 +694,10 @@ function rmMergeSave(mine, stored, opts) {
       if (tagged || !(opts.known && !known.has(it.n))) {
         // FZ issue B: never drop `sig` / `f` (or the UR tag) that storage holds for the same item (this copy may come from an old tab's stripped write); this tab's wins when both have one
         const o = { ...it }; if (!o.sig && other.sig) o.sig = other.sig; if (!o.f && other.f) o.f = { ...other.f }; if (!o.fx && other.fx && o.f && other.f && o.f.id === other.f.id) o.fx = other.fx.map((p) => ({ ...p })); if (!o.u && other.u) o.u = other.u;
+        if (o.f && other.f && o.f.id === other.f.id) { // cycle 24: never drop a forge level storage holds for the same item (an old tab strips `l`); the higher one wins
+          const ol = {}; rmPerksOf(other).forEach((q) => { if (q.l >= 2) ol[q.id] = q.l; });
+          if (Object.keys(ol).length) { o.f = { ...o.f }; if (o.fx) o.fx = o.fx.map((q) => ({ ...q })); rmPerksOf(o).forEach((q) => { if (ol[q.id] > (q.l || 1)) q.l = ol[q.id]; }); }
+        }
         items.push(o); return;
       }
     }
@@ -652,7 +739,7 @@ class RealmArena {
     this._onSave = (s) => { const r = pageSave(s); if (r !== false) rmWriteFxKeep(); return r; }; // cycle 21: after the page's write, mirror fx into the top-level `realmFx` an old tab never strips
     this.onSave = (sv) => { this._saveDirty = false; if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = 0; } this.saveWrites = (this.saveWrites || 0) + 1; return this._persist(sv); }; // every save goes through the cross-tab merge first (and covers a pending saveSoon, review F16)
     this.onExit = onExit || (() => {});
-    this.save = rmCleanSave(rmB1Restore(rmFxRestore(save, rmReadFxKeep()), rmReadFxKeep(RM_B1_KEEP_KEY))); // cycle 22: + the Dash choice; cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
+    this.save = rmCleanSave(rmB1Restore(rmLvRestore(rmFxRestore(save, rmReadFxKeep()), rmReadFxKeep(RM_LV_KEEP_KEY)), rmReadFxKeep(RM_B1_KEEP_KEY))); // cycle 24: + the forge levels // cycle 22: + the Dash choice; cycle 21: fx an old tab stripped comes back (rmReadFxKeep never throws, even when storage access does)
     this._baseShards = this.save.shards; this._baseDust = this.save.dust || 0; this._baseGp = rmGpOf(this.save.gp); this._known = rmKnownOf(this.save.items); this.saveOk = true; this.saveFails = 0; this.walls = null; this.extraGuard = 0;
     this._hitFxOff = rmFlagOff('hitfx'); this._ebTrails = 0; this.dungeon = null; this.fixedWorld = null; this._dv = null; this._dvOff = rmFlagOff('dview'); // optional run controller + fixed-size world (Mad Maze dungeons); null = classic waves
     this.world = null; this.mode = 'waves'; this.camera = { x: 0, y: 0, vw: 960, vh: RM_SHORT }; this._camF = { x: 0, y: 0 }; // setWorld / setMode: a scrolling world with a camera (null = the screen is the world, today's behaviour)
@@ -1129,7 +1216,7 @@ class RealmArena {
     for (let k = 0; k < RM_SLOTS.length; k++) {
       const uid = eq[RM_SLOTS[k]]; const it = uid && items ? items.find((x) => x.n === uid) : null;
       b[i++] = uid; b[i++] = it || null; b[i++] = it ? RM_ITEM_BY_ID[it.id] : null;
-      if (it) { b[i++] = it.id; b[i++] = it.t; b[i++] = it.r; b[i++] = it.a; b[i++] = it.sig; const f = it.f; b[i++] = f; b[i++] = f && typeof f === 'object' ? f.id : null; b[i++] = f && typeof f === 'object' ? f.v : null; const fx = it.fx; b[i++] = fx; if (Array.isArray(fx)) for (let j = 0; j < fx.length && j < 4; j++) { const q = fx[j]; b[i++] = q && typeof q === 'object' ? q.id : null; b[i++] = q && typeof q === 'object' ? q.v : null; } }
+      if (it) { b[i++] = it.id; b[i++] = it.t; b[i++] = it.r; b[i++] = it.a; b[i++] = it.sig; const f = it.f; b[i++] = f; b[i++] = f && typeof f === 'object' ? f.id : null; b[i++] = f && typeof f === 'object' ? f.v : null; b[i++] = f && typeof f === 'object' ? f.l : null; const fx = it.fx; b[i++] = fx; if (Array.isArray(fx)) for (let j = 0; j < fx.length && j < 4; j++) { const q = fx[j]; b[i++] = q && typeof q === 'object' ? q.id : null; b[i++] = q && typeof q === 'object' ? q.v : null; b[i++] = q && typeof q === 'object' ? q.l : null; } }
     }
     b[i++] = hp; if (hp) { b[i++] = hp.hp; b[i++] = hp.dmg; b[i++] = hp.rate; b[i++] = hp.speed; b[i++] = hp.iframes; }
     b[i++] = u; if (u) { b[i++] = u.cls; b[i++] = u.level; }
@@ -1163,6 +1250,8 @@ class RealmArena {
       const tb = RM_GEAR_ON && it.t && !gated && def.stat === 'dmg' ? MMGear.weaponBonus(def.amount, it.t, it.r) : null; // tier bonus: amount/0.5 x WD[t] x Q[r]
       const v = tb !== null ? tb : def.amount * RM_RARITIES[it.r].mult; // T0 (and a gated / ?gear=0 tiered item): the classic amount x rarity
       if (tb !== null) { this._affixInto(gr, it, 'weapon', src); eqItems.weapon = it; }
+      const ex = rmEpicExtra(it); // cycle 24: an Epic charm / ring's extra stat (stacking on only; guard / mend go through the MMGearStack curves)
+      if (ex) { if (ex.key === 'guard' || ex.key === 'mend') { if (src) src.push({ [ex.key]: ex.v }); } else st[ex.key] += ex.v; }
       if (def.stat === 'hp') st.maxHp += Math.round(v);
       else if (def.stat === 'dmg') st.dmg += v;
       else if (def.stat === 'rate') st.rate += v;
@@ -1183,7 +1272,7 @@ class RealmArena {
     let stk = null;
     if (src) { // cycle 17: one additive, order-independent sum of every source, power affixes soft-capped over the build (MMGearStack)
       const tiers = []; if (eqItems.weapon && eqItems.weapon.t >= 7) tiers.push(eqItems.weapon.t); if (eqItems.armor && MMGear.isSig && MMGear.isSig(eqItems.armor.id)) tiers.push(12);
-      try { stk = MMGearStack.stack(src, { knee: MMGearStack.knee(tiers) }); } catch (e) { stk = null; }
+      try { stk = MMGearStack.stack(src, { knee: MMGearStack.knee(tiers), uncapped: true }); } catch (e) { stk = null; } // cycle 24 owner: "There shouldn't be a cap on dps" (only mechanic limits stay)
       const T = stk ? stk.totals : {}; const v = (k) => (typeof T[k] === 'number' && Number.isFinite(T[k]) ? T[k] : 0);
       st.maxHp += Math.round(v('hp')); st.speed += v('speed'); gr.guard += v('guard') + v('ward'); gr.status += v('status') + v('venom'); gr.venom += v('venom');
       gr.crit += v('keen'); gr.blast += v('blast'); gr.swift += v('swift'); gr.reach += v('reach'); gr.leech += v('leech'); gr.pierce += v('pierce');
@@ -1202,8 +1291,11 @@ class RealmArena {
     st.dmg *= dm;
     // G8 gear extras: affix HP / rate after the class + unlock multipliers; new keys are always present (0 = nothing), so readers never branch on undefined.
     if (gr.vital > 0) st.maxHp = Math.max(1, Math.round(st.maxHp * (1 + gr.vital)));
-    if (gr.swift > 0) st.rate *= 1 + gr.swift;
-    st.crit = Math.min(0.5, gr.crit); st.status = gr.status; st.leech = gr.leech; st.regen = gr.regen; st.reach = gr.reach; st.pierce = Math.min(3, gr.pierce); st.venom = gr.venom; // venom: also its fallback bleed chance (G11)
+    if (gr.swift > 0) { // cycle 24: with no DPS cap a big swift would mean unbounded shots per frame, so fire rate above RM_RATE_CAP turns into damage (same DPS)
+      const mul = 1 + gr.swift, room = RM_STACK_ON ? Math.max(1, RM_RATE_CAP / Math.max(1e-9, st.rate)) : Infinity;
+      if (mul <= room) st.rate *= mul; else { st.rate *= room; st.dmg *= Math.min(RM_SAFE_MAX, mul / room); }
+    }
+    st.crit = Math.min(RM_STACK_ON ? 1 : 0.5, gr.crit); st.status = RM_STACK_ON ? Math.min(1, gr.status) : gr.status; /* cycle 24: crit / status are chances (<= 100%) */ st.leech = gr.leech; st.regen = gr.regen; st.reach = gr.reach; st.pierce = Math.min(3, gr.pierce); st.venom = gr.venom; // venom: also its fallback bleed chance (G11)
     st.splashR = gr.blast > 0 ? 24 + gr.blast : 0; st.splashFrac = gr.blast > 0 ? 0.3 : 0; st.splashMax = gr.blast > 0 ? 3 : 0; // `blast` grants {r 24, frac .30, max 3} (+ its px); used by the splash slice (G11)
     st.resFam = gr.famRes; st.resAll = gr.allRes; st.resIds = gr.resIds; st.resist = Math.min(0.4, gr.famRes + gr.allRes); // armor family resist (statuses in resIds) + the `resist` affix (every status); _resistFor caps at 40%
     st.guard = this._calcGuard(gr.guard);
@@ -1263,15 +1355,22 @@ class RealmArena {
   // distinct ids, never rolled / the signature, fixed per-affix values). ?stack=0 (or no forge module): only `f`, exactly as before.
   _forgedListOf(it, raw, f0) {
     const first = f0 !== undefined ? f0 : this._forgedOf(it, raw);
-    if (!RM_STACK_ON || !it || !Array.isArray(it.fx) || !it.fx.length || !first || typeof MMGearForge === 'undefined' || !MMGearForge || typeof MMGearForge.perks !== 'function') return first ? [first] : [];
-    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${first.id}=${first.v}:${it.fx.map((p) => (p && p.id) || '').join(',')}${raw ? ':raw' : ''}`;
+    // cycle 24: an item with only `f` also takes this path when `f` carries a forge level (MMGearForge.perks gives every perk { id, v, l?, base? }:
+    // v = the levelled value, base = the level-1 value). ?stack=0: no levels, exactly as before.
+    const fxs = it && Array.isArray(it.fx) ? it.fx : [];
+    const lvd = !!(it && (rmLvOf(it.f) > 1 || fxs.some((p) => rmLvOf(p) > 1)));
+    if (!RM_STACK_ON || !it || (!fxs.length && !lvd) || !first || typeof MMGearForge === 'undefined' || !MMGearForge || typeof MMGearForge.perks !== 'function') return first ? [first] : [];
+    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${first.id}=${first.v}:${rmLvOf(it.f)}:${fxs.map((p) => ((p && p.id) || '') + '@' + rmLvOf(p)).join(',')}${raw ? ':raw' : ''}`;
     const c = this._forXC || (this._forXC = new Map());
     if (c.has(key)) return c.get(key);
     let out = [first];
     try {
-      const v = { n: 1, id: it.id, r: it.r, t: it.t, f: it.f, fx: it.fx }; if (it.a) v.a = it.a; if (it.sig) v.sig = it.sig;
+      const v = { n: 1, id: it.id, r: it.r, t: it.t, f: it.f }; if (fxs.length) v.fx = fxs; if (it.a) v.a = it.a; if (it.sig) v.sig = it.sig;
       const ps = MMGearForge.perks(v) || [];
-      ps.forEach((p) => { if (p.id !== first.id && out.length < 3) out.push({ id: p.id, v: p.v }); });
+      ps.forEach((p) => {
+        const e = p.l > 1 ? { id: p.id, v: p.v, l: p.l, base: p.base } : { id: p.id, v: p.v };
+        if (p.id === first.id) { if (p.l > 1) out[0] = e; } else if (out.length < 3) out.push(e);
+      });
     } catch (e) { out = [first]; }
     if (c.size > 64) c.clear();
     c.set(key, out);
@@ -1308,7 +1407,7 @@ class RealmArena {
     return '';
   }
   _armorInto(st, gr, it, src) {
-    let s = null; try { s = MMGear.armorStats(it.id, it.t, it.r); } catch (e) { s = null; }
+    let s = null; try { s = rmArmorStats(it.id, it.t, it.r); } catch (e) { s = null; } // cycle 24: Epic armour extras with stacking on
     if (!s) return;
     if (src) { // cycle 17 stacking: the piece is one more source; family resist stays as it was (one body piece)
       const res = {}; if (s.res > 0) MMGear.FAMILIES[s.family].resists.forEach((id) => { res[id] = s.res; }); // per-status, summed by MMGearStack (D audit 2.3)
@@ -1327,13 +1426,19 @@ class RealmArena {
     if (!(it.t >= 7) || typeof MMGearAffix === 'undefined') return;
     const fgs = this._forgedListOf(it, !!src, this._forgedOf(it, !!src)); // cycle 19: every forged perk (only f with ?stack=0)
     if (!it.a && !fgs.length) return;
-    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${fgs.map((fg) => fg.id + '=' + fg.v).join(',')}`; const c = this._affC || (this._affC = new Map());
+    const key = `${it.id}:${it.t}:${it.r}:${it.a || 0}:${it.sig || ''}:${fgs.map((fg) => fg.id + '=' + fg.v + (fg.l > 1 ? '@' + fg.l : '')).join(',')}`; const c = this._affC || (this._affC = new Map());
     let sm = c.get(key);
     if (!sm) {
-      try { const list = it.a ? MMGearAffix.roll(it.id, slot, it.t, it.r, it.a, it.sig).slice() : []; fgs.forEach((fg) => list.push(fg)); sm = MMGearAffix.sum(list); } catch (e) { sm = {}; }
+      try {
+        const list = it.a ? MMGearAffix.roll(it.id, slot, it.t, it.r, it.a, it.sig).slice() : [];
+        const lv = {}; let lvAny = false; // cycle 24: a levelled perk counts its level-1 value here (today's caps) and its level excess in `lv` (added in full: realm passes MMGearStack uncapped)
+        fgs.forEach((fg) => { if (fg.l > 1 && Number.isFinite(fg.base)) { list.push({ id: fg.id, v: fg.base }); const x = fg.v - fg.base; if (x > 0) { lv[fg.id] = (lv[fg.id] || 0) + x; lvAny = true; } } else list.push(fg); });
+        sm = MMGearAffix.sum(list);
+        if (lvAny) { sm = Object.assign({}, sm); Object.defineProperty(sm, '_lv', { value: Object.freeze(lv), enumerable: false }); }
+      } catch (e) { sm = {}; }
       if (c.size > 64) c.clear(); c.set(key, sm);
     }
-    if (src) { src.push(sm); return; } // cycle 17: summed (and soft-capped) by MMGearStack in _calcStatsNow
+    if (src) { src.push(sm); if (sm._lv) src.push({ lv: sm._lv }); return; } // cycle 17: summed (and soft-capped) by MMGearStack in _calcStatsNow
     const v = (k) => (typeof sm[k] === 'number' && Number.isFinite(sm[k]) ? sm[k] : 0);
     gr.crit += v('keen'); gr.blast += v('blast'); gr.status += v('venom'); gr.venom += v('venom'); gr.swift += v('swift'); gr.reach += v('reach'); gr.leech += v('leech'); gr.pierce += v('pierce');
     gr.vital += v('vital'); gr.guard += v('ward'); gr.regen += v('mend'); gr.allRes += v('resist'); gr.speed += v('fleet');
@@ -3097,7 +3202,7 @@ class RealmArena {
   _numTxt(v, k) {
     const C = this._numC || (this._numC = new Map()); const key = Math.round(v * 10) * 8 + (k < 0 ? 7 : k); // k is -1..6
     let t = C.get(key);
-    if (t === undefined) { t = k < 0 ? `${v}!` : k > 0 ? `${v} ×${k}` : String(v); if (C.size >= 512) C.clear(); C.set(key, t); }
+    if (t === undefined) { const sv = rmCompact(v); t = k < 0 ? `${sv}!` : k > 0 ? `${sv} ×${k}` : sv; if (C.size >= 512) C.clear(); C.set(key, t); } // cycle 24: 12.5K / 3.2M
     return t;
   }
   // P2: the low graphics tier (MMPerf 'low', forced by the Low graphics setting or picked automatically; mad-maze.js publishes it in window.__mmPerf).
@@ -4799,7 +4904,8 @@ class RealmArena {
   combinable(uid) {
     const sv = this.save;
     const eqUids = new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean));
-    return rmCombinePlan(sv.items, uid, eqUids, this.combinePerType());
+    const canWear = (x) => { const d = RM_ITEM_BY_ID[x.id]; return this._gearOk(x) && !(d && d.wpn && !this._wpnCanEquip(d)); }; // cycle 24: survivor tie-break
+    return rmCombinePlan(sv.items, uid, eqUids, this.combinePerType(), { canWear });
   }
 
   // combineText(plan) -> 'Combine 3 Rare weapons → Epic: keeps T9 Spark Wand (equipped), uses Quickfire Wand + Spark Wand' (per-type only, else '').
@@ -4808,14 +4914,16 @@ class RealmArena {
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const sv = this.save, def = RM_ITEM_BY_ID[c.keep.id];
     const word = { weapon: 'weapons', armor: 'armour pieces', charm: 'charms', ring: 'rings' }[def.slot] || 'items';
-    const nm = (x) => `${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}`;
+    const nm = (x) => `${RM_RARITIES[x.r].name} ${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}`;
     const eqd = RM_EQ_KEYS.some((sl) => sv.eq[sl] === c.keep.n);
-    return esc(`Combine ${RM_COMBINE_COUNT} ${RM_RARITIES[c.keep.r].name} ${word} → ${RM_RARITIES[c.keep.r + 1].name}: keeps ${nm(c.keep)}${eqd ? ' (equipped)' : ''}, uses ${c.spend.map(nm).join(' + ')}`);
+    // cycle 24 (owner: any 3 of a type, the best survives one rarity up): say exactly what happens, whichever row was tapped
+    if (c.blocked) return esc(`Already ${RM_RARITIES[c.keep.r].name}: nothing to upgrade (the best of these 3 ${word} is ${nm(c.keep)})`);
+    return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses the ${RM_COMBINE_COUNT - 1} weakest (${c.spend.map(nm).join(' + ')}) → ${RM_RARITIES[c.to].name}`);
   }
   combine(uid) {
-    const c = this.combinable(uid); if (!c) return false;
+    const c = this.combinable(uid); if (!c || c.blocked) return false; // cycle 24: an Epic-led trio is never consumed
     const sv = this.save;
-    // The survivor is the equipped copy if there is one (so your damage goes up at once), else the one you clicked; spend unequipped copies first (rmCombinePlan).
+    // The survivor: with stacking on the best of the three (rmCombinePlan, cycle 24), with ?stack=0 the equipped copy, else the one you clicked.
     const others = c.spend;
     const gone = new Set(others.map((x) => x.n));
     sv.items = sv.items.filter((x) => !gone.has(x.n));
@@ -4825,8 +4933,9 @@ class RealmArena {
     const ki = sv.items.indexOf(c.keep); const old = c.keep.n;
     const n = Math.max(sv.nextUid || 1, 1 + sv.items.reduce((m, x) => Math.max(m, x.n), 0)); sv.nextUid = n + 1;
     c.keep = Object.assign({}, c.keep, { n, r: c.keep.r + 1, u: rmItemTag() }); // a new entry: a new UR tag
-    if (c.keep.f) c.keep.f = { id: c.keep.f.id, v: c.keep.f.v };
-    if (Array.isArray(c.keep.fx)) c.keep.fx = c.keep.fx.map((p) => ({ id: p.id, v: p.v })); // cycle 19: the survivor keeps every forged perk
+    const ent = (p) => (p.l >= 2 ? { id: p.id, v: p.v, l: p.l } : { id: p.id, v: p.v }); // cycle 24: and every perk level
+    if (c.keep.f) c.keep.f = ent(c.keep.f);
+    if (Array.isArray(c.keep.fx)) c.keep.fx = c.keep.fx.map(ent); // cycle 19: the survivor keeps every forged perk
     if (ki >= 0) sv.items[ki] = c.keep; else sv.items.push(c.keep);
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === old) sv.eq[slot] = n; });
     if (this._forgeUid === old) this._forgeUid = n;
@@ -4958,7 +5067,7 @@ class RealmArena {
     if (it.a) ne.a = it.a;
     if (it.sig) ne.sig = it.sig;
     ne.f = { id: nf.f.id, v: nf.f.v };
-    if (Array.isArray(it.fx)) { const fx = it.fx.filter((p) => p && p.id !== ne.f.id).map((p) => ({ id: p.id, v: p.v })); if (fx.length) ne.fx = fx; } // cycle 19: never drop the other perks
+    if (Array.isArray(it.fx)) { const fx = it.fx.filter((p) => p && p.id !== ne.f.id).map((p) => (p.l >= 2 ? { id: p.id, v: p.v, l: p.l } : { id: p.id, v: p.v })); if (fx.length) ne.fx = fx; } // cycle 19: never drop the other perks (cycle 24: nor their levels)
     const undo = this._dustTxnStart();
     sv.items[i] = ne;
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === uid) sv.eq[slot] = n; });
@@ -4979,7 +5088,42 @@ class RealmArena {
     const it = this.save.items.find((x) => x.n === uid);
     if (!it || !(it.t >= 7)) return null;
     let p = null; try { p = MMGearForge.perks(this._forgeView(it)); } catch (e) { p = null; }
-    return p ? p.map((x) => ({ id: x.id, v: x.v })) : null;
+    return p ? p.map((x) => (x.l > 1 ? { id: x.id, v: x.v, l: x.l } : { id: x.id, v: x.v })) : null; // cycle 24: + the level (weapons)
+  }
+  // ---------- cycle 24 (owner: "stacked perks so you can max weapons to very high levels"): forge levels on WEAPON perks (gear stacking on only) ----------
+  forgeLevelOn() { return this.forgeStackOn() && typeof MMGearForge.levelOptions === 'function' && typeof MMGearForge.levelUp === 'function'; }
+  // _gearDps(st) -> the single-target damage/s proxy of a stats object: dmg x rate x (1 + crit) x (1 + venom / 2) (the gear-balance-sim weights).
+  _gearDps(st) { return st ? st.dmg * st.rate * (1 + (st.crit || 0)) * (1 + 0.5 * (st.venom || 0)) : 0; }
+  // _dpsWith(uid, item) -> the damage/s proxy with `item` in place of the backpack entry `uid`, worn as the weapon (pure: the save is restored at once).
+  _dpsWith(uid, item) {
+    const sv = this.save; const i = sv.items.findIndex((x) => x.n === uid); if (i < 0) return 0;
+    const was = sv.items[i]; let d = 0;
+    try { if (item) sv.items[i] = Object.assign({}, item, { n: uid }); d = this._gearDps(this._calcStats({ eqOverride: { weapon: uid } })); } catch (e) { d = 0; } finally { sv.items[i] = was; }
+    return d;
+  }
+  // forgeLevelOptions(uid) -> [{ index, id, l, max, next, v, vNext, text, textNext, cost, afford, dps, dpsNext }] for a forged WEAPON, else null.
+  forgeLevelOptions(uid) {
+    if (!this.forgeLevelOn()) return null;
+    const it = this.save.items.find((x) => x.n === uid);
+    if (!it || !(it.t >= 7) || it.id.indexOf('arm_') === 0) return null;
+    let o = null; try { o = MMGearForge.levelOptions(this._forgeView(it)); } catch (e) { o = null; }
+    if (!o || !o.length) return null;
+    const sv = this.save, dps = this._dpsWith(uid, null);
+    return o.map((x) => {
+      let nx = null; if (x.next !== null) { try { nx = MMGearForge.levelUp(this._forgeView(it), x.index); } catch (e) { nx = null; } }
+      return { index: x.index, id: x.id, l: x.l, max: x.max, next: x.next, v: x.v, vNext: x.vNext, text: x.text, textNext: x.textNext, cost: x.cost ? { dust: x.cost.dust, shards: x.cost.shards } : null,
+        afford: !!x.cost && (sv.dust || 0) >= x.cost.dust && sv.shards >= x.cost.shards, dps, dpsNext: nx ? this._dpsWith(uid, nx) : dps };
+    });
+  }
+  // forgeLevelUp(uid, index) -> the new uid, or 0. The same dust transaction as forgeAdd (resync, exact price, fresh uid + tag, write at once).
+  forgeLevelUp(uid, index) {
+    if (!this.forgeLevelOn()) return 0;
+    this.resyncSave();
+    const opts = this.forgeLevelOptions(uid); const o = opts ? opts.find((x) => x.index === index) : null;
+    if (!o || !o.cost || !o.afford) return 0;
+    const it = this.save.items.find((x) => x.n === uid);
+    let nf = null; try { nf = MMGearForge.levelUp(this._forgeView(it), index); } catch (e) { nf = null; }
+    return this._forgeCommit(uid, nf, o.cost);
   }
   // forgeAddOptions(uid) -> { k, max, opts: [{ id, v, text, cost, afford, current }] }: every legal affix; the ones already forged read current (not
   // offered), the rest cost costFor x (k + 1). null when the forge cannot act on the item.
@@ -5003,6 +5147,8 @@ class RealmArena {
     if (!RM_STACK_ON) return false;
     let st = null; try { st = this._calcStats({ eqOverride: {} }); } catch (e) { st = null; }
     const p = st && st.stack && st.stack.power;
+    if (p && p.uncapped) return false; // cycle 24 owner "There shouldn't be a cap on dps": no power cap exists with stacking on, so there is no note
+    if (p && p.lv) return p.lv.raw >= p.lv.ceil - 1e-9;
     return !!(p && p.hard > 1 && p.raw >= p.hard - 1e-9);
   }
   forgeReplaceOptions(uid, index) {
@@ -5041,8 +5187,9 @@ class RealmArena {
     const ne = { n, id: it.id, r: it.r, u: rmItemTag(), t: it.t };
     if (it.a) ne.a = it.a;
     if (it.sig) ne.sig = it.sig;
-    ne.f = { id: nf.f.id, v: nf.f.v };
-    if (nf.fx && nf.fx.length) ne.fx = nf.fx.map((p) => ({ id: p.id, v: p.v }));
+    const ent = (p) => (p.l >= 2 ? { id: p.id, v: p.v, l: p.l } : { id: p.id, v: p.v }); // cycle 24: the perk level travels with the perk
+    ne.f = ent(nf.f);
+    if (nf.fx && nf.fx.length) ne.fx = nf.fx.map(ent);
     const undo = this._dustTxnStart();
     sv.items[i] = ne;
     RM_EQ_KEYS.forEach((slot) => { if (sv.eq[slot] === uid) sv.eq[slot] = n; });
@@ -5079,7 +5226,7 @@ class RealmArena {
       b.style.cssText = 'height:auto;min-height:44px;min-width:44px;max-width:100%;white-space:normal;text-align:left;padding:6px 10px;box-sizing:border-box;overflow-wrap:anywhere';
       return b;
     };
-    const cost = (c) => `${c.dust} dust + ${c.shards} 💎`;
+    const cost = (c) => `${rmCompact(c.dust)} dust + ${rmCompact(c.shards)} 💎`; // cycle 24: compact above 10 000
     const row = () => { const r = mk('div'); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px'; return r; };
     // cycle 20 U: with the weapon power already at its cap (MMGearStack) a power perk (keen / swift / venom / blast) adds almost nothing: say so under it
     const capOn = this.powerAtCap(); const POW = (typeof MMGearStack !== 'undefined' && MMGearStack && MMGearStack.POWER_IDS) || ['keen', 'swift', 'venom', 'blast'];
@@ -5112,6 +5259,16 @@ class RealmArena {
           capNote(box, o.id);
           const r = row();
           const yes = btn(`Confirm: pay ${cost(o.cost)}`, { forgeYes: 'reforge', forgeMode: 'add', uid: it.n, affix: o.id }); if (!o.afford) yes.disabled = true;
+          r.appendChild(yes); r.appendChild(btn('Cancel', { forgeNo: 1 }));
+          box.appendChild(r);
+        }
+      } else if (ask && ask.kind === 'lv' && this.forgeLevelOn()) { // cycle 24: level up one forged weapon perk (asks first, like every forge spend)
+        const lo = (this.forgeLevelOptions(it.n) || []).find((x) => x.index === ask.index);
+        if (lo && lo.next !== null) {
+          box.appendChild(mk('div', 'rm-forge-q', `Level up ${lo.text} to Lv ${lo.next}/${lo.max} (${lo.textNext}) for ${cost(lo.cost)}? Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)}.`));
+          capNote(box, lo.id);
+          const r = row();
+          const yes = btn(`Confirm: pay ${cost(lo.cost)}`, { forgeYes: 'level', forgeIdx: ask.index, uid: it.n }); if (!lo.afford) yes.disabled = true;
           r.appendChild(yes); r.appendChild(btn('Cancel', { forgeNo: 1 }));
           box.appendChild(r);
         }
@@ -5166,7 +5323,24 @@ class RealmArena {
           }
           if (add.cur.length) {
             box.appendChild(mk('div', 'rm-forge-h rm-forge-perks', `Forged perks (${add.k} of ${add.max}):`));
-            add.cur.forEach((p, i) => { box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)); capNote(box, p.id); });
+            const lvo = this.forgeLevelOptions(it.n); // cycle 24: weapon perks level up (null for armour / ?stack=0)
+            add.cur.forEach((p, i) => {
+              const lo = lvo ? lvo.find((x) => x.index === i) : null;
+              if (lo) { // "Swift Lv 4/10" + the next level's value, cost and the damage/s it adds, then a Level up button
+                const pct = (a, b) => (a > 0 ? Math.round((b / a - 1) * 1000) / 10 : 0);
+                const ln = mk('div', 'rm-forge-lv', lo.next === null ? `${lo.text} · Lv ${lo.l}/${lo.max} (max level)` : `${lo.text} · Lv ${lo.l}/${lo.max} → Lv ${lo.next}: ${lo.textNext}`);
+                ln.dataset.lvIdx = String(i); ln.dataset.lv = String(lo.l); box.appendChild(ln);
+                if (lo.next !== null) {
+                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}`);
+                  dl.dataset.dps = String(lo.dps); dl.dataset.dpsNext = String(lo.dpsNext); box.appendChild(dl);
+                  const name = (lo.text.split(' ')[0] || lo.id);
+                  const lb = btn(`⬆ Level up ${name} → Lv ${lo.next} · ${cost(lo.cost)}${!lo.afford ? ' · not enough' : ''}`, { forgeLv: i, uid: it.n }, `Level up the forged ${lo.text} to level ${lo.next} for ${cost(lo.cost)} (asks first)`);
+                  lb.dataset.dust = String(lo.cost.dust); lb.dataset.shards = String(lo.cost.shards); if (!lo.afford) lb.disabled = true;
+                  box.appendChild(lb);
+                }
+              }
+              box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)); capNote(box, p.id); // the cycle 20 note stays under the perk's Replace row
+            });
           }
           if (add.k >= add.max) box.appendChild(mk('div', 'dim rm-forge-full', `All ${add.max} perk slots are forged. Replace one to change it.`));
           if (salBtn) box.appendChild(salBtn);
@@ -5196,13 +5370,15 @@ class RealmArena {
       { // cyc5 (b02-r3-01): a tap chain starts on "Confirm reforge" and runs while taps keep coming less than RM_FORGE_RHYTHM_MS apart;
         // a Salvage / Confirm salvage tap inside it is ignored. Taps outside a chain (Forge, then Salvage) are not affected.
         const now = rmNowMs(), inChain = Number.isFinite(this._forgeChainAt) && now - this._forgeChainAt < RM_FORGE_RHYTHM_MS;
-        if (inChain || d.forgeYes === 'reforge') this._forgeChainAt = now;
+        if (inChain || d.forgeYes === 'reforge' || d.forgeYes === 'level') this._forgeChainAt = now; // cycle 24: a level-up confirm starts a chain too
         if (inChain && (d.forgeSalvage || d.forgeYes === 'salvage')) return; }
       if ((d.forgeYes || d.forgeSalvage) && rmNowMs() < (this._forgeArmUntil || 0)) return; // b02-12: too soon after a re-render
       if (d.forgeYes === 'salvage' && rmNowMs() < (this._forgeSalYesUntil || 0)) return; // cyc5: too soon after the salvage ask opened
       if (d.forgeOpen) { const u = Number(d.forgeOpen); this._forgeUid = this._forgeUid === u ? 0 : u; this._forgeAsk = null; }
       else if (d.forgeSalvage) this._forgeAsk = { kind: 'salvage' };
       else if (d.forgePick) this._forgeAsk = { kind: 'reforge', id: d.forgePick };
+      else if (d.forgeLv !== undefined) this._forgeAsk = { kind: 'lv', index: Number(d.forgeLv) }; // cycle 24
+      else if (d.forgeYes === 'level') { this.forgeLevelUp(Number(d.uid), Number(d.forgeIdx)); return; }
       else if (d.forgeRep !== undefined) this._forgeAsk = { kind: 'rep', index: Number(d.forgeRep) }; // cycle 19: replace one chosen perk
       else if (d.forgeRepPick) this._forgeAsk = { kind: 'repPick', index: Number(d.forgeIdx), id: d.forgeRepPick };
       else if (d.forgeNo) this._forgeAsk = null;
@@ -5318,7 +5494,7 @@ class RealmArena {
     if (!list || !list.length) return '';
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     let h = '';
-    list.forEach((x) => { let t = ''; try { t = (MMGearAffix.describe([x]) || [])[0] || ''; } catch (e) { t = ''; } if (t && /^[a-z]+$/.test(x.id)) h += `<span class="rm-afx-i" data-affix="${x.id}"${fgs.indexOf(x) >= 0 ? ' data-forged="1"' : ''} style="margin-right:6px;white-space:nowrap">${this._gearIco('ui_affix_' + x.id)}${fgs.indexOf(x) >= 0 ? '⚒ ' : ''}${esc(t)}${fgs.indexOf(x) >= 0 ? ' (forged)' : ''}</span>`; });
+    list.forEach((x) => { let t = ''; try { t = (MMGearAffix.describe([x]) || [])[0] || ''; } catch (e) { t = ''; } if (t && /^[a-z]+$/.test(x.id)) h += `<span class="rm-afx-i" data-affix="${x.id}"${fgs.indexOf(x) >= 0 ? ' data-forged="1"' : ''} style="margin-right:6px;white-space:nowrap">${this._gearIco('ui_affix_' + x.id)}${fgs.indexOf(x) >= 0 ? '⚒ ' : ''}${esc(t)}${fgs.indexOf(x) >= 0 ? (x.l > 1 ? ` (forged, Lv ${x.l}/${RM_PERK_LV_MAX})` : ' (forged)') : ''}</span>`; }); // cycle 24: the forge level
     return h ? `<span class="rm-afx" style="display:block;font-size:11px;opacity:.9">${h}</span>` : '';
   }
 
@@ -5326,14 +5502,15 @@ class RealmArena {
     const def = RM_ITEM_BY_ID[it.id];
     if (def.inert) return def.text;
     if (def.arm) { // G7 armor: its MMGear numbers
-      let a = null; try { a = MMGear.armorStats(it.id, it.t, it.r); } catch (e) { a = null; }
+      let a = null; try { a = rmArmorStats(it.id, it.t, it.r); } catch (e) { a = null; } // cycle 24: the Epic numbers
       if (!a) return def.text;
       return [`+${a.hp} HP`, `+${a.guard} guard`].concat(a.speed ? [`${a.speed > 0 ? '+' : ''}${a.speed} speed`] : [], a.res > 0 ? [`${Math.round(a.res * 100)}% resist`] : []).join(' · ');
     }
     const tb = RM_GEAR_ON && it.t && def.stat === 'dmg' ? MMGear.weaponBonus(def.amount, it.t, it.r) : null;
     const v = tb !== null ? tb : def.amount * RM_RARITIES[it.r].mult;
     const num = def.pct ? `+${Math.round(v * 100)}%` : `+${Math.round(v * 10) / 10}`;
-    return `${num} ${def.text}`;
+    const ex = rmEpicExtra(it); // cycle 24: the Epic charm / ring extra
+    return `${num} ${def.text}${ex ? ` · Epic: ${ex.text}` : ''}`;
   }
 
   // BP8: the backpack is one clean 8-bit panel. Top: hero name / class / level with HP and XP bars. Tabs (max 3): Gear (slots grid with tier
@@ -5477,7 +5654,7 @@ class RealmArena {
     sv.items.forEach((it) => {
       const def = RM_ITEM_BY_ID[it.id]; const rar = RM_RARITIES[it.r]; const on = eqUids.has(it.n); const sell = rmSellValue(it); const why = on ? '' : this._gearWhy(it);
       const cbOk = this.combinable(it.n); const cbTxt = cbOk ? this.combineText(cbOk) : ''; // cycle 19: per-type combine says what happens ('' with ?stack=0). G-02: a row with a Combine button gets its own cell layout (li.cbr) so Combine never sits on top of Equip
-      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}">${cbTxt}</span>` : ''}</li>`;
+      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbOk.blocked ? `<button type="button" class="eq cb" data-combine="${it.n}" data-cb-blocked="1" disabled aria-label="${cbTxt}">Already ${RM_RARITIES[cbOk.keep.r].name}</button>` : cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[cbOk.to].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}">${cbTxt}</span>` : ''}</li>`;
     });
     html += '</ul></section>';
     html += `<section id="realm-bp-pane-stats" class="rm-bp8-pane" data-bp-pane="stats" role="tabpanel" aria-labelledby="realm-bp-tab-stats"${tab === 'stats' ? '' : ' hidden'}>${this._bpStatBlockHtml()}<div id="realm-bp-stats">${this._statLine()}</div>${this._statsDropHtml()}</section>`;
@@ -5708,7 +5885,7 @@ class RealmArena {
     add(ds, `${sgn(ds)}${ds} shot${Math.abs(ds) === 1 ? '' : 's'}`);
     add(dp, `${sgn(dp)}${dp} pierce`, 1, 'ui_affix_pierce');
     const pct = b.dps > 0 ? Math.round((a.dps / b.dps - 1) * 100) : 0;
-    add(pct, `${sgn(pct)}${pct}% damage/s`);
+    add(pct, `${sgn(pct)}${rmCompact(pct)}% damage/s`); // cycle 24: compact for huge gains
     add(dr, `${sgn(dr)}${dr} px range`, 10, 'ui_stat_range');
     add(dsp, `${sgn(dsp)}${dsp} px splash`, 1, 'ui_stat_splash'); // G11: only the splash styles have one
     const sNow = this.activeSets(), sNew = this.activeSets({ weapon: uid }); // GB / GW: a set this swap makes or breaks
@@ -5726,7 +5903,7 @@ class RealmArena {
     else if (!c.deltas.length) d = '<span class="dl eqd">same as equipped</span>';
     else d = c.deltas.map((x) => `<span class="dl ${x.up ? 'up' : 'dn'}">${x.ico ? this._gearIco(x.ico) : ''}${esc(x.text)}</span>`).join('');
     let fp = ''; // cycle 19: every forged perk of the looked-at weapon (gear stacking on only)
-    if (RM_STACK_ON) { const fl = this._forgedListOf(it, true); let tx = []; try { tx = fl.map((x) => (MMGearAffix.describe([x]) || [])[0] || x.id); } catch (e) { tx = []; } if (tx.length) fp = `<span class="dl fgd" data-forged-n="${tx.length}">⚒ ${esc(tx.join(' · '))}</span>`; }
+    if (RM_STACK_ON) { const fl = this._forgedListOf(it, true); let tx = []; try { tx = fl.map((x) => ((MMGearAffix.describe([x]) || [])[0] || x.id) + (x.l > 1 ? ` Lv ${x.l}` : '')); } catch (e) { tx = []; } if (tx.length) fp = `<span class="dl fgd" data-forged-n="${tx.length}">⚒ ${esc(tx.join(' · '))}</span>`; } // cycle 24: + the forge level
     return `<span class="rm-cmp" data-cmp="${it.n}"><span class="pat">${esc(c.pattern)}</span>${d}${fp}</span>`;
   }
   // Long-press (touch) toggles a row's compare line; hover / keyboard focus show it on desktop (realm-ui.css). Bound once per element.
