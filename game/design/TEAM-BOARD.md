@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### r50-boss-lich_king attack WIP
+2026-11-30 attack pass: two six-frame strips @12 once, aimed staff strike and wide-arm special. Crown, skeletal face, robe core and palette preserved; new arm and staff poses, crystal staff points forward/down on attack_a strike and rises on attack_b. Native 96 /384 export; anchor (192,350), bottom 351. Attack_b max width 304 versus 240 idle, 40px minimum side margin. Source frame uniqueness, palette bounds and exact indexed 4x PNG roundtrip passed. Per-frame muzzle coordinates included. Preview-attack.png contains native frames. Provisional code-rasterized art; weapon/grip continuity, reference comparison and visual approval remain outstanding. 4/6 strips (22 frames), hit/death missing. Full repository audit and gameplay tests not run. Prior movement PR merged; branch from current master. No INDEX, gameplay, tests or Firebase edits. Do not wire or merge until reviewed.
+
 ### r49-hero-gravetender walk WIP
 2026-11-30 movement pass: 3 new walk strips /18 frames (down/up/right), 6 @10 loop. Reused idle upper-body art and equipment, drew alternating bent knees and boots, one stance foot on 231 throughout. 6 strips /30 frames now; missing 15 strips (attack/cast/roll/hit/death). Source frame uniqueness, bounds, palette and exact indexed 4x encode/decode roundtrip pass; preview-walk.png shows native frames. Existing idle designs are provisional. Shared articulated lower-body construction, upper-body and weapon motion remain limited; visual/reference/portrait comparison and gameplay audit pending. Do not wire or merge. No gameplay, INDEX, tests or Firebase edits.
 

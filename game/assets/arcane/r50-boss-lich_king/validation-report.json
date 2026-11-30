@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 2,
+  "strips": 4,
   "expected_strips": 6,
-  "frames": 10,
+  "frames": 22,
   "anchor": [
     192,
     350
@@ -23,6 +23,32 @@
     "bottom_row": 351,
     "source_distinct": true,
     "compression_roundtrip": true,
+    "remote_decode": "pending",
+    "visual_review": "pending"
+  },
+  "attack": {
+    "new_strips": 2,
+    "new_frames": 12,
+    "bottom_row": 351,
+    "attack_a_widths": [
+      232,
+      212,
+      196,
+      200,
+      208,
+      232
+    ],
+    "attack_b_widths": [
+      236,
+      272,
+      304,
+      304,
+      256,
+      232
+    ],
+    "source_unique": true,
+    "compression_roundtrip": true,
+    "muzzle_per_frame": true,
     "remote_decode": "pending",
     "visual_review": "pending"
   }

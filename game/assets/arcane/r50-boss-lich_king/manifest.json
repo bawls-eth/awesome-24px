@@ -1,5 +1,5 @@
 {
-  "name": "R50 Lich King idle and movement WIP",
+  "name": "R50 Lich King idle, movement and attack WIP",
   "frame_size": 384,
   "assets": [
     {
@@ -39,6 +39,96 @@
       },
       "native_cell": 96,
       "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "lich_king_attack_a_down",
+      "category": "boss",
+      "class": "lich_king",
+      "action": "attack_a",
+      "dir": "down",
+      "path": "bosses/lich_king/lich_king_attack_a_down.png",
+      "frames": 6,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 82,
+          "y": 122
+        },
+        {
+          "x": 102,
+          "y": 90
+        },
+        {
+          "x": 150,
+          "y": 326
+        },
+        {
+          "x": 178,
+          "y": 334
+        },
+        {
+          "x": 110,
+          "y": 154
+        },
+        {
+          "x": 82,
+          "y": 126
+        }
+      ]
+    },
+    {
+      "id": "lich_king_attack_b_down",
+      "category": "boss",
+      "class": "lich_king",
+      "action": "attack_b",
+      "dir": "down",
+      "path": "bosses/lich_king/lich_king_attack_b_down.png",
+      "frames": 6,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 78,
+          "y": 122
+        },
+        {
+          "x": 54,
+          "y": 90
+        },
+        {
+          "x": 50,
+          "y": 54
+        },
+        {
+          "x": 50,
+          "y": 94
+        },
+        {
+          "x": 66,
+          "y": 138
+        },
+        {
+          "x": 82,
+          "y": 126
+        }
+      ]
     }
   ]
 }
