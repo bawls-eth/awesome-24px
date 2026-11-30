@@ -83,8 +83,10 @@ const forge = (page) => page.evaluate(() => {
       await tap(page, `#realm-bp-list li[data-uid="${row}"] button[data-combine]`);
       // D econ P2: the worn wand would be spent, so the first tap asks "Sure?" (naming it) and consumes nothing
       const sure = await page.evaluate((r) => { const a = window.__mm.arena; const l = document.querySelector(`#realm-bp-list [data-cb-sure="${r}"]`); const bs = Array.from(document.querySelectorAll(`#realm-bp-list li[data-uid="${r}"] .rm-cb-yes, #realm-bp-list li[data-uid="${r}"] .rm-cb-no`)).map((b) => { const q = b.getBoundingClientRect(); return { h: q.height, w: q.width, fs: parseFloat(getComputedStyle(b).fontSize) }; });
-        return { t: l ? l.textContent : '', fs: l ? parseFloat(getComputedStyle(l).fontSize) : 0, bs, wands: a.save.items.filter((x) => /wand/.test(x.id)).length, eq: a.save.eq.weapon }; }, row);
-      check(`${tag}: row #${row}: the first tap asks "Sure?" naming the equipped wand (>= 12 px, Confirm / Cancel >= 44 px) and spends nothing yet`, /^Sure\? This combine uses Common Quickfire Wand \(equipped\)/.test(sure.t) && sure.fs >= 12 && sure.bs.length === 2 && sure.bs.every((b) => b.h >= 44 && b.w >= 44 && b.fs >= 12) && sure.wands === 3 && sure.eq === 1, JSON.stringify(sure));
+        const all = Array.from(document.querySelectorAll(`#realm-bp-list li[data-uid="${r}"] > button`)).map((b) => b.getBoundingClientRect()).filter((q) => q.width > 0);
+        const over = all.some((p, i) => all.some((q, j) => j > i && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1));
+        return { over, nb: all.length, t: l ? l.textContent : '', fs: l ? parseFloat(getComputedStyle(l).fontSize) : 0, bs, wands: a.save.items.filter((x) => /wand/.test(x.id)).length, eq: a.save.eq.weapon }; }, row);
+      check(`${tag}: row #${row}: the first tap asks "Sure?" naming the equipped wand (>= 12 px, Confirm / Cancel >= 44 px) and spends nothing yet`, /^Sure\? This combine uses Common Quickfire Wand \(equipped\)/.test(sure.t) && sure.fs >= 12 && sure.bs.length === 2 && sure.bs.every((b) => b.h >= 44 && b.w >= 44 && b.fs >= 12) && sure.wands === 3 && sure.eq === 1 && !sure.over && sure.nb === 5, JSON.stringify(sure));
       if (SHOT && row === 1) await page.screenshot({ path: `${SHOT}/cyc25-gear-combine-sure-${vp.width}.jpg`, quality: 70, type: 'jpeg' });
       await tap(page, `#realm-bp-list li[data-uid="${row}"] button[data-combine-yes]`);
       await page.evaluate(() => { const a = window.__mm.arena; a.bpTab('stats'); if (!a._statsOpen()) document.getElementById('realm-bp-stats-toggle').click(); });
@@ -110,7 +112,7 @@ const forge = (page) => page.evaluate(() => {
     // ---- 3. replace warns about the lost level ----
     await tap(page, 'button.fg[data-forge-rep="0"]');
     u = await forge(page);
-    check(`${tag}: Replace list: the warning names Lv 2 and the spent cost, >= 12 px`, u.loss.length === 1 && /^⚠ This loses Ward \+\d+ guard Lv 2: the new perk starts at Lv 1 and the 1 level \([\d.K]+ dust \+ [\d.K]+ 💎 spent\) are not refunded\.$/.test(u.loss[0].t) && u.loss[0].fs >= 12, JSON.stringify(u.loss));
+    check(`${tag}: Replace list: the warning names Lv 2 and the spent cost, >= 12 px`, u.loss.length === 1 && /^⚠ This loses Ward \+\d+ guard Lv 2: the new perk starts at Lv 1 and the 1 level \([\d.K]+ dust \+ [\d.K]+ 💎 spent\) is not refunded\.$/.test(u.loss[0].t) && u.loss[0].fs >= 12, JSON.stringify(u.loss));
     const pick = u.btns.find((b) => b.d.forgeRepPick && !b.dis);
     await tap(page, `button.fg[data-forge-rep-pick="${pick.d.forgeRepPick}"]`);
     u = await forge(page);

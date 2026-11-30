@@ -5000,7 +5000,7 @@ class RealmArena {
     if (c.blocked) return esc(`Already ${RM_RARITIES[c.keep.r].name}: nothing to upgrade (the best of these 3 ${word} is ${nm(c.keep)})${wt}`);
     // cycle 25: what happens to the worn item (the owner lost a weapon: the worn one was used and the survivor stayed in the bag)
     const tk = c.eqTake ? byN(c.eqTake) : null, kp = c.eqKept ? byN(c.eqKept) : null;
-    const eqt = (tk ? ` Your equipped ${nm(tk)} will be used and the ${RM_RARITIES[c.to].name} ${nm(c.keep).replace(/^\S+ /, '')} takes its place.` : '') + (kp ? ` Your equipped ${nm(kp)} stays equipped (not used).` : '');
+    const eqt = (tk ? `. Your equipped ${nm(tk)} will be used and the ${RM_RARITIES[c.to].name} ${nm(c.keep).replace(/^\S+ /, '')} takes its place.` : '') + (kp ? `${tk ? ' ' : '. '}Your equipped ${nm(kp)} stays equipped (not used).` : '');
     if (c.wear === 'pref' || c.wear === 'equip') return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best one you can wear (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses ${c.spend.map(nm).join(' + ')} → ${RM_RARITIES[c.to].name}${eqt}`);
     return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses the ${RM_COMBINE_COUNT - 1} weakest (${c.spend.map(nm).join(' + ')}) → ${RM_RARITIES[c.to].name}${wt}${eqt}`);
   }
@@ -5411,7 +5411,7 @@ class RealmArena {
         let ot = ''; try { ot = old ? (MMGearAffix.describe([old])[0] || old.id) : ''; } catch (e) { ot = ''; }
         const o = ask.kind === 'repPick' ? opts.find((x) => x.id === ask.id) : null;
         const loss = this.forgeLevelLoss(it.n, ask.index); // cycle 25: name the levels this Replace throws away, before any pick and on the confirm
-        const lossLine = () => { if (!loss) return; const w = mk('div', 'rm-forge-lvloss', `⚠ This loses ${ot} Lv ${loss.l}: the new perk starts at Lv 1 and the ${loss.l - 1} level${loss.l > 2 ? 's' : ''} (${cost({ dust: loss.dust, shards: loss.shards })} spent) are not refunded.`); w.dataset.lvLoss = String(loss.l); w.setAttribute('role', 'alert'); box.appendChild(w); };
+        const lossLine = () => { if (!loss) return; const w = mk('div', 'rm-forge-lvloss', `⚠ This loses ${ot} Lv ${loss.l}: the new perk starts at Lv 1 and the ${loss.l - 1} level${loss.l > 2 ? 's' : ''} (${cost({ dust: loss.dust, shards: loss.shards })} spent) ${loss.l > 2 ? 'are' : 'is'} not refunded.`); w.dataset.lvLoss = String(loss.l); w.setAttribute('role', 'alert'); box.appendChild(w); };
         if (o) {
           box.appendChild(mk('div', 'rm-forge-q', `Replace the forged ${ot}${loss ? ` (Lv ${loss.l})` : ''} with ${o.text} for ${cost(o.cost)}? Your other forged perks stay.`));
           lossLine();
