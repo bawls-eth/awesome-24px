@@ -13,9 +13,12 @@ async function launch(viewport = { width: 1000, height: 700 }, seedSave, touch =
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.route('**/main.js*', async (route) => {
-    const resp = await route.fetch();
-    const body = (await resp.text()).replace('const game = new Phaser.Game(config);', 'const game = window.__g = new Phaser.Game(config);');
-    route.fulfill({ response: resp, body });
+    // cycle 25 flakes: same guard as exposeGame(): a browser closed while a reload's main.js is in flight must not crash the test
+    try {
+      const resp = await route.fetch();
+      const body = (await resp.text()).replace('const game = new Phaser.Game(config);', 'const game = window.__g = new Phaser.Game(config);');
+      await route.fulfill({ response: resp, body });
+    } catch (e) { /* page or browser already closed */ }
   });
   if (seedSave) {
     await page.addInitScript((v) => {

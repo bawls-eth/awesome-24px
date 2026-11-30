@@ -8,6 +8,20 @@
 // A11Y_SEED=1 rewrites the list from the current offenders (first run only, reviewed in the diff). A11Y_REPORT=1 rewrites the
 // OFFENDERS region of game/design/bugbash/a11y-viewports.md. Env: PAGES=hub,pop (filter), VPS=390x844 (filter).
 // Run: python3 -m http.server 9438 &  BASE=http://localhost:9438/game/index.html NODE_PATH=$(npm root -g) node game/tests/a11y-viewport-sweep.test.js
+// cycle 25 flakes (harness): run alone without BASE, the sweep used to assume a server on 9438 and failed every page with
+// ERR_CONNECTION_REFUSED when none was up. It now starts its own static server on a free port (repo root), reruns itself with BASE set
+// and stops the server. run-all.js / tools/stamp.sh always pass BASE, so this path is only for a solo run.
+if (!process.env.BASE) {
+  const cp = require('child_process');
+  const root = require('path').resolve(__dirname, '..', '..');
+  const port = cp.execFileSync('node', ['-e', "const s=require('net').createServer().listen(0,()=>{process.stdout.write(String(s.address().port));s.close()})"]).toString().trim();
+  const srv = cp.spawn('python3', ['-m', 'http.server', port], { cwd: root, stdio: 'ignore' });
+  const url = 'http://localhost:' + port + '/game/index.html';
+  cp.spawnSync('node', ['-e', "const h=require('http');let n=60;(function t(){h.get(process.argv[1],(r)=>{r.resume();process.exit(0)}).on('error',()=>{if(--n<0)process.exit(1);setTimeout(t,150)})})()", url]);
+  const r = cp.spawnSync('node', [__filename], { env: { ...process.env, BASE: url }, stdio: 'inherit' });
+  srv.kill();
+  process.exit(r.status === null ? 1 : r.status);
+}
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -173,7 +187,10 @@ const AUDIT = () => {
     if (!fg0) continue;
     if (!bg) { unknownBg++; continue; }
     let op = 1; for (let n = pe; n && n.nodeType === 1; n = n.parentElement) op *= parseFloat(getComputedStyle(n).opacity);
-    if (op > 0.01 && op < 0.99) continue; // mid-fade frame (transient): resting contrast is what counts
+    // mid-fade frame (transient): resting contrast is what counts. cycle 25 flakes: the first frames of a fade-IN (opacity 0 -> 0.01, e.g. the
+    // Isles #toast "Coral Reef opens with a..." 0.2 s transition) were measured as text of almost the background colour (1.01:1): an opacity
+    // that close to 0 is as invisible as the opacity 0 that shown() already skips, so op <= 0.01 is skipped the same way.
+    if (op < 0.99) continue;
     const fg = over([fg0[0], fg0[1], fg0[2], fg0[3] * op], bg);
     const L1 = lum(fg), L2 = lum(bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     measured++;
