@@ -1,0 +1,3 @@
+# shadowpaw — idle design WIP
+
+DESIGN STAGE ONLY — Masked indigo ninja, pale paw sash and kunai. Standing frame-0 height 144px in each view. 3 idle strip(s), 12 frames. Native 64px, exact 4x export; source uniqueness, boundary clearance and PNG compression roundtrip passed. Palette provisional, not matched to portrait/reference. Code-rasterized art, not the image-model concept generated in chat (bytes unavailable). Reference contact sheet, visual acceptance, full repository audit, gameplay and independent committed PNG decode pending. Missing 18 strips: walk, attack, cast, roll, hit, death in three directions. DO NOT WIRE OR MERGE. No INDEX, code, tests or Firebase edits.
