@@ -107,6 +107,9 @@
   // a little less each time, and it keeps growing: Lv 10 = 7.1x, Lv 25 = 15.4x, Lv 50 = 27.8x). MAX_LEVEL 50 is a save-format bound, not a DPS cap: the
   // limiter is the cost, costFor(t, r) x LEVEL_COST_RATIO^l (geometric x1.25) for level l -> l + 1. Armour perks never level (cycle 19 rules).
   // The 3-distinct-perk limit stays. The stored v stays the level-1 value (old tabs and ?stack=0 read level 1).
+  // cycle 25 (owner: "Fix armour upgrade levels"): with the optional last argument o = { armor: true } (realm.js passes it with gear stacking on) ARMOUR
+  // perks level too, with the same curve, cost and limits. Without it (every old caller, ?stack=0) armour perks read level 1, exactly as before.
+  const lvOn = (id, o) => slotOf(id) === 'weapon' || !!(o && o.armor === true);
   const MAX_LEVEL = 50, LEVEL_EXP = 0.85, LEVEL_COST_RATIO = 1.25;
   function levelMul(n) { const k = Number.isInteger(n) && n >= 1 ? Math.min(MAX_LEVEL, n) : 1; return Math.pow(k, LEVEL_EXP); }
   // levelOf(p) -> the stored level of a perk entry: an integer 2..MAX_LEVEL, anything else (absent, hostile, out of range) reads 1.
@@ -125,14 +128,14 @@
     return { c, rolled, legal };
   }
   // perks(item) -> frozen [{ id, v }] (canonical values, f first, then fx; illegal / duplicate / extra entries dropped), or null for a non-forgeable item.
-  function perks(item) {
+  function perks(item, o) {
     const L = legalIds(item);
     if (!L) return null;
     const raw = [forgedOf(item)];
     const fx = has(item, 'fx') && Array.isArray(item.fx) ? item.fx.slice(0, 8) : []; // a few junk entries are skipped, never more than MAX_PERKS kept
     fx.forEach((p) => raw.push(cleanPerk(p)));
     const out = [], seen = [];
-    const lvOk = slotOf(L.c.id) === 'weapon';
+    const lvOk = lvOn(L.c.id, o);
     raw.forEach((p) => {
       if (!p || out.length >= MAX_PERKS || seen.indexOf(p.id) >= 0 || L.legal.indexOf(p.id) < 0) return;
       const l = lvOk ? levelOf(p) : 1;
@@ -171,10 +174,10 @@
   }
   // levelOptions(item) -> frozen [{ index, id, l, next, max, v, vNext, text, textNext, cost }] (one per forged perk; at MAX_LEVEL next / vNext /
   // cost are null), [] for armour (no levels) or an item without perks, null for a non-forgeable item.
-  function levelOptions(item) {
-    const L = legalIds(item), have = perks(item);
+  function levelOptions(item, o) {
+    const L = legalIds(item), have = perks(item, o);
     if (!L || !have) return null;
-    if (slotOf(L.c.id) !== 'weapon') return Object.freeze([]);
+    if (!lvOn(L.c.id, o)) return Object.freeze([]);
     return Object.freeze(have.map((p, i) => {
       const l = p.l || 1, top = l >= MAX_LEVEL, vn = top ? null : forgedValue(p.id, L.c.t, L.c.r, l + 1);
       return Object.freeze({ index: i, id: p.id, l: l, next: top ? null : l + 1, max: MAX_LEVEL, v: p.v, vNext: vn, text: MMGearAffix.describe([{ id: p.id, v: p.v }])[0],
@@ -182,28 +185,28 @@
     }));
   }
   // levelUp(item, index) -> a NEW frozen item where perk `index` is one level higher (every other perk kept), or null (armour, max level, bad index).
-  function levelUp(item, index) {
-    const opts = levelOptions(item);
+  function levelUp(item, index, o) {
+    const opts = levelOptions(item, o);
     if (!opts || !Number.isInteger(index) || index < 0 || index >= opts.length || opts[index].next === null) return null;
-    const list = perks(item).map((p) => ({ id: p.id, v: p.base !== undefined ? p.base : p.v, l: p.l || 1 }));
+    const list = perks(item, o).map((p) => ({ id: p.id, v: p.base !== undefined ? p.base : p.v, l: p.l || 1 }));
     list[index].l = opts[index].next;
     return withPerks(item, list);
   }
   // addPerk(item, affixId) -> a NEW frozen item with the perk appended (f, then fx), or null. The caller charges the cost addOptions showed.
-  function addPerk(item, affixId) {
+  function addPerk(item, affixId, lo) {
     if (typeof affixId !== 'string') return null;
     const opts = addOptions(item);
     const o = opts ? opts.find((e) => e.id === affixId) : null;
     if (!o) return null;
-    return withPerks(item, perks(item).concat([{ id: o.id, v: o.v }]));
+    return withPerks(item, perks(item, lo).concat([{ id: o.id, v: o.v }])); // cycle 25: lo keeps armour perk levels
   }
   // replacePerk(item, index, affixId) -> a NEW frozen item where perk `index` is swapped for affixId and every other perk is kept, or null.
-  function replacePerk(item, index, affixId) {
+  function replacePerk(item, index, affixId, lo) {
     if (typeof affixId !== 'string') return null;
     const opts = replaceOptions(item, index);
     const o = opts ? opts.find((e) => e.id === affixId) : null;
     if (!o) return null;
-    const list = perks(item).slice(); list[index] = { id: o.id, v: o.v }; // cycle 24: the new perk starts at level 1 (the replaced perk's levels go with it)
+    const list = perks(item, lo).slice(); list[index] = { id: o.id, v: o.v }; // cycle 24: the new perk starts at level 1 (the replaced perk's levels go with it)
     return withPerks(item, list);
   }
 

@@ -2853,5 +2853,21 @@
   "cyc25-icons-pixels.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc25-combine-keep.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc25-armor-levels.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc25-gear.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc25-realm-gear.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

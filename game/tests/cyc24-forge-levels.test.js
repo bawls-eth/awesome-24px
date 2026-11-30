@@ -101,7 +101,7 @@ if (R) {
   const bad = R.rmCleanSave(realm(hostile.map((l, i) => ({ n: 30 + i, id: 'sparkwand', r: 3, t: 12, a: 5, f: { id: 'swift', v: 0.054, l } }))));
   check('rmCleanSave drops hostile levels (99, 0, -3, 2.5, "4", null, 1e9, NaN, object, 11)', bad.items.length === hostile.length && bad.items.every((it) => it.f && !('l' in it.f)), J(bad.items.map((x) => x.f)));
   const armL = R.rmCleanSave(realm([{ n: 9, id: G.armorId('robe', 12), r: 3, t: 12, a: 3, f: { id: 'vital', v: 0.1, l: 5 } }]));
-  check('rmCleanSave: armour perks never keep l', armL.items[0].f && !('l' in armL.items[0].f), J(armL.items[0]));
+  check('rmCleanSave: armour perks keep l (cycle 25 armour levels; was "never keep l")', armL.items[0].f && armL.items[0].f.l === 5 && J(armL.items[0].f) === J({ id: 'vital', v: 0.1, l: 5 }), J(armL.items[0]));
   const old = realm([{ n: 7, id: 'sparkwand', r: 3, t: 12, a: 5, sig: 'venom', f: { id: 'swift', v: 0.054 } }, { n: 8, id: 'sparkwand', r: 1, t: 5 }]);
   check('an old save (no levels) is byte-identical through rmCleanSave and has no realmLv mirror', J(R.rmCleanSave(old)) === J(R.rmCleanSave(R.rmCleanSave(old))) && R.rmLvKeepOf(old) === null && !J(R.rmCleanSave(old)).includes('"l"'));
   const strip = (sv) => JSON.parse(J(sv, (k, v) => (k === 'l' ? undefined : v)));
@@ -142,7 +142,7 @@ check('no ceiling: Lv 50 is far past every old cap (>= 2x the uninvested weapon 
 check('levels 49 -> 50 still add DPS (no asymptote)', (() => { const r49 = SIM.run(5, [49, 50]); return r49.filter((r) => r.L === 50).every((r) => r.pin > r49.find((x) => x.cls === r.cls && x.L === 49).pin); })());
 
 // ---------- E. ?stack=0 ----------
-check('?stack=0: _forgedListOf returns only f (no levels) unless RM_STACK_ON; the lv source is only pushed on the stacking path', /if \(!RM_STACK_ON \|\| !it \|\| \(!fxs\.length && !lvd\)/.test(realmSrc) && /if \(src\) \{ src\.push\(sm\); if \(sm\._lv\) src\.push\(\{ lv: sm\._lv \}\); return; \}/.test(realmSrc));
+check('?stack=0: _forgedListOf returns only f (no levels) unless RM_STACK_ON; the lv source is only pushed on the stacking path', /if \(!RM_STACK_ON \|\| !it \|\| \(!fxs\.length && !lvd\)/.test(realmSrc) && /if \(src\) \{ \/\/ cycle 25[^\n]*\n\s*src\.push\(sm\);\n\s*if \(sm\._lv\) \{[^\n]*if \(wa\) src\.push\(\{ lv: w \}\); \}\n\s*return;\n\s*\}/.test(realmSrc));
 check('?stack=0: the level-up UI needs forgeStackOn (RM_STACK_ON)', /forgeLevelOn\(\) \{ return this\.forgeStackOn\(\)/.test(realmSrc) && /forgeStackOn\(\) \{ return this\.forgeOn\(\) && RM_STACK_ON/.test(realmSrc));
 
 LV.forEach((L) => console.log(`cyc24 levels L${L}: pin ratio worst ${Math.max(...at(L).map((r) => r.pin)).toFixed(3)} mean, ${Math.max(...at(L).map((r) => r.max)).toFixed(3)} luckiest seed; vs uninvested ${Math.min(...at(L).map((r) => r.vsInv)).toFixed(2)}x..${Math.max(...at(L).map((r) => r.vsInv)).toFixed(2)}x`));
