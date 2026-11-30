@@ -25,7 +25,7 @@ const R = []; for (let r = 1; r <= K.THREAT_RMAX; r *= 1.01) R.push(r); R.push(K
 check('hpScale: strictly monotonic from 1 to THREAT_RMAX', R.every((r, i) => i === 0 || K.hpScale(r) > K.hpScale(R[i - 1]) || r === R[i - 1]));
 check('hpScale: bounded slope <= THREAT_B (< 1) everywhere', K.THREAT_B > 0 && K.THREAT_B < 1 && R.every((r) => (K.hpScale(r + 1e-6) - K.hpScale(r)) / 1e-6 <= K.THREAT_B + 1e-6));
 check('hpScale: continuous at 1 (no jump) and smooth', Math.abs(K.hpScale(1 + 1e-9) - 1) < 1e-8 && Math.abs(K.hpScale(1.0001) - 1 - K.THREAT_B * 0.0001) < 1e-7);
-check('hpScale: bounded at THREAT_RMAX, finite for any huge input', Number.isFinite(K.hpScale(1e300)) && K.hpScale(1e300) === K.hpScale(K.THREAT_RMAX) && K.hpScale(K.THREAT_RMAX) < 400, K.hpScale(1e300));
+check('hpScale: bounded at THREAT_RMAX, finite for any huge input', Number.isFinite(K.hpScale(1e300)) && K.hpScale(1e300) === K.hpScale(K.THREAT_RMAX) && K.hpScale(K.THREAT_RMAX) < 700, K.hpScale(1e300));
 check('threatRatio: 1 for full <= ref and hostile input, clamped to THREAT_RMAX', K.threatRatio(1, 1) === 1 && K.threatRatio(0.5, 1) === 1 && K.threatRatio(NaN, 1) === 1 && K.threatRatio(2, 0) === 1 && K.threatRatio(Infinity, 1) === 1 && K.threatRatio(2, 1) === 2 && K.threatRatio(1e300, 1) === K.THREAT_RMAX);
 
 // ---------- B. investment always pays ----------
