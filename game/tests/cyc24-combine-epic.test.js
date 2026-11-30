@@ -31,7 +31,7 @@ check('setup: the Cursed Robe is band 5 (T9 and T10)', G.band(9) === 5 && G.band
   check(`three Rare Cursed Robes T9 + T9 + T10, tapping #${tap}: the T10 robe survives, the result is Epic`, p && p.keep.n === 3 && p.to === 3 && J(p.spend.map((x) => x.n).sort()) === J([1, 2]), J(p)); });
 const mix = [{ n: 1, id: 'sparkwand', r: 0, t: 5 }, { n: 2, id: 'quickwand', r: 2 }, { n: 3, id: 'sparkwand', r: 1, t: 9, a: 4 }];
 [1, 2, 3].forEach((tap) => { const p = R.rmCombinePlan(mix, tap, [], true);
-  check(`mixed rarities and tiers (Common T5 + Rare T0 + Uncommon T9), tapping #${tap}: the Rare survives (rarity first) -> Epic`, p && p.keep.n === 2 && p.to === 3, J(p)); });
+  check(`mixed rarities and tiers (Common T5 + Rare T0 + Uncommon T9), tapping #${tap}: the Uncommon T9 survives (cycle 25: stat first, sell 23 > 15 > 13) -> Rare`, p && p.keep.n === 3 && p.to === 2, J(p)); });
 const tie = [{ n: 7, id: 'heartcharm', r: 1 }, { n: 4, id: 'swiftcharm', r: 1 }, { n: 9, id: 'heartcharm', r: 1 }];
 check('tie (same rarity, tier, stat): the lowest uid survives, whichever is tapped (deterministic)', [7, 4, 9].every((tap) => { const p = R.rmCombinePlan(tie, tap, [], true); return p && p.keep.n === 4 && p.to === 2; }));
 check('tier breaks a rarity tie (Rare T9 beats Rare T5 and Rare T0)', R.rmCombinePlan([{ n: 1, id: 'sparkwand', r: 2 }, { n: 2, id: 'sparkwand', r: 2, t: 9, a: 3 }, { n: 3, id: 'quickwand', r: 2, t: 5 }].filter((x) => x.id !== 'quickwand' || true), 1, [], true).keep.n === 2);

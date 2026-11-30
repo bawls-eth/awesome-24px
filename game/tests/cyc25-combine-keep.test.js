@@ -97,6 +97,28 @@ Object.keys(SETS).forEach((sl) => {
 { const items = [{ n: 1, id: 'sparkwand', r: 0 }, { n: 2, id: 'sparkwand', r: 0 }, { n: 3, id: 'sparkwand', r: 0 }];
   check('?stack=0: the worn copy survives and stays worn from every row', [1, 2, 3].every((tap) => { const a = arena(R0, items, { weapon: 2 }); const ok = a.combine(tap); const w = a.save.items.find((x) => x.n === a.save.eq.weapon); return ok && w && w.r === 1 && a.save.items.length === 1; })); }
 
+// ---------- G. (D econ P1) stat first: {T3 Rare, T3 Rare, T12 Common} -> the T12 Common survives ----------
+{ const items = [{ n: 1, id: 'sparkwand', r: 2, t: 3 }, { n: 2, id: 'sparkwand', r: 2, t: 3 }, { n: 3, id: 'sparkwand', r: 0, t: 12, a: 6 }];
+  [1, 2, 3].forEach((tap) => { const a = arena(R, items, {}); const p = a.combinable(tap);
+    check(`stat first (tap #${tap}): T3 Rare + T3 Rare + T12 Common: the T12 Common (the highest stat) survives -> Uncommon T12`, p && p.keep.n === 3 && p.to === 1, J(p && { keep: p.keep, spend: p.spend })); });
+  check('?stack=0 keeps the identical-item rule (these three never combine there)', arena(R0, items, {}).combinable(1) === null); }
+// ---------- H. (P3) forged / levelled pieces are not fodder while plain ones exist ----------
+{ const items = [{ n: 1, id: 'sparkwand', r: 2, t: 9, a: 4 }, { n: 2, id: 'sparkwand', r: 0, t: 8, a: 2, f: { id: 'swift', v: 0.02 } }, { n: 3, id: 'sparkwand', r: 1, t: 8, a: 5 }, { n: 4, id: 'quickwand', r: 1 }];
+  const a = arena(R, items, {}); const p = a.combinable(1);
+  check('the weakest piece is forged: the two PLAIN pieces are spent instead, the forged one is kept', p && p.keep.n === 1 && J(p.spend.map((x) => x.n).sort()) === J([3, 4]), J(p && p.spend));
+  const b = arena(R, items.slice(0, 3), {}); const q = b.combinable(1);
+  check('only one plain piece left: the forged one is spent, and the combine asks first (forged)', q && q.spend.some((x) => x.n === 2) && J(b.combineNeedsConfirm(1)) === J([{ n: 2, why: ['forged'] }]) && /^Sure\? This combine uses Common T8 Spark Wand \(forged\)/.test(b.combineSureText(1)), J({ s: q && q.spend, c: b.combineNeedsConfirm(1) })); }
+// ---------- I. (P2) the "Sure?" step names worn / forged / soulbound / best-tier pieces; plain junk is one tap ----------
+{ const a = arena(R, SETS.weapon.items, { weapon: 1 }); const c = a.combineNeedsConfirm(2);
+  check('the worn Common wand would be used: the confirm names it (equipped)', J(c) === J([{ n: 1, why: ['equipped'] }]) && /Common Quickfire Wand \(equipped\)|Common .*Wand \(equipped\)/.test(a.combineSureText(2)), J(c));
+  const j = arena(R, [{ n: 1, id: 'heartcharm', r: 0 }, { n: 2, id: 'heartcharm', r: 0 }, { n: 3, id: 'swiftcharm', r: 0 }], {});
+  check('plain junk (3 unworn Common charms): no confirm', J(j.combineNeedsConfirm(1)) === '[]' && j.combineSureText(1) === '');
+  const sb = arena(R, [{ n: 1, id: 'sparkwand', r: 2, t: 12, a: 3 }, { n: 2, id: 'sparkwand', r: 0, t: 11, a: 4 }, { n: 3, id: 'sparkwand', r: 0, t: 11, a: 5 }], {});
+  check('soulbound (T11+) pieces spent: the confirm names them', sb.combineNeedsConfirm(1).length === 2 && sb.combineNeedsConfirm(1).every((e) => e.why.indexOf('soulbound') >= 0), J(sb.combineNeedsConfirm(1)));
+  const bt = arena(R, [{ n: 1, id: 'sparkwand', r: 2, t: 5 }, { n: 2, id: 'sparkwand', r: 0, t: 9, a: 4 }, { n: 3, id: 'sparkwand', r: 0 }], {});
+  const btp = bt.combinable(3);
+  check('the best tier you own would be spent (survivor keeps a lower tier): the confirm says "your best tier"', btp && btp.keep.n === 1 && bt.combineNeedsConfirm(3).some((e) => e.n === 2 && e.why.indexOf('your best tier') >= 0), J({ keep: btp && btp.keep, c: bt.combineNeedsConfirm(3) })); }
+
 console.log(`cyc25-combine-keep: ${n - bad}/${n}`);
 if (bad) process.exit(1);
 console.log('ALL PASSED');

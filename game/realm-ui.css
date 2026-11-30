@@ -497,3 +497,6 @@ html body #rw-more-btn.rw-more-warn::after { content: '!'; position: absolute; t
 #realm-bp-forge .rm-forge-cap { font-size: 12px; line-height: 1.35; color: var(--px-9, #ffa300); margin: -2px 0 2px; overflow-wrap: anywhere; }
 /* cycle 25 S (cyc25-gear): the "This loses <perk> Lv N" warning on a forge Replace (12 px, warm, wraps at 195 px) */
 #realm-bp-forge .rm-forge-lvloss { font-size: 12px; line-height: 1.35; color: var(--px-9, #ffa300); font-weight: 700; margin: 2px 0 4px; overflow-wrap: anywhere; }
+/* cycle 25 S (cyc25-gear): the combine "Sure?" step (names the worn / forged / soulbound / best-tier pieces it would spend) */
+#realm-bp-list .rm-cb-sure { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; font-weight: 700; color: var(--px-9, #ffa300); overflow-wrap: anywhere; min-width: 0; }
+#realm-bp-list .rm-cb-yes, #realm-bp-list .rm-cb-no { min-height: 44px; min-width: 44px; font-size: 12px; }

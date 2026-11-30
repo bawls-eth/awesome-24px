@@ -2822,6 +2822,10 @@
     "class": "node",
     "tier": "smoke"
   },
+  "cyc25-armor-levels.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
   "cyc25-gear.test.js": {
     "class": "node",
     "tier": "smoke"
