@@ -2798,6 +2798,10 @@
     "class": "node",
     "tier": "smoke"
   },
+  "cyc26-modes.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
   "cyc22-realm-build1-chooser.test.js": {
     "class": "browser",
     "tier": "full"
