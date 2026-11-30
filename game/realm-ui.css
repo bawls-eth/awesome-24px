@@ -635,3 +635,12 @@ html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-abilities { ri
 /* cycle 26 S: on a touch device the weapon compare line opens only by long-press (li.cmp-on, as designed in backpack-compare): a tap's :hover /
    :focus-within showed it between press and release at 195 wide and pushed the row's Sell button away from the finger (the tap landed on the line). */
 body.touch-device #realm-bp-list li:not(.cmp-on):hover .rm-cmp, body.touch-device #realm-bp-list li:not(.cmp-on):focus-within .rm-cmp { display: none; }
+
+/* ---------- cycle 27: multi-select salvage ("tap a bunch and salvage at once"). 12 px text, 44 px targets, no animation. Appended block; nothing above changed. ---------- */
+#realm-bp-ms { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; padding: 8px; border: 2px solid #5b6b8c; border-radius: 6px; background: #14182b; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+#realm-bp-ms .rm-ms-row { display: flex; flex-wrap: wrap; gap: 6px; }
+#realm-bp-ms .rm-ms-count { font-weight: 700; color: #ffec27; }
+#realm-bp-ms .rm-ms-warn { color: #ffa300; font-weight: 700; }
+#realm-bp-ms .rm-ms-go, #realm-bp-ms .rm-ms-yes { background: #1f7a3a; color: #fff; font-weight: 700; }
+#realm-bp-list li.rm-ms-on { outline: 2px solid #3fb950; outline-offset: -2px; }
+#realm-bp-list button.rm-ms-pick { min-height: 44px; min-width: 44px; font-size: 12px; }
