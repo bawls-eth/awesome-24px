@@ -1,0 +1,44 @@
+// Cycle 26 beta: the FIRST MINUTES of a brand-new player on a phone (390x844 and 195x422), real taps and real touch drags (CDP touch events), real time.
+// Fresh storage, world mode with the hero picker. Records what the coach says after each action, every text under 12 px, every target under 44 px.
+// Run: BASE=http://localhost:9113/game/index.html NODE_PATH=$(npm root -g) /tmp/bt.sh node game/design/beta/tools/cyc26-beta-ftue.js [390|195]
+const L = require('./cyc26-beta-lib');
+const ONLY = process.argv[2] || '';
+const log = (k, v) => console.log(k + ' ' + JSON.stringify(v));
+const ui = (p) => p.evaluate(() => { const vis = (e) => !!e && !e.hidden && !e.classList.contains('hidden') && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; const t = (id) => { const e = document.getElementById(id); return vis(e) ? e.innerText.replace(/\s+/g, ' ').slice(0, 220) : ''; }; const a = window.__mm.arena;
+  return { coach: t('mm-coach'), toast: t('mm-coach-toast'), jhint: t('rw-jhint'), goal: [...document.querySelectorAll('[id*="goal"]')].filter(vis).map((e) => e.innerText.replace(/\s+/g, ' ').slice(0, 120)), banner: t('realm-banner'), help: t('realm-help'), paused: a.paused, state: a.state, lv: a.save.level, xp: a.save.xp, items: a.save.items.length, tut: window.__mmTutorial && window.__mmTutorial.current ? window.__mmTutorial.current() : null, x: Math.round(a.player.x), y: Math.round(a.player.y), hp: Math.round(a.player.hp) }; });
+(async () => {
+  const b = await L.chromium.launch();
+  for (const vp of [{ width: 390, height: 844 }, { width: 195, height: 422 }]) { if (ONLY && String(vp.width) !== ONLY) continue; const tag = 'ftue ' + vp.width;
+    try {
+      const A = await L.open(b, { vp, query: '?test=1&offline=1&mode=world&heropick=1&seed=12345&tutorial=1', storage: null }); /* tutorial=1: a ?test=1 page hides the first-run coach otherwise */ const p = A.page; await p.waitForTimeout(2000); const cdp = await A.ctx.newCDPSession(p);
+      await L.shot(p, 'ftue-pick-' + vp.width); log(tag + ' hero picker layout', await L.layout(p, 'body'));
+      log(tag + ' hero picker', await p.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getClientRects().length && !e.classList.contains('hidden')); return d ? { id: d.id, text: d.innerText.replace(/\s+/g, ' ').slice(0, 300), cards: [...d.querySelectorAll('button')].map((x) => { const r = x.getBoundingClientRect(); return x.textContent.trim().slice(0, 22) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (x.disabled ? ' dis' : ''); }).slice(0, 8) } : null; }));
+      await p.tap('button:has-text("Frostcaller")').catch((e) => log(tag + ' tap hero fail', String(e.message).split('\n')[0])); await p.waitForTimeout(1200); await L.shot(p, 'ftue-picked-' + vp.width);
+      let u = await ui(p); log(tag + ' after the hero tap', Object.assign(u, { cls: await p.evaluate(() => window.__mm.arena.heroClass()), dialogs: await p.evaluate(() => [...document.querySelectorAll('[role=dialog]')].filter((e) => e.getClientRects().length && !e.classList.contains('hidden') && !e.hidden).map((e) => e.id + ':' + e.innerText.replace(/\s+/g, ' ').slice(0, 200))) }));
+      for (let k = 0; k < 3 && (await p.evaluate(() => window.__mm.arena.paused)); k++) { const sel = await p.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getClientRects().length && !e.classList.contains('hidden') && !e.hidden); const x = d && [...d.querySelectorAll('button')].find((q) => /play|start|close|✖|✕|begin|go/i.test(q.textContent + (q.getAttribute('aria-label') || ''))); if (x) { x.setAttribute('data-c26', '1'); return x.textContent + '|' + (x.getAttribute('aria-label') || ''); } return null; }); log(tag + ' closing the panel with', sel); if (!sel) break; await p.tap('[data-c26="1"]'); await p.evaluate(() => document.querySelectorAll('[data-c26]').forEach((x) => x.removeAttribute('data-c26'))); await p.waitForTimeout(600); }
+      await L.shot(p, 'ftue-start-' + vp.width); log(tag + ' first screen layout', await L.layout(p, 'body')); u = await ui(p); log(tag + ' first screen', u);
+      const box = (sel) => p.evaluate((s) => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
+      const mv = await box('#realm-stick-move'), am = await box('#realm-stick-aim'); const cx = mv.x + mv.w / 2, cy = mv.y + mv.h / 2, ax = am.x + am.w / 2, ay = am.y + am.h / 2;
+      log(tag + ' sticks', { mv, am, overlapPx: Math.max(0, Math.min(mv.x + mv.w, am.x + am.w) - Math.max(mv.x, am.x)) });
+      // 1 drag the left stick up-right for 2 s
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + mv.w * 0.35, y: cy - mv.h * 0.2, id: 1 }] }); await p.waitForTimeout(2000);
+      const u1 = await ui(p); log(tag + ' after 2 s of left stick', { moved: [u1.x - u.x, u1.y - u.y], coach: u1.coach, tut: u1.tut });
+      // 2 add the right stick (aim + fire) for 2 s
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx + mv.w * 0.35, y: cy - mv.h * 0.2, id: 1 }, { x: ax, y: ay, id: 2 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + mv.w * 0.35, y: cy - mv.h * 0.2, id: 1 }, { x: ax + am.w * 0.3, y: ay - am.h * 0.3, id: 2 }] }); await p.waitForTimeout(2000);
+      const bolts = await p.evaluate(() => window.__mm.arena.pBullets.filter((x) => x.active).length); const u2 = await ui(p); log(tag + ' after 2 s of right stick', { bolts, coach: u2.coach, tut: u2.tut }); await L.shot(p, 'ftue-sticks-' + vp.width);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(300);
+      // 3 the first ability button
+      await p.tap('#realm-ab-0').catch((e) => log(tag + ' ability tap fail', String(e.message).split('\n')[0])); await p.waitForTimeout(600); const u3 = await ui(p); log(tag + ' after the ability tap', { coach: u3.coach, tut: u3.tut, cd: await p.evaluate(() => window.__mm.arena.abilityCd.map((x) => Math.round(x * 10) / 10)) });
+      // 4 thirty real seconds: walk toward the nearest creature with the stick held, fire with the right stick (re-aimed every 500 ms from the screen position of the nearest enemy)
+      const t0 = Date.now(); const seen = new Set(); let frames = 0;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }, { x: ax, y: ay, id: 2 }] });
+      while (Date.now() - t0 < 30000) { const d = await p.evaluate(() => { const a = window.__mm.arena, pl = a.player; let bst = null, bd = 1e9; for (const e of a.enemies) { if (!e.active) continue; const q = Math.hypot(e.x - pl.x, e.y - pl.y); if (q < bd) { bd = q; bst = e; } } const g = window.__mm.world.world.spawnGroups.filter((s) => s.zone === 0).map((s) => ({ x: (s.x + 0.5) * 32, y: (s.y + 0.5) * 32 })).sort((m, n) => Math.hypot(m.x - pl.x, m.y - pl.y) - Math.hypot(n.x - pl.x, n.y - pl.y))[0]; const bag = a.bags.find((x) => x.active); const tgt = bag && (!bst || bd > 260) ? bag : (bst || g); const dx = tgt.x - pl.x, dy = tgt.y - pl.y, l = Math.hypot(dx, dy) || 1; return { mx: dx / l * (bst && bd < 170 && tgt === bst ? -1 : 1), my: dy / l * (bst && bd < 170 && tgt === bst ? -1 : 1), axx: bst ? (bst.x - pl.x) / bd : 0, ayy: bst ? (bst.y - pl.y) / bd : 0, fire: !!bst && bd < 420 }; });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + d.mx * mv.w * 0.4, y: cy + d.my * mv.h * 0.4, id: 1 }, { x: ax + d.axx * am.w * 0.4, y: ay + d.ayy * am.h * 0.4, id: 2 }] }); await p.waitForTimeout(350); frames++;
+        const q = await ui(p); [q.coach && 'coach: ' + q.coach, q.toast && 'toast: ' + q.toast, q.jhint && 'hint: ' + q.jhint, q.banner && 'banner: ' + q.banner].concat(q.goal.map((g) => 'goal: ' + g)).filter(Boolean).forEach((s) => seen.add(s)); if (q.state !== 'play') break; }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); const u4 = await ui(p); await L.shot(p, 'ftue-30s-' + vp.width);
+      log(tag + ' after 30 real seconds of touch play', { loops: frames, kills: await p.evaluate(() => window.__mm.world.kills()), lv: u4.lv, xp: u4.xp, items: u4.items, hp: u4.hp, state: u4.state, tut: u4.tut, texts: [...seen] }); log(tag + ' layout in play', await L.layout(p, 'body'));
+      log(tag + ' perf', await p.evaluate(() => (window.__mmPerf ? { tier: window.__mmPerf.tier, lowGfx: window.__mmPerf.lowGfx } : null)));
+      log(tag + ' errors', A.errors); log(tag + ' db', A.db.attempts()); await A.ctx.close();
+    } catch (e) { log(tag + ' CRASH', String(e.stack).slice(0, 600)); } }
+  await b.close();
+})();
