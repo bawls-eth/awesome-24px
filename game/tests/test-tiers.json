@@ -1328,6 +1328,10 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc25-hitbox.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
   "isles-boss-depth.test.js": {
     "class": "browser",
     "tier": "full"
