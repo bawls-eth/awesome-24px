@@ -69,6 +69,8 @@
     });
     const ks = cleanItem(h.keepsake);
     if (ks) out.keepsake = ks;
+    // cyc26-fix1 (B1): xp earned in the Realm towards this hero's next level (Realm curve). Additive: absent on old heroes and kept absent.
+    if (h.rx !== undefined) out.rx = int(h.rx, 0, 99999999);
     return out;
   }
   function cleanHall(e) {
@@ -231,6 +233,43 @@
     return { v: 1, heroId: id };
   }
 
+  // cyc26-fix1 (B1): hero levelling from Realm play. The Realm's xp curve (realm.js rmXpNeeded) unless the caller passes its own.
+  const realmNeed = (lv) => 30 + 20 * (lv - 1);
+  // Adds n Realm xp to one hero: its level rises on the Realm curve (rx = xp towards the next level), capped at MAX_LEVEL. Never lowers.
+  // Returns { profile, hero, before, after } (hero null when the id is unknown). Pure: the caller re-reads storage first and writes the result.
+  function realmXp(profile, heroId, n, need) {
+    const p = clean(profile); const nd = typeof need === 'function' ? need : realmNeed;
+    const i = findHero(p, heroId); if (i < 0) return { profile: p, hero: null, before: 0, after: 0 };
+    const h = p.heroes[i]; const before = h.level; const add = int(n, 0, 1e6);
+    if (h.level >= MAX_LEVEL) { if (h.rx !== undefined) h.rx = 0; return { profile: p, hero: h, before, after: h.level }; }
+    let rx = (h.rx || 0) + add;
+    while (h.level < MAX_LEVEL && rx >= nd(h.level)) { rx -= nd(h.level); h.level += 1; }
+    h.rx = h.level >= MAX_LEVEL ? 0 : rx;
+    return { profile: p, hero: h, before, after: h.level };
+  }
+  // The only hero ever (no other hero, nobody in the Hall): every Realm level on the account was earned by this player with no other hero
+  // to credit it to, so the hero is lifted to the account level (and its xp). Any other roster is left alone: no level is ever invented.
+  function soleHeroCatchUp(profile, heroId, acctLevel, acctXp) {
+    const p = clean(profile); const lv = int(acctLevel, 1, MAX_LEVEL);
+    if (p.heroes.length !== 1 || p.hall.length || p.heroes[0].id !== heroId) return { profile: p, changed: false, sole: false };
+    const h = p.heroes[0];
+    // sole: the hero now follows the account (the account's xp already holds every grant), so the caller adds no xp of its own on top
+    if (lv < h.level) return { profile: p, changed: false, sole: false };
+    if (lv === h.level && (h.rx || 0) >= int(acctXp, 0, 99999999)) return { profile: p, changed: false, sole: true };
+    h.level = lv; h.rx = lv >= MAX_LEVEL ? 0 : Math.min(int(acctXp, 0, 99999999), realmNeed(lv) - 1);
+    return { profile: p, changed: true, sole: true };
+  }
+  // Two tabs: before a write, a hero still in `next` keeps the higher level (and its xp at that level) the stored copy already has.
+  function keepLevels(next, stored) {
+    const p = clean(next); const s = clean(stored);
+    p.heroes.forEach((h) => {
+      const o = s.heroes.find((x) => x.id === h.id && x.cls === h.cls); if (!o) return;
+      if (o.level > h.level) { h.level = o.level; if (o.rx !== undefined) h.rx = o.rx; else delete h.rx; }
+      else if (o.level === h.level && (o.rx || 0) > (h.rx || 0)) h.rx = o.rx;
+    });
+    return p;
+  }
+
   // Legacy import display (review 3 #8). The old arena and today's Realm share `pixeltown-save-v1`.realm, so a realm object alone is
   // not a legacy hero: the offer needs real progress (level > 1, xp, kills, a wave or items; a Daily-gift `{shards}` is not progress),
   // and once the player is on the world Realm (its own save key) with a hero, that progress is the current Realm's, not an old arena's.
@@ -261,6 +300,7 @@
     KEY: KEY, LEGACY_KEY: LEGACY_KEY, ACTIVE_KEY: ACTIVE_KEY, cleanActive: cleanActive, STASH_SLOTS: STASH_SLOTS, MAX_LEVEL: MAX_LEVEL,
     empty: empty, clean: clean, importLegacy: importLegacy, setMode: setMode,
     fall: fall, rekindle: rekindle, rekindleCheck: (profile, src) => rekindleCheck(clean(profile), src), retire: retire,
-    legacyHasProgress: legacyHasProgress, legacyOffer: legacyOffer, realmLevel: realmLevel, realmHeroId: realmHeroId
+    legacyHasProgress: legacyHasProgress, legacyOffer: legacyOffer, realmLevel: realmLevel, realmHeroId: realmHeroId,
+    realmXp: realmXp, soleHeroCatchUp: soleHeroCatchUp, keepLevels: keepLevels
   };
 }));

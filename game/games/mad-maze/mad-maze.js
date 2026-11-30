@@ -232,6 +232,53 @@
     return h ? { cls: h.cls, level: h.level } : null;
   });
 
+  // cyc26-fix1 (B1): the active hero levels up with the Realm xp earned while playing it (MMProfile.realmXp, the Realm curve, additive `rx`).
+  // Every grant the arena gets (kills, pickups, exploring, bosses, dungeon) goes through arena._gainXp, so it is wrapped here; it also runs at
+  // account Lv 20 so a second hero can still level. Each write re-reads the stored profile (two tabs add up, a level is never lowered).
+  // The only hero ever is lifted to the account level once (MMProfile.soleHeroCatchUp): old saves with one picker hero stop being stuck at 1.
+  const HERO_LV = !!(window.MMProfile && MMProfile.realmXp && arena.setHeroLevelSource && typeof arena._gainXp === 'function') && params.get('herolevel') !== '0';
+  const heroLv = { pending: 0, t: 0, ups: 0, sole: false };
+  function heroLvActiveId(prof) {
+    const active = MMProfile.cleanActive(localStorage.getItem(MMProfile.ACTIVE_KEY));
+    const h = (prof.heroes || []).find((x) => x.id === active.heroId) || (prof.heroes || [])[0];
+    return h ? h.id : null;
+  }
+  function heroLvFlush() {
+    if (heroLv.t) { clearTimeout(heroLv.t); heroLv.t = 0; }
+    const n = heroLv.pending; heroLv.pending = 0;
+    let raised = false;
+    try {
+      const raw = localStorage.getItem(MMProfile.KEY); const prof = MMProfile.clean(raw); const id = heroLvActiveId(prof); if (!id) return false;
+      let out = prof; let changed = false;
+      const sv = arena.save; const cu = sv ? MMProfile.soleHeroCatchUp(out, id, sv.level, sv.xp) : null;
+      heroLv.sole = !!(cu && cu.sole);
+      if (cu && cu.changed) { out = cu.profile; changed = true; raised = true; }
+      if (n > 0 && !(cu && cu.sole)) { const r = MMProfile.realmXp(out, id, n, typeof rmXpNeeded === 'function' ? rmXpNeeded : undefined); if (r.hero) { out = r.profile; changed = true; if (r.after > r.before) raised = true; } }
+      if (changed) localStorage.setItem(MMProfile.KEY, JSON.stringify(MMProfile.clean(out)));
+    } catch (e) { return false; } // storage blocked: the hero keeps its level for this visit
+    if (raised) { heroLv.ups++; if (arena.refreshHeroLevel) arena.refreshHeroLevel(); }
+    return raised;
+  }
+  if (HERO_LV) {
+    const gain0 = arena._gainXp;
+    arena._gainXp = function (n) {
+      const v = Math.floor(Number(n));
+      const out = gain0.apply(this, arguments); // the account first: a sole hero's catch-up reads the account level this grant gave
+      if (v > 0) {
+        heroLv.pending += v;
+        // flush at once when this grant can finish a level (the in-memory level the arena reads), else coalesce like the kill save
+        const hl = arena.heroLevel ? arena.heroLevel() : 1; let need = 0; try { need = rmXpNeeded(Math.max(1, hl)); } catch (e) { need = 0; }
+        if (!need || heroLv.pending >= need / 4 || (heroLv.sole && arena.save && arena.save.level > hl)) heroLvFlush(); // a sole hero follows an account level-up at once
+        else if (!heroLv.t) heroLv.t = setTimeout(heroLvFlush, 1500);
+      }
+      return out;
+    };
+    heroLvFlush(); // the sole-hero catch-up for an old save, at load
+    window.__heroLv = { flush: heroLvFlush, stat: () => ({ pending: heroLv.pending, ups: heroLv.ups }) };
+    window.addEventListener('pagehide', heroLvFlush);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) heroLvFlush(); });
+  }
+
   // Weapon styles (S10): the equipped weapon item's `wpn_<style>` id (or style/family fields) picks a MMWeapons spec for the active hero's class.
   // Base style / no styled weapon / ?weapons=0 / missing modules = today's fire (the arena hook decides). Re-applied on equip, hero switch and load.
   const WEAPONS_ON = params.get('weapons') !== '0' && !!(window.MMWeapons && window.MMProjectile && arena.setHeroWeapon);
@@ -382,6 +429,7 @@
     return selectHero(id);
   }
   function selectHero(id) {
+    if (HERO_LV) heroLvFlush(); // xp earned so far belongs to the hero that earned it (still the active one here); also lifts a new sole hero
     const st = heroState(); const h = st.prof.heroes.find((x) => x.id === id);
     if (!h) return false; // locked cards and unknown ids never become active
     try { localStorage.setItem(MMProfile.ACTIVE_KEY, JSON.stringify(MMProfile.cleanActive({ v: 1, heroId: h.id }))); } catch (e) { return false; }
