@@ -551,3 +551,33 @@ html body #rw-more-btn.rw-more-warn::after { content: '!'; position: absolute; t
   #realm-bp-list li:not(.rm-forge-open) .st, #realm-bp-list li:not(.rm-forge-open) .rm-afx-i { white-space: normal !important; overflow-wrap: anywhere; }
 }
 /* ===== end cycle 25 U ===== */
+/* ===== cyc25-U: touch controls (test: game/tests/cyc25-u-touch.test.js) =====
+   1. The play surface never scrolls or zooms: touch-action none on the canvas, both sticks and the ability buttons (the buttons were
+      'manipulation', the canvas wrap 'auto'); no rubber-band while a world or dungeon is open.
+   2. 195x422: the 2x2 ability pad sat on the hero (canvas centre y 211, pad top 216). The sticks sit 8 px from the bottom and the pad
+      rests directly above them, so the pad starts at y 226, below the hero.
+   3. Left-handed layout (device pref mm-touch-left = 1, set by shared/mm-move-float.js as html[data-touch-left], touch devices only):
+      the move stick goes right, the aim / fire pad left, the ability pad above the aim pad on the left. Offsets mirror the right-handed
+      ones of each size above. Reduce motion needs nothing here: the sticks and buttons have no transition (checked by the test). */
+body.touch-device #realm-canvas-wrap, body.touch-device .realm-stick, html body.touch-device .realm-ab { touch-action: none; }
+html:has(body.touch-device.world-mode), body.touch-device.world-mode { overscroll-behavior: none; }
+@media (orientation: portrait) and (max-width: 260px) and (max-height: 460px) {
+  html body.touch-device:not(.dungeon-mode) .realm-stick { bottom: calc(8px + var(--sb)); }
+  html body.touch-device:not(.dungeon-mode) #realm-abilities { bottom: calc(8px + 88px + 8px + var(--sb)); gap: 4px; }
+}
+html[data-touch-left] body.touch-device #realm-stick-move { left: auto; right: calc(20px + var(--sr)); }
+html[data-touch-left] body.touch-device #realm-stick-aim { right: auto; left: calc(20px + var(--sl)); }
+html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-abilities { right: auto; left: calc(20px + var(--sl)); }
+@media (max-height: 520px) {
+  html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-abilities { right: auto; left: calc(20px + 112px + 14px + var(--sl)); }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-stick-move { left: auto; right: calc(8px + var(--sr)); }
+  html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-stick-aim { right: auto; left: calc(8px + var(--sl)); }
+  html[data-touch-left] body.touch-device:not(.dungeon-mode) #realm-abilities { right: auto; left: calc(8px + var(--sl)); }
+}
+@media (max-width: 190px) and (orientation: portrait) {
+  html[data-touch-left] body.world-mode.rw-has-more.touch-device #realm-stick-move { left: auto; right: calc(8px + var(--sr)); }
+  html[data-touch-left] body.world-mode.rw-has-more.touch-device #realm-stick-aim { right: auto; left: calc(8px + var(--sl)); }
+  html[data-touch-left] body.world-mode.rw-has-more.touch-device #realm-abilities { right: auto; left: calc(8px + var(--sl)); }
+}

@@ -10,6 +10,10 @@
   const KEY = 'mm-move-float';
   const MIN_W = 300; // at <= 300 px (200% zoom) the option is ignored: the fixed stick is clearer there
   const MAXR = 46;
+  const LEFT_KEY = 'mm-touch-left'; // cyc25-U: left-handed layout pref ('1'): the layout mirrors, so the floating start is the RIGHT half
+  function leftHanded(storage) {
+    try { const s = storage || root.localStorage; return !!s && s.getItem(LEFT_KEY) === '1'; } catch (e) { return false; }
+  }
   // Top HUD band: the zone / goal lines, the HP / info bar, the xp, boss and partner bars, the ID-53 hint and the mini-map.
   const TOP_SEL = ['#realm-hud', '#realm-xp', '#realm-boss', '#realm-partner', '#rw-zone', '#rw-goal', '#rw-jhint', '#rw-minimap']; // cyc13-lead: was '#rw-jit', an id nothing has
 
@@ -42,7 +46,8 @@
   // canStart(x, y): may a touch at (x, y) start the floating stick? (the pref is checked separately by active())
   function canStart(x, y, win, doc, wrap) {
     win = win || root; doc = doc || win.document;
-    if (!(x < (win.innerWidth || 0) / 2) || !(y > topBound(win, doc))) return false;
+    const half = (win.innerWidth || 0) / 2; let lh = false; try { lh = doc.documentElement.getAttribute('data-touch-left') === '1'; } catch (e) { lh = false; } // cyc25-U: mirrored in the left-handed layout (the attribute refreshLeft sets)
+    if (!(lh ? x > half : x < half) || !(y > topBound(win, doc))) return false;
     let hit = null;
     try { hit = doc.elementFromPoint(x, y); } catch (e) { return false; }
     return !!hit && hit.tagName === 'CANVAS' && (!wrap || wrap.contains(hit));
@@ -52,6 +57,15 @@
     win = win || root; doc = doc || win.document;
     const on = active(win, doc, storage);
     try { if (on) doc.documentElement.setAttribute('data-move-float', '1'); else doc.documentElement.removeAttribute('data-move-float'); } catch (e) { /* ignore */ }
+    refreshLeft(win, doc, storage);
+    return on;
+  }
+
+  // html[data-touch-left] drives the mirrored layout in realm-ui.css (touch devices only; the pref is read from storage, never the save)
+  function refreshLeft(win, doc, storage) {
+    win = win || root; doc = doc || win.document;
+    const on = leftHanded(storage) && isTouch(doc);
+    try { if (on) doc.documentElement.setAttribute('data-touch-left', '1'); else doc.documentElement.removeAttribute('data-touch-left'); } catch (e) { /* ignore */ }
     return on;
   }
 
@@ -60,6 +74,8 @@
     opts = opts || {};
     const win = opts.win || root; const doc = opts.doc || win.document;
     const knob = base.querySelector('.knob');
+    refreshLeft(win, doc);
+    ['storage', 'mm-settings-change'].forEach((ev) => win.addEventListener(ev, () => refreshLeft(win, doc)));
     let pid = null; let floating = false;
     const set = (e) => {
       const b = base.getBoundingClientRect();
@@ -98,5 +114,5 @@
     return ctl;
   }
 
-  root.MMMoveFloat = { KEY: KEY, MIN_W: MIN_W, MAXR: MAXR, TOP_SEL: TOP_SEL.slice(), pref: pref, active: active, topBound: topBound, canStart: canStart, refresh: refresh, bindStick: bindStick };
+  root.MMMoveFloat = { KEY: KEY, MIN_W: MIN_W, MAXR: MAXR, TOP_SEL: TOP_SEL.slice(), pref: pref, leftHanded: leftHanded, refreshLeft: refreshLeft, active: active, topBound: topBound, canStart: canStart, refresh: refresh, bindStick: bindStick };
 })(typeof window !== 'undefined' ? window : globalThis);

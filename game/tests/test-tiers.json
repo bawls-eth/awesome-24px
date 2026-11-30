@@ -2635,6 +2635,10 @@
     "class": "node",
     "tier": "smoke"
   },
+  "cyc25-u-touch.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
   "cyc13-lead-realm-160.test.js": {
     "class": "browser",
     "tier": "full"
