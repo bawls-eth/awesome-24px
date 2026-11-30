@@ -2846,6 +2846,10 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc26-fix3-power-scale.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
   "cyc25-ui-icons-registry.test.js": {
     "class": "node",
     "tier": "smoke"
