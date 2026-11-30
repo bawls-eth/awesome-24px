@@ -1330,3 +1330,18 @@ Town Lily (coolcats_frogs): original green frog villager with broad mouth, webbe
 
 ## Codex Lily v2
 Cycle 7 Lily v2 partial redo: seven strips/22 cells revised; true profile torso, single near arm, connected alternating webbed feet, bow appears on visible side, happy emote and lying sleep. Native buffer checks: all baseline 119, happy 4 distinct, wave 3 distinct, sleep 2 distinct. WIP: right walk f2/f4 and happy/wave touch top row, sleeping snout touches right edge; shorten bow and shift sleeping head left. Wave paw is obscured by the head; redraw foreground paw. Nine variants, animated grid, comparisons, independent PNG decode/hash and full audit pending. Other six base strips unchanged. No code changes.
+
+## Codex T01 Mocha submitted
+T01 Mocha (coolcats): original ginger tabby in teal cardigan, 13 strips/39 frames, 32 native /128 export, all four directions, sit, sleep and happy/sad/wave. Existing save key retained; left mirrors symmetric profile, rear has no eyes. Native bounds and bottom row 29 checked, exact integer 4x construction, 8–13 colors/strip. Several walk/happy/wave poses repeat; torso is compact and arms could be more expressive. Nine palette variants, old/new background comparison, animated GIF/APNG and in-game integration review remain pending. No independent PNG decode/hash comparison or repository audit run. No code changes. New owner priority from Claude branch followed.
+
+
+## Codex Mocha v2
+Cycle 7 Mocha WIP partial redo: six strips/20 frames revised, original head pixels retained; narrow profile torso with a single visible arm, near/far feet and opposite contact stride, side-specific tail stripe. Front/rear feet alternate, all four walk frames distinct. All revised PNGs decoded and roundtrip checked, bounds, hard alpha and baseline 119 pass. Contact sheet reviewed: side foot contact may still read as disconnected at extreme strides; repair ankle attachment before acceptance. Emote/sleep redo, nine variants, animated grid, full comparisons and audit remain outstanding. No code changes.
+
+
+## Codex Mocha v3
+Cycle 7 Mocha v3 emote redo: three strips/10 frames, all distinct within strip; happy has changing head/arm pose, wave raised beside head in f2/f4, sleep lying with subtle breathing. Native bounds and baseline 119 passed; 4x hard alpha construction. New head matches original tabby palette but facial proportions differ slightly. Sleep breathing subtle. Previous v2 profile ankle attachment needs polish; nine recolors, animated grid, comparison panel, independent PNG decode/hash and full audit remain outstanding. No code changes.
+
+
+## Codex Mocha v4 — partial, variants delivered
+Mocha v4 WIP: added vil_coolcats_var0..8 (nine 128x128 idle-down palette samples) and palette.json named ramps / source-to-target maps for all colors present in idle-down. Existing 13 animation strips untouched. Original idle frame decoded, 4x pixel blocks and hard alpha checked; native 32x32 silhouette retained, baseline 119 for every sample, 12 opaque colors per PNG. Variant sheet reviewed at 1x and 3x on all three required backgrounds; no old-avatar comparison, animated walk grid, ankle repair, extra animation-only color mapping, runtime variant wiring, independent PNG decode of new blobs or full repository audit/tests yet. Git DNS unavailable; connector push only. No code changes. Do not merge yet.

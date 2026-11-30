@@ -1,0 +1,373 @@
+{
+  "status": "WIP audit not run",
+  "total_strips": 13,
+  "total_frames": 39,
+  "checks": [
+    {
+      "id": "vil_coolcats_walk_down",
+      "frames": 4,
+      "distinct_frames": 3,
+      "dimensions": [
+        512,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "52698f95433429682d00cb68b38e931cf86531a9"
+    },
+    {
+      "id": "vil_coolcats_walk_up",
+      "frames": 4,
+      "distinct_frames": 3,
+      "dimensions": [
+        512,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "04ccf8c1fe9e4ac17cc6c9462a4e9e2e987afe1b"
+    },
+    {
+      "id": "vil_coolcats_walk_left",
+      "frames": 4,
+      "distinct_frames": 3,
+      "dimensions": [
+        512,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "531e214343871674aa19cb1794dae0ea9b41c7c3"
+    },
+    {
+      "id": "vil_coolcats_walk_right",
+      "frames": 4,
+      "distinct_frames": 3,
+      "dimensions": [
+        512,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "4fd1a42a9347568c967c68a9d3a940e4e7605039"
+    },
+    {
+      "id": "vil_coolcats_idle_down",
+      "frames": 2,
+      "distinct_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "b57db6fcf7d287a1f30d52cd24c2f22a299d2d45"
+    },
+    {
+      "id": "vil_coolcats_idle_up",
+      "frames": 2,
+      "distinct_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "dbe01e42002023d314cb00150d2b125880f553c8"
+    },
+    {
+      "id": "vil_coolcats_idle_left",
+      "frames": 2,
+      "distinct_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "40b913b6b304af84d6184a509f3f5c10e49fe979"
+    },
+    {
+      "id": "vil_coolcats_idle_right",
+      "frames": 2,
+      "distinct_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "c86bfe4e9464dae1d83baa3864b08cff1186c28d"
+    },
+    {
+      "id": "vil_coolcats_emote_happy",
+      "frames": 4,
+      "distinct_frames": 2,
+      "dimensions": [
+        512,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "f17b2fda6a7c7e5f8a096977a43c6390bb6eb675"
+    },
+    {
+      "id": "vil_coolcats_emote_sad",
+      "frames": 4,
+      "distinct_frames": 4,
+      "dimensions": [
+        512,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "803d306425d8fc8921450dcba2d81476cc688d96"
+    },
+    {
+      "id": "vil_coolcats_emote_wave",
+      "frames": 4,
+      "distinct_frames": 3,
+      "dimensions": [
+        512,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "affc8e09a28db30c43abe234202024e0466b3185"
+    },
+    {
+      "id": "vil_coolcats_sit_down",
+      "frames": 1,
+      "distinct_frames": 1,
+      "dimensions": [
+        128,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "7d617beac4f566f9d607c7afe3e938080d4771cc"
+    },
+    {
+      "id": "vil_coolcats_sleep",
+      "frames": 2,
+      "distinct_frames": 2,
+      "dimensions": [
+        256,
+        128
+      ],
+      "native_bounds_checked": true,
+      "lowest_opaque_row": 119,
+      "hard_alpha": true,
+      "blob_sha": "9d9f09fed8452471c59c59995d978ed12e8b7d2a"
+    }
+  ],
+  "limitations": "T01 Mocha (coolcats): original ginger tabby in teal cardigan, 13 strips/39 frames, 32 native /128 export, all four directions, sit, sleep and happy/sad/wave. Existing save key retained; left mirrors symmetric profile, rear has no eyes. Native bounds and bottom row 29 checked, exact integer 4x construction, 8–13 colors/strip. Several walk/happy/wave poses repeat; torso is compact and arms could be more expressive. Nine palette variants, old/new background comparison, animated GIF/APNG and in-game integration review remain pending. No independent PNG decode/hash comparison or repository audit run. No code changes. New owner priority from Claude branch followed.",
+  "revision2": {
+    "status": "WIP audit not run",
+    "revised_strips": 6,
+    "revised_frames": 20,
+    "checks": [
+      {
+        "id": "vil_coolcats_walk_down",
+        "distinct_frames": 4,
+        "baseline": 119,
+        "roundtrip_decoded": true,
+        "blob_sha": "21cc32d4cd6aed365a529e463c97cfc74615d11e"
+      },
+      {
+        "id": "vil_coolcats_walk_up",
+        "distinct_frames": 4,
+        "baseline": 119,
+        "roundtrip_decoded": true,
+        "blob_sha": "e8a634286013349dd41fe7e963d7913e6fd1e391"
+      },
+      {
+        "id": "vil_coolcats_walk_left",
+        "distinct_frames": 4,
+        "baseline": 119,
+        "roundtrip_decoded": true,
+        "blob_sha": "8690242fe16e5fffd76e416071e0d716a86e1eea"
+      },
+      {
+        "id": "vil_coolcats_walk_right",
+        "distinct_frames": 4,
+        "baseline": 119,
+        "roundtrip_decoded": true,
+        "blob_sha": "a3d716093963b4fc5538b356b4adaa04e1e70142"
+      },
+      {
+        "id": "vil_coolcats_idle_left",
+        "distinct_frames": 2,
+        "baseline": 119,
+        "roundtrip_decoded": true,
+        "blob_sha": "689f67e0f6bea99a612482cd94ae8c9636d14a2c"
+      },
+      {
+        "id": "vil_coolcats_idle_right",
+        "distinct_frames": 2,
+        "baseline": 119,
+        "roundtrip_decoded": true,
+        "blob_sha": "102b3ba1d43c1d41b09bf5121e22a402282862e5"
+      }
+    ],
+    "limitations": "Cycle 7 Mocha WIP partial redo: six strips/20 frames revised, original head pixels retained; narrow profile torso with a single visible arm, near/far feet and opposite contact stride, side-specific tail stripe. Front/rear feet alternate, all four walk frames distinct. All revised PNGs decoded and roundtrip checked, bounds, hard alpha and baseline 119 pass. Contact sheet reviewed: side foot contact may still read as disconnected at extreme strides; repair ankle attachment before acceptance. Emote/sleep redo, nine variants, animated grid, full comparisons and audit remain outstanding. No code changes."
+  },
+  "revision3": {
+    "status": "WIP audit not run",
+    "revised_strips": 3,
+    "revised_frames": 10,
+    "checks": [
+      {
+        "id": "vil_coolcats_emote_happy",
+        "frames": 4,
+        "distinct_frames": 4,
+        "baseline": 119,
+        "edge_contact": false,
+        "blob_sha": "f252e1361d7be3b0654ff12a8a0de4601bc46f90"
+      },
+      {
+        "id": "vil_coolcats_emote_wave",
+        "frames": 4,
+        "distinct_frames": 4,
+        "baseline": 119,
+        "edge_contact": false,
+        "blob_sha": "6ea71359ec313273089d141b409965130d7f15b7"
+      },
+      {
+        "id": "vil_coolcats_sleep",
+        "frames": 2,
+        "distinct_frames": 2,
+        "baseline": 119,
+        "edge_contact": false,
+        "blob_sha": "823a943e9c0478028c94b39ba14bdce1ae3465dc"
+      }
+    ],
+    "limitations": "Cycle 7 Mocha v3 emote redo: three strips/10 frames, all distinct within strip; happy has changing head/arm pose, wave raised beside head in f2/f4, sleep lying with subtle breathing. Native bounds and baseline 119 passed; 4x hard alpha construction. New head matches original tabby palette but facial proportions differ slightly. Sleep breathing subtle. Previous v2 profile ankle attachment needs polish; nine recolors, animated grid, comparison panel, independent PNG decode/hash and full audit remain outstanding. No code changes."
+  },
+  "revision4": {
+    "status": "WIP audit not run",
+    "checks": [
+      {
+        "id": "vil_coolcats_var0",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "63c3ba6ca2a35e9a293680525edb8f622ee952e9"
+      },
+      {
+        "id": "vil_coolcats_var1",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "ac1c414087b5d5a76b31123e4af8d22626b313a8"
+      },
+      {
+        "id": "vil_coolcats_var2",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "20df134ac1570a07088a180fb5ad1ba6823680b0"
+      },
+      {
+        "id": "vil_coolcats_var3",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "69d8f14bf1861d17d65bb6a9095d6ba167b6a042"
+      },
+      {
+        "id": "vil_coolcats_var4",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "a4eb53f0b8fd769fbaaafb2789af59173cce4895"
+      },
+      {
+        "id": "vil_coolcats_var5",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "8a6acbbea4642178745b3d1713fe3f0e2c0735e0"
+      },
+      {
+        "id": "vil_coolcats_var6",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "fb4fb831d4d2c10f1d1721a2c7f7014bdfa18a71"
+      },
+      {
+        "id": "vil_coolcats_var7",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "c67d364b9b4e04a32b69fef43b5ed7cebd9f1c5d"
+      },
+      {
+        "id": "vil_coolcats_var8",
+        "dimensions": [
+          128,
+          128
+        ],
+        "native_grid": 4,
+        "hard_alpha": true,
+        "lowest_opaque_row": 119,
+        "colors": 12,
+        "blob_sha": "284aaf0509e672f9fc82ac1cc78fad24f6e92f79"
+      }
+    ],
+    "limitations": "Mocha v4 WIP: added vil_coolcats_var0..8 (nine 128x128 idle-down palette samples) and palette.json named ramps / source-to-target maps for all colors present in idle-down. Existing 13 animation strips untouched. Original idle frame decoded, 4x pixel blocks and hard alpha checked; native 32x32 silhouette retained, baseline 119 for every sample, 12 opaque colors per PNG. Variant sheet reviewed at 1x and 3x on all three required backgrounds; no old-avatar comparison, animated walk grid, ankle repair, extra animation-only color mapping, runtime variant wiring, independent PNG decode of new blobs or full repository audit/tests yet. Git DNS unavailable; connector push only. No code changes. Do not merge yet."
+  }
+}

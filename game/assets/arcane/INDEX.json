@@ -896,6 +896,17 @@
       "source": "codex",
       "branch": "codex/t01-lily",
       "note": "Base 39 frames; palette variants pending; WIP audit not run"
+    },
+    {
+      "id": "t01-mocha",
+      "label": "Town Mocha / coolcats",
+      "path": "assets/arcane/t01-mocha",
+      "manifest": "assets/arcane/t01-mocha/manifest.json",
+      "files": 13,
+      "status": "provisional",
+      "source": "codex",
+      "branch": "codex/t01-mocha",
+      "note": "Base 39 frames; palette variants pending; WIP audit not run"
     }
   ]
 }
