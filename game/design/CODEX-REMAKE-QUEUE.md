@@ -1134,3 +1134,7 @@ art). Branch names `codex/<id>-<label>`, one item per branch (bosses: one boss p
 
 Checks before every push of R49-R55: `node game/tools/art-audit/run.js` (0 needs-redo), a 3x contact sheet vs the named reference, and a frame-by-frame look at the actions
 (the audit only checks frame 0). Do not wire, and do not touch `INDEX.json` by hand if the ingest tool can do it.
+
+
+## r49-hero-punk design WIP
+DESIGN STAGE ONLY — Pink mohawk, studded jacket, guitar-axe. Three idle strips (12 frames), separate front, back, profile. Standing frame-0 heights (down/up/right) 156/156/156px; target about 148. Native 64px, 4x export, bottom 231; source frame uniqueness, boundary clearance and PNG compression roundtrip passed. Palette is a provisional interpretation of the queue, not matched to b20 portraits. This is code-rasterized art, not the image-model concept generated in chat (its bytes unavailable). Visual comparison at 3x with Warrior and portrait, exact art audit, full gameplay and independent committed PNG decode remain pending. Missing 18 strips: walk, attack, cast, roll, hit, death in each direction. DO NOT WIRE OR MERGE. No INDEX, code, tests or Firebase edits.
