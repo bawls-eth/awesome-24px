@@ -45,6 +45,8 @@ function bow(ids, l) {
   const sets = S.active({ weapon: w, armor: arm }, { uncapped: true }); if (sets.length) src.push(S.extras(sets));
   return src;
 }
+{ const s38 = bow(['keen', 'swift', 'leech'], 38), lf = K.levelFree(s38, kn), want = K.stack(s38.filter((x) => !x.lv), Object.assign({ uncapped: true }, kn)).totals, snap = JSON.stringify(s38);
+  check('levelFree: null without a `lv` source, else the uncapped totals of the build without it; inputs never mutated', K.levelFree(bow([], 1), kn) === null && K.levelFree(null) === null && JSON.stringify(lf) === JSON.stringify(want) && JSON.stringify(s38) === snap); }
 check('no forge and level-1 perks: threatDps exactly 1, hpScale exactly 1', K.threatDps(bow([], 1), kn, CTX) === 1 && K.threatDps(bow(['keen', 'swift', 'leech'], 1), kn, CTX) === 1 && K.hpScale(1) === 1);
 const leech = [2, 10, 38, 50].map((l) => K.threatDps(bow(['leech'], l), kn, CTX));
 check('Leech-only build levelled 2..50: threat ratio exactly 1 (no damage, no HP scale); the cycle 25 ratio also 1 here', leech.every((r) => r === 1) && [10, 50].every((l) => K.threat(bow(['leech'], l), kn) === 1), leech.join(' '));

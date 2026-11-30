@@ -39,7 +39,7 @@ function run(seeds, levels) {
       levels.forEach((lv) => {
         let best = d0, br = 1;
         if (lv > 0) subsets(legal, 3).forEach((ids) => { let w = WPN(a); ids.forEach((id) => { w = F.addPerk(w, id) || w; }); w = L.levelled(w, lv); const src = L.sourcesOf(cls, w); const d = dpsOf(cls, b12, K.stack(src, { knee: K.knee([12]), uncapped: true }).totals); if (d > best) { best = d; br = RATIO === 'power' ? K.threat(src, { knee: K.knee([12]) }) : K.threatDps(src, { knee: K.knee([12]) }, ctxOf(cls)); } });
-        const e = acc[lv]; e.gain += best / d0 / SEEDS; e.ratio += br / SEEDS; e.scale += (K.hpScale(br) - 1) / SEEDS; // the excess is averaged, so an all-1 level reads exactly 1
+        const e = acc[lv]; e.gain += best / d0 / SEEDS; e.ratio += br / SEEDS; e.scale += ((RATIO === 'power' ? (br > 1 ? Math.pow(br, B_OLD) : 1) : K.hpScale(br)) - 1) / SEEDS; // 'power' = the whole cycle 25 rule (B 0.7) // the excess is averaged, so an all-1 level reads exactly 1
       });
     }
     levels.forEach((lv) => { const e = acc[lv]; e.scale += 1; const b = BOSS[cls] || NaN;

@@ -164,6 +164,7 @@
   //  - bounded slope: d hpScale / dr = B x r^(B-1) <= B = 0.7 for every r >= 1; r is clamped to THREAT_RMAX, so the result stays finite (< 700);
   //  - B < 1 means time-to-kill ~ hpScale(r) / gain(r) falls as r rises whenever the DPS gain grows at least like r^B (it grows like r^0.84..r^1 in the
   //    game model, beta/cycle25-scale.md): every level still kills faster, it just pays less. No punishment for investing.
+  // (cycle 26 fix3: realm.js now feeds hpScale with threatDps below, the REAL damage/s ratio, and B is 0.78; the cycle 25 note follows.)
   // B 0.7: a Lv 50 build's zone 3 boss takes ~0.64x its level-1 time on the plain bolt (gain = r there, the browser test) and 49 s fastest class /
   // 57 s class median in tools/power-scale-sim.js (class weapons, gain ~ r^0.84), instead of 22-29 s. ?scale=0 = off (scaleOn).
   const THREAT_B = 0.78, THREAT_RMAX = 4000; // cycle 26 fix3: B 0.7 -> 0.78 with the real-DPS ratio (threatDps), RMAX 1e4 -> 4000 so hpScale stays < 700 (4000^0.78 = 645); beta/cycle26-fix3.md
