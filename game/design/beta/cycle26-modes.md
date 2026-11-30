@@ -101,7 +101,11 @@ Results on this branch (own server on 9114, through `/tmp/bt.sh`, machine load f
 | ftue-ft2 | 29 / 29 |
 | nav-settings | 46 / 46 |
 | side-access | 55 / 55 |
-| realm-bugbash, class-unlocks-arena, cyc22-realm-build1-chooser, a11y-viewport-sweep (9438), world-party | see the hand-off report (still running when this file was written) |
+| realm-bugbash | 58 / 58 |
+| class-unlocks-arena | 30 / 30 |
+| cyc22-realm-build1-chooser | 40 / 40 |
+| a11y-viewport-sweep (own server on 9438) | full run under load: 155 PASS, 3 FAIL = 2 new offenders (`realm-dungeon` text-150 mean text x1.18 where x1.2 is needed; `lantern` stash slot 26x48 at 195x422) plus the summary line. Both pages re-run alone twice (`PAGES=realm-dungeon,lantern`): 21 / 21 both times. The Lantern is not touched by this branch. Treat as load flakes, but the coordinator's stamp is the real check |
+| world-party | NOT green here: `page.goto` of `?mode=world&test=1&party=remote` times out after 30 s (2 runs, 33 and 35 PASS before it, 0 FAIL). The untouched base tree `6d613f6` times out at the same place on this machine, so it is not caused by this branch |
 | run-all-tiers | 48 / 49: the one FAIL names `cyc25-art-town-fauna-g.test.js` (classed without an offline proof); that file is not touched by this branch |
 | cyc25-coach-gear | not present on this tip |
 
