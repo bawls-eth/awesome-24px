@@ -51,6 +51,7 @@ async function sample(browser, q) {
     return out;
   }, NEW);
   await ctx.close();
+  check('0 database attempts (literal)', db.attempts() === 0, String(db.attempts()));
   return Object.assign(r, { errors, db: db.attempts() });
 }
 
