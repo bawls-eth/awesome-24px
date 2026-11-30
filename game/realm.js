@@ -1369,7 +1369,10 @@ class RealmArena {
     if (src) { // cycle 17: one additive, order-independent sum of every source, power affixes soft-capped over the build (MMGearStack)
       const tiers = []; if (eqItems.weapon && eqItems.weapon.t >= 7) tiers.push(eqItems.weapon.t); if (eqItems.armor && MMGear.isSig && MMGear.isSig(eqItems.armor.id)) tiers.push(12);
       try { stk = MMGearStack.stack(src, { knee: MMGearStack.knee(tiers), uncapped: true }); } catch (e) { stk = null; } // cycle 24 owner: "There shouldn't be a cap on dps" (only mechanic limits stay)
-      if (!pure) { let r = 1; if (RM_SCALE_ON) { try { r = MMGearStack.threat(src, { knee: MMGearStack.knee(tiers) }); } catch (e) { r = 1; } } this._threatR = Number.isFinite(r) && r > 1 ? r : 1; } // cycle 25 L
+      if (!pure) { // cycle 25 L; cycle 26 fix3: the full and the no-level totals, so the ratio is the REAL damage/s gain (_threatNow, MMGearStack.dpsFactor)
+        let tr = null; if (RM_SCALE_ON && stk && typeof MMGearStack.levelFree === 'function') { try { const ref = MMGearStack.levelFree(src, { knee: MMGearStack.knee(tiers) }); tr = ref ? { full: stk.totals, ref } : null; } catch (e) { tr = null; } }
+        this._thrT = tr; this._threatR = this._threatNow();
+      }
       const T = stk ? stk.totals : {}; const v = (k) => (typeof T[k] === 'number' && Number.isFinite(T[k]) ? T[k] : 0);
       st.maxHp += Math.round(v('hp')); st.speed += v('speed'); gr.guard += v('guard') + v('ward'); gr.status += v('status') + v('venom'); gr.venom += v('venom');
       gr.crit += v('keen'); gr.blast += v('blast'); gr.swift += v('swift'); gr.reach += v('reach'); gr.leech += v('leech'); gr.pierce += v('pierce');
@@ -2216,7 +2219,7 @@ class RealmArena {
     let off = false;
     try { off = typeof location !== 'undefined' && /[?&]weapons=0(&|$)/.test(location.search || ''); } catch (e) { off = false; }
     const w = !off && spec && typeof spec === 'object' && !spec.base && !spec.plain && typeof MMProjectile !== 'undefined' && typeof MMWeapons !== 'undefined' ? rmWpnSpec(spec) : null;
-    this.weapon = w; this._wq.length = 0; this._wOrbT.fill(0);
+    this.weapon = w; this._wq.length = 0; this._wOrbT.fill(0); this._threatR = this._threatNow(); // cycle 26 fix3: the crit cap of the new fire path
     if (this.pBullets) this.pBullets.forEach((b) => { if (b.active && b.ws && !b.ho) b.active = false; }); // our old-style bolts in flight end
     return !!w;
   }
@@ -3160,7 +3163,7 @@ class RealmArena {
   enemyHpScale() {
     if (!RM_SCALE_ON) return 1;
     const t = this.team; if (t && (t.isPvp || this.role !== 'host')) return 1;
-    let r = this._threatR > 1 ? this._threatR : 1;
+    let r = this._threatR = this._threatNow(); // cycle 26 fix3: live (the fire path may change after the stats)
     if (t && Array.isArray(t.guests)) t.guests.forEach((g) => { if (g && !g.gone && Number.isFinite(g.ps) && g.ps > r) r = Math.min(MMGearStack.THREAT_RMAX, g.ps); });
     return MMGearStack.hpScale(r);
   }
@@ -5382,7 +5385,22 @@ class RealmArena {
   // ---------- cycle 24 (owner: "stacked perks so you can max weapons to very high levels"): forge levels on WEAPON perks (gear stacking on only) ----------
   forgeLevelOn() { return this.forgeStackOn() && typeof MMGearForge.levelOptions === 'function' && typeof MMGearForge.levelUp === 'function'; }
   // _gearDps(st) -> the single-target damage/s proxy of a stats object: dmg x rate x (1 + crit) x (1 + venom / 2) (the gear-balance-sim weights).
-  _gearDps(st) { return st ? st.dmg * st.rate * (1 + (st.crit || 0)) * (1 + 0.5 * (st.venom || 0)) : 0; }
+  // cycle 26 fix3: crit and venom are what the active fire path really rolls (_critCtx: a weapon style / class volley crits at min(50%, own + keen));
+  // venom is a chance (<= 100%). Same factor as MMGearStack.dpsFactor, so the panel's Damage/s and the enemy HP scale read one number.
+  _gearDps(st) { if (!st) return 0; const c = this._critCtx(); return st.dmg * st.rate * (1 + Math.min(c.critCap, c.crit0 + (st.crit || 0))) * (1 + 0.5 * Math.min(1, st.venom || 0)); }
+  // _critCtx() -> { crit0, critCap } of the active fire path (_wShot / _firePlayerVolley / firePlayerBullet), the MMGearStack.dpsFactor ctx.
+  _critCtx() {
+    if (this._wpnOn()) return { crit0: this.weapon.crit > 0 ? this.weapon.crit : 0, critCap: 0.5 };
+    const hp = this.heroProfile;
+    if (hp && !(this.team && this.team.isPvp) && !(hp.shots === 1 && hp.pierce === 0 && hp.shotDmg === 1 && hp.critChance === 0 && hp.boltSpeed === 1)) return { crit0: hp.critChance > 0 ? hp.critChance : 0, critCap: 0.5 };
+    return { crit0: 0, critCap: RM_STACK_ON ? 1 : 0.5 };
+  }
+  // _threatNow() -> the forge-level threat ratio: real damage/s of the build / the same build without forge levels (1 without levels, ?scale=0, ?stack=0).
+  _threatNow() {
+    const t = this._thrT; if (!RM_SCALE_ON || !t || typeof MMGearStack.threatTotals !== 'function') return 1;
+    let r = 1; try { r = MMGearStack.threatTotals(t.full, t.ref, this._critCtx()); } catch (e) { r = 1; }
+    return Number.isFinite(r) && r > 1 ? r : 1;
+  }
   // _dpsWith(uid, item) -> the damage/s proxy with `item` in place of the backpack entry `uid`, worn as the weapon (pure: the save is restored at once).
   // cycle 25: the hero's defensive stats with armour `uid` worn (and replaced by `item` when given): { hp, guard, resist, speed, regen } (rounded for display).
   _defWith(uid, item) {
