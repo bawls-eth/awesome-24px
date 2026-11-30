@@ -191,3 +191,6 @@ Open for owner: hurt circle 15 vs 13 px; relic builds above the 1.9 pin; one-tim
 
 ## Cycle 27a pushed (stamp 713/713 on 3d9b9ff)
 Owner request "Add quick salvage feature, select only one you want": every tiered Realm backpack row has a one-tap "♻ Salvage N" button that opens the same Sure? step as Forge > Salvage for that one item (same wake delay, loss warnings for worn / forged pieces). Test cyc27-quick-salvage (desktop + phone). Next: multi-select salvage (branch cyc27-multisalv, owner: "tap a bunch and salvage at once").
+
+## Cycle 27b pushed (stamp 714/714 on 293eff2)
+Owner request "tap a bunch and salvage at once": the Realm backpack has "Select several to salvage": a Select button per salvageable unworn row (worn pieces show a disabled "Worn"), a bar with the count and dust, Tick all unworn / Clear / Done, and one Sure? step ("Salvage N for D dust", forged-perk and Epic pieces named in amber, a rushed double-tap on Confirm does nothing). salvageMany() takes exactly the ticked pieces in one save and never a worn one. Test cyc27-multi-salvage (desktop + phone). Next: merge the 66 Codex art branches (assets only) and the old docs branches.
