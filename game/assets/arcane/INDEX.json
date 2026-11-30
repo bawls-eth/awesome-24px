@@ -885,6 +885,17 @@
       "source": "codex",
       "branch": "codex/b03-shagtusk",
       "note": "WIP, audit not run; 12 L96 enemy strips, 60 frames, per-frame provisional rider seats; saddle separate. Claude review required."
+    },
+    {
+      "id": "t01-lily",
+      "label": "Town Lily / coolcats_frogs",
+      "path": "assets/arcane/t01-lily",
+      "manifest": "assets/arcane/t01-lily/manifest.json",
+      "files": 13,
+      "status": "provisional",
+      "source": "codex",
+      "branch": "codex/t01-lily",
+      "note": "Base 39 frames; palette variants pending; WIP audit not run"
     }
   ]
 }
