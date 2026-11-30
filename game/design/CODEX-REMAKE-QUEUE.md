@@ -1048,3 +1048,7 @@ What changed on the Claude side (so Codex does not draw it twice):
 3. T14 `leafcutter_ant`, T11 `daddy_longlegs` / `salamander` (32 native; the Town bakes them at half size to 16 px).
 4. T17-hawk-v3.
 5. T10 / T11 items that have code art now: optional.
+
+
+## t12-paramecium WIP submitted
+2026-11-30 t12-paramecium: Blue slipper-shaped ciliate, oral groove and violet nucleus. Four idle wobble frames and separate journal magnifier icon, 16 native /64 export. Original code-rasterized candidate; native and reduced-size idle distinct at source (amoeba used approximate tie-break; others Town-style). Lens handle and small anatomical details may need refinement at 8px. Microscope icons intended at native journal scale; no gameplay integration assumed. Full audit/run-all not performed; independent remote decode pending. No INDEX, gameplay, tests or Firebase changes. WIP.

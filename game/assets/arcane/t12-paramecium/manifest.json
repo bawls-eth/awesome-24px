@@ -1,0 +1,35 @@
+{
+  "batch": "t12-paramecium",
+  "assets": [
+    {
+      "id": "ff_paramecium_idle",
+      "path": "fauna/ff_paramecium_idle.png",
+      "category": "fauna",
+      "class": "ff_paramecium",
+      "species": "paramecium",
+      "native_cell": 16,
+      "action": "idle",
+      "dir": "right",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    {
+      "id": "ff_paramecium_lens",
+      "path": "fauna/ff_paramecium_lens.png",
+      "category": "fauna",
+      "class": "ff_paramecium",
+      "species": "paramecium",
+      "native_cell": 16,
+      "action": "lens",
+      "dir": "right",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frames": 1,
+      "fps": 0,
+      "loop": false
+    }
+  ]
+}
