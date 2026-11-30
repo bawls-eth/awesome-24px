@@ -41,7 +41,7 @@ const MZ = fs.readFileSync(path.join(__dirname, '../games/mad-maze/index.html'),
 const adv = RM.byId('adventure'), ar = RM.byId('arena');
 check('static: the Town gate buttons carry the module names and hints (Adventure first, then Arena)', TOWN.indexOf('>▶ Play ' + adv.name + '</span><span class="rmg-hint">' + adv.hint + '</span>') > 0
   && TOWN.indexOf('>⚔️ ' + ar.name + '</span><span class="rmg-hint">' + ar.hint + '</span>') > TOWN.indexOf('Play ' + adv.name) && /data-href="\.\/games\/mad-maze\/index\.html\?mode=world" data-mode="adventure"/.test(TOWN));
-check('static: the Realm page loads mm-realm-modes.js before mad-maze.js', MZ.indexOf('shared/mm-realm-modes.js') > 0 && MZ.indexOf('shared/mm-realm-modes.js') < MZ.indexOf('<script src="mad-maze.js"'));
+check('static: the Realm page loads mm-realm-modes.js before mad-maze.js', MZ.indexOf('shared/mm-realm-modes.js') > 0 && MZ.indexOf('shared/mm-realm-modes.js') < MZ.indexOf('<script src="mad-maze.js'));
 check('static: cache-bust c26 tag on realm-ui.css (both pages) and main.js', /realm-ui\.css\?v=\d+c26[b-z]/.test(TOWN) && /realm-ui\.css\?v=\d+c26[b-z]/.test(MZ) && /main\.js\?v=\d+c26[b-z]/.test(TOWN));
 
 const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.classList.contains('hidden') && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'; }, sel);
