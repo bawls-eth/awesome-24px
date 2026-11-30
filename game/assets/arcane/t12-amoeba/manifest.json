@@ -1,0 +1,35 @@
+{
+  "batch": "t12-amoeba",
+  "assets": [
+    {
+      "id": "ff_amoeba_idle",
+      "path": "fauna/ff_amoeba_idle.png",
+      "category": "fauna",
+      "class": "ff_amoeba",
+      "species": "amoeba",
+      "native_cell": 16,
+      "action": "idle",
+      "dir": "right",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    {
+      "id": "ff_amoeba_lens",
+      "path": "fauna/ff_amoeba_lens.png",
+      "category": "fauna",
+      "class": "ff_amoeba",
+      "species": "amoeba",
+      "native_cell": 16,
+      "action": "lens",
+      "dir": "right",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frames": 1,
+      "fps": 0,
+      "loop": false
+    }
+  ]
+}
