@@ -4920,6 +4920,33 @@ class RealmArena {
     if (c.blocked) return esc(`Already ${RM_RARITIES[c.keep.r].name}: nothing to upgrade (the best of these 3 ${word} is ${nm(c.keep)})`);
     return esc(`Combine ${RM_COMBINE_COUNT} ${word}: keeps the best (${nm(c.keep)}${eqd ? ', equipped' : ''}), uses the ${RM_COMBINE_COUNT - 1} weakest (${c.spend.map(nm).join(' + ')}) → ${RM_RARITIES[c.to].name}`);
   }
+  // cycle 25 U: a short before / after for the Combine preview + the row highlight (survivor green, the two consumed rows red).
+  combineBA(c) {
+    if (!c || c.blocked || c.to === null) return '';
+    const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const nm = (x) => `${RM_RARITIES[x.r].name} ${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}`;
+    return `<b>Before</b> ${RM_COMBINE_COUNT} items: ${esc(nm(c.keep))}, ${c.spend.map((x) => esc(nm(x))).join(', ')}<br><b>After</b> 1 item: ${esc(`${RM_RARITIES[c.to].name} ${c.keep.t ? 'T' + c.keep.t + ' ' : ''}${(RM_ITEM_BY_ID[c.keep.id] || {}).name || c.keep.id}`)} (keeps its perks)`;
+  }
+  _cbMark(root, uid) { // uid 0 clears
+    const list = root && root.querySelector ? root.querySelector('#realm-bp-list') : null; if (!list) return;
+    list.querySelectorAll('li.rm-cb-keep, li.rm-cb-use, li.rm-cb-src').forEach((l) => { l.classList.remove('rm-cb-keep', 'rm-cb-use', 'rm-cb-src'); const r = l.querySelector('.rm-cb-role'); if (r) r.textContent = ''; });
+    list.querySelectorAll('.rm-cb-hint[aria-pressed="true"]').forEach((h) => h.setAttribute('aria-pressed', 'false'));
+    if (!uid) return;
+    const c = this.combinable(uid); if (!c || c.blocked) return;
+    const mark = (x, cls, txt) => { const l = list.querySelector(`li[data-uid="${x.n}"]`); if (!l) return; l.classList.add(cls); const r = l.querySelector('.rm-cb-role'); if (r) r.textContent = txt; };
+    mark(c.keep, 'rm-cb-keep', `KEEP: becomes ${RM_RARITIES[c.to].name}`);
+    c.spend.forEach((x) => mark(x, 'rm-cb-use', 'USED UP: leaves your backpack'));
+    const src = list.querySelector(`li[data-uid="${uid}"]`); if (src) src.classList.add('rm-cb-src');
+    const h = list.querySelector(`.rm-cb-hint[data-cb-hint="${uid}"]`); if (h) h.setAttribute('aria-pressed', 'true');
+  }
+  _bindCbPrev(root) {
+    if (!root || root.dataset.cbPrevBound) return;
+    root.dataset.cbPrevBound = '1';
+    const tog = (h) => { const u = Number(h.dataset.cbHint); this._cbPin = this._cbPin === u ? 0 : u; this._cbMark(root, this._cbPin); const nh = this._cbPin ? root.querySelector(`.rm-cb-hint[data-cb-hint="${u}"]`) : null; if (nh && nh.scrollIntoView) nh.scrollIntoView({ block: 'nearest' }); };
+    root.addEventListener('click', (e) => { const h = e.target.closest && e.target.closest('.rm-cb-hint'); if (h) tog(h); });
+    root.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('.rm-cb-hint'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tog(h); } });
+    root.addEventListener('focusin', (e) => { const b = e.target.closest && e.target.closest('button[data-combine]'); if (b && !b.disabled && b.matches && b.matches(':focus-visible')) { this._cbPin = Number(b.dataset.combine); this._cbMark(root, this._cbPin); } }); // keyboard only: focusing Combine previews it (a mouse / touch focus would shift the layout between press and release and the click would miss)
+  }
   combine(uid) {
     const c = this.combinable(uid); if (!c || c.blocked) return false; // cycle 24: an Epic-led trio is never consumed
     const sv = this.save;
@@ -5241,7 +5268,7 @@ class RealmArena {
       const cmpEl = li.querySelector('.rm-cmp'); if (cmpEl) li.insertBefore(tg, cmpEl); else li.appendChild(tg); // above the hover / long-press compare line, so showing it never moves the toggle
       if (!open) return;
       li.classList.add('rm-forge-open'); // cycle 20 U: realm-ui.css gives an open-forge row one column of its own width (the forge box no longer runs past the card)
-      const box = mk('div', 'rm-forge'); box.id = 'realm-bp-forge'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Forge');
+      let box = mk('div', 'rm-forge'); box.id = 'realm-bp-forge'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Forge');
       box.style.cssText = 'grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:12px;line-height:1.35;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
       box.appendChild(mk('div', 'rm-forge-wallet', `You have ${sv.dust || 0} dust · ${sv.shards} 💎`));
       const ask = this._forgeAsk;
@@ -5305,8 +5332,34 @@ class RealmArena {
         // cycle 19: with stacked perks the box grows after each confirm, so Salvage moves to the END of the box (never under the finger that just confirmed)
         const salBtn = sal ? btn(`Salvage for ${sal.dust} dust`, { forgeSalvage: it.n }, `Salvage for ${sal.dust} dust (asks first)`) : null;
         if (salBtn && !add) box.appendChild(salBtn);
-        if (add) { // cycle 19: "add one more perk" while there is room, then the forged perks (each can be replaced alone), then Salvage. The add list sits
-          // where the old reforge list sat, so the finger that just tapped Confirm lands on a pick (disabled when unaffordable), never on Replace / Salvage.
+        if (add) { // cycle 25 U: the forged perks (level, Level up, Replace) come first so they never sit under a long add-a-perk list, then the add picks, then Salvage
+          const perkRows = () => {
+          if (add.cur.length) {
+            box.appendChild(mk('div', 'rm-forge-h rm-forge-perks', `Forged perks (${add.k} of ${add.max}):`));
+            const lvo = this.forgeLevelOptions(it.n); // cycle 24: weapon perks level up (null for armour / ?stack=0)
+            add.cur.forEach((p, i) => {
+              const lo = lvo ? lvo.find((x) => x.index === i) : null;
+              const card = mk('div', 'rm-forge-perk'); card.dataset.perkIdx = String(i); const bx = box; box = card; // cycle 25 U: one card per perk (name + Lv, next level, Level up, Replace)
+              { const nm = String(p.text || p.id).split(' ')[0]; const ph = mk('div', 'rm-forge-ph'); ph.appendChild(mk('b', 'rm-forge-pn', nm)); ph.appendChild(mk('span', 'rm-forge-lvb', lo ? (lo.next === null ? `Lv ${lo.l}/${lo.max} max` : `Lv ${lo.l}/${lo.max}`) : '')); card.appendChild(ph); }
+              if (lo) { // "Swift Lv 4/10" + the next level's value, cost and the damage/s it adds, then a Level up button
+                const pct = (a, b) => (a > 0 ? Math.round((b / a - 1) * 1000) / 10 : 0);
+                const ln = mk('div', 'rm-forge-lv', lo.next === null ? `${lo.text} · Lv ${lo.l}/${lo.max} (max level)` : `${lo.text} · Lv ${lo.l}/${lo.max} → Lv ${lo.next}: ${lo.textNext}`);
+                ln.dataset.lvIdx = String(i); ln.dataset.lv = String(lo.l); box.appendChild(ln);
+                if (lo.next !== null) {
+                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}`);
+                  if (!lo.afford) dl.classList.add('rm-cost-no'); dl.dataset.dps = String(lo.dps); dl.dataset.dpsNext = String(lo.dpsNext); box.appendChild(dl);
+                  const name = (lo.text.split(' ')[0] || lo.id);
+                  const lb = btn(`⬆ Level up ${name} → Lv ${lo.next} · ${cost(lo.cost)}${!lo.afford ? ' · not enough' : ''}`, { forgeLv: i, uid: it.n }, `Level up the forged ${lo.text} to level ${lo.next} for ${cost(lo.cost)} (asks first)`);
+                  lb.dataset.dust = String(lo.cost.dust); lb.dataset.shards = String(lo.cost.shards); if (!lo.afford) { lb.disabled = true; lb.classList.add('rm-cost-no'); }
+                  box.appendChild(lb);
+                }
+              }
+              box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)); capNote(box, p.id); // the cycle 20 note stays under the perk's Replace row
+              box = bx; bx.appendChild(card);
+            });
+          }
+          };
+          const addPicks = () => {
           if (add.k < add.max && add.opts.length) {
             box.appendChild(mk('div', 'rm-forge-h', add.k ? `Reforge: add perk ${add.k + 1} of ${add.max} (exact value and cost; the cost grows with each perk):` : 'Reforge: add one forged affix (exact value and cost):'));
             const cheap = add.opts.slice().sort((x, y) => (x.cost.dust + x.cost.shards) - (y.cost.dust + y.cost.shards))[0];
@@ -5317,31 +5370,14 @@ class RealmArena {
               if (o.cost) { b.dataset.dust = String(o.cost.dust); b.dataset.shards = String(o.cost.shards); }
               b.dataset.v = String(o.v);
               if (o.current || !o.afford) b.disabled = true;
+              if (!o.current && !o.afford) b.classList.add('rm-cost-no');
               box.appendChild(b);
               if (!o.current) capNote(box, o.id); // a perk already forged gets its note in the "Forged perks" rows below
             });
           }
-          if (add.cur.length) {
-            box.appendChild(mk('div', 'rm-forge-h rm-forge-perks', `Forged perks (${add.k} of ${add.max}):`));
-            const lvo = this.forgeLevelOptions(it.n); // cycle 24: weapon perks level up (null for armour / ?stack=0)
-            add.cur.forEach((p, i) => {
-              const lo = lvo ? lvo.find((x) => x.index === i) : null;
-              if (lo) { // "Swift Lv 4/10" + the next level's value, cost and the damage/s it adds, then a Level up button
-                const pct = (a, b) => (a > 0 ? Math.round((b / a - 1) * 1000) / 10 : 0);
-                const ln = mk('div', 'rm-forge-lv', lo.next === null ? `${lo.text} · Lv ${lo.l}/${lo.max} (max level)` : `${lo.text} · Lv ${lo.l}/${lo.max} → Lv ${lo.next}: ${lo.textNext}`);
-                ln.dataset.lvIdx = String(i); ln.dataset.lv = String(lo.l); box.appendChild(ln);
-                if (lo.next !== null) {
-                  const dl = mk('div', 'rm-forge-lvdps dim', `Damage/s ${rmCompact(Math.round(lo.dps * 10) / 10)} → ${rmCompact(Math.round(lo.dpsNext * 10) / 10)} (+${pct(lo.dps, lo.dpsNext)}%) · ${cost(lo.cost)}`);
-                  dl.dataset.dps = String(lo.dps); dl.dataset.dpsNext = String(lo.dpsNext); box.appendChild(dl);
-                  const name = (lo.text.split(' ')[0] || lo.id);
-                  const lb = btn(`⬆ Level up ${name} → Lv ${lo.next} · ${cost(lo.cost)}${!lo.afford ? ' · not enough' : ''}`, { forgeLv: i, uid: it.n }, `Level up the forged ${lo.text} to level ${lo.next} for ${cost(lo.cost)} (asks first)`);
-                  lb.dataset.dust = String(lo.cost.dust); lb.dataset.shards = String(lo.cost.shards); if (!lo.afford) lb.disabled = true;
-                  box.appendChild(lb);
-                }
-              }
-              box.appendChild(btn(`⚒ ${p.text} · Replace…`, { forgeRep: i, uid: it.n }, `Replace the forged ${p.text} (the other perks stay)`)); capNote(box, p.id); // the cycle 20 note stays under the perk's Replace row
-            });
-          }
+          };
+          perkRows();
+          addPicks();
           if (add.k >= add.max) box.appendChild(mk('div', 'dim rm-forge-full', `All ${add.max} perk slots are forged. Replace one to change it.`));
           if (salBtn) box.appendChild(salBtn);
         } else if ((opts = this.reforgeOptions(it.n)) && opts.length) {
@@ -5654,16 +5690,17 @@ class RealmArena {
     sv.items.forEach((it) => {
       const def = RM_ITEM_BY_ID[it.id]; const rar = RM_RARITIES[it.r]; const on = eqUids.has(it.n); const sell = rmSellValue(it); const why = on ? '' : this._gearWhy(it);
       const cbOk = this.combinable(it.n); const cbTxt = cbOk ? this.combineText(cbOk) : ''; // cycle 19: per-type combine says what happens ('' with ?stack=0). G-02: a row with a Combine button gets its own cell layout (li.cbr) so Combine never sits on top of Equip
-      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbOk.blocked ? `<button type="button" class="eq cb" data-combine="${it.n}" data-cb-blocked="1" disabled aria-label="${cbTxt}">Already ${RM_RARITIES[cbOk.keep.r].name}</button>` : cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[cbOk.to].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}">${cbTxt}</span>` : ''}</li>`;
+      html += `<li data-uid="${it.n}" class="${on ? 'on' : ''}${cbOk ? ' cbr' : ''}"><span class="nm" style="color:${rar.color}">${this._bpBadge(it)}${this._icon(def)} ${this._tierTag(it)}${def.name}</span><span class="rar">${rar.name}</span><span class="st">${this._itemText(it)}</span>${this._affixHtml(it, def)}${def.slot === 'weapon' ? this._cmpHtml(it, on) : ''}${def.inert ? '<button type="button" class="eq" disabled aria-label="Not usable yet">Equip</button>' : def.wpn && !on && !this._wpnCanEquip(def) ? `<button type="button" class="eq" disabled data-wpn-lock="1" aria-label="${this._wpnHint(def)} only" title="${this._wpnHint(def)}">🔒 ${def.family.charAt(0).toUpperCase() + def.family.slice(1)}</button>` : why ? this._gearLockHtml(it, def, why) : `<button type="button" class="eq" data-act="equip" data-uid="${it.n}">${on ? 'Unequip' : 'Equip'}</button>`}${cbOk ? (cbOk.blocked ? `<button type="button" class="eq cb" data-combine="${it.n}" data-cb-blocked="1" disabled aria-label="${cbTxt}">Already ${RM_RARITIES[cbOk.keep.r].name}</button>` : cbTxt ? `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="${cbTxt}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[cbOk.to].name}</button>` : `<button type="button" class="eq cb" data-combine="${it.n}" aria-label="Combine ${RM_COMBINE_COUNT} ${rar.name} ${def.name} into one ${RM_RARITIES[it.r + 1].name}">Combine ${RM_COMBINE_COUNT}→${RM_RARITIES[it.r + 1].name}</button>`) : ''}<button type="button" class="dc" data-act="${this.sellNeedsConfirm(it.n) ? 'sell-ask' : 'discard'}" data-uid="${it.n}" aria-label="Sell ${def.name} for ${sell} shards">Sell ${sell}💎</button>${cbTxt ? `<span class="rm-cb-hint" data-cb-hint="${it.n}" role="button" tabindex="0" aria-pressed="false">${cbTxt}</span>` : ''}${cbTxt && !cbOk.blocked ? `<span class="rm-cb-ba" data-cb-ba="${it.n}">${this.combineBA(cbOk)}</span>` : ''}${cbOk ? '<span class="rm-cb-role" aria-hidden="true"></span>' : ''}</li>`;
     });
     html += '</ul></section>';
     html += `<section id="realm-bp-pane-stats" class="rm-bp8-pane" data-bp-pane="stats" role="tabpanel" aria-labelledby="realm-bp-tab-stats"${tab === 'stats' ? '' : ' hidden'}>${this._bpStatBlockHtml()}<div id="realm-bp-stats">${this._statLine()}</div>${this._statsDropHtml()}</section>`;
     html += `<section id="realm-bp-pane-relics" class="rm-bp8-pane" data-bp-pane="relics" role="tabpanel" aria-labelledby="realm-bp-tab-relics"${tab === 'relics' ? '' : ' hidden'}><div class="rm-bp8-h">Collections</div></section></div>`;
     if (this._forgeUid && !sv.items.some((x) => x.n === this._forgeUid)) { this._forgeUid = 0; this._forgeAsk = null; }
-    root.innerHTML = html; this._fixIcons(root); this._bindCmp(root); this._bindStatsDrop(root); this._bindBpTabs(root);
+    root.innerHTML = html; this._fixIcons(root); this._bindCmp(root); this._bindCbPrev(root); this._bindStatsDrop(root); this._bindBpTabs(root);
     const gp = root.querySelector('#realm-bp-pane-gear'), rp = root.querySelector('#realm-bp-pane-relics');
     this._forgeDom(gp || root); this._bindForge(root); this._relicDom(rp || root);
     if (rp) { this._chaseDom(rp, rp.querySelector('.rm-bp8-h')); if (rp.children.length < 2) { const e = document.createElement('div'); e.className = 'dim rm-bp8-none'; e.textContent = 'Relics you find in the godlands are listed here.'; rp.appendChild(e); } }
+    if (this._cbPin) { if (root.querySelector(`#realm-bp-list li[data-uid="${this._cbPin}"] .rm-cb-hint`)) this._cbMark(root, this._cbPin); else this._cbPin = 0; } // cycle 25 U: a pinned Combine preview survives a re-render
     if (this._cmpOnUid) { const on = root.querySelector(`#realm-bp-list li[data-uid="${this._cmpOnUid}"]`); if (on) on.classList.add('cmp-on'); } // a long-pressed compare line survives a re-render
     if (this._bpDeltaUid) this.bpShowDelta(sv.items.some((x) => x.n === this._bpDeltaUid) ? this._bpDeltaUid : 0);
     root.querySelectorAll('img.rm-slot-ico, img.rm-gear-ico').forEach((img) => { if (img.complete && !img.naturalWidth) img.remove(); else img.addEventListener('error', () => img.remove(), { once: true }); });
@@ -5679,7 +5716,7 @@ class RealmArena {
     if (!this.save) return [];
     let tot = null, base = null;
     try { tot = this._calcStats({ eqOverride: {} }); base = this._calcStats({ noGear: true }); } catch (e) { return []; }
-    const n1 = (v) => String(Math.round(v * 10) / 10), pc = (v) => `${Math.round(v * 1000) / 10}%`, i0 = (v) => String(Math.round(v));
+    const n1 = (v) => rmCompact(Math.round(v * 10) / 10), pc = (v) => `${rmCompact(Math.round(v * 1000) / 10)}%`, i0 = (v) => rmCompact(Math.round(v)); // cycle 25 U: compact above 10 000
     const defs = [ // [key, label, icon ('ui_*' = b29 via _gearIco, 'b19:<k>' = b19 ui_stat_<k>), format, delta unit, gear-only]
       ['maxHp', 'Max HP', 'b19:life', i0, '', false], ['dmg', 'Damage', 'b19:power', n1, '', false], ['rate', 'Fire rate', 'ui_affix_swift', (v) => `${n1(v)}/s`, '/s', false],
       ['speed', 'Speed', 'b19:swift', i0, '', false], ['crit', 'Crit', 'ui_stat_crit', pc, '%', true], ['status', 'Status chance', 'ui_affix_venom', pc, '%', true],
@@ -5694,7 +5731,7 @@ class RealmArena {
       const t = Number(tot[k]) || 0, b = Number(base[k]) || 0, d = t - b;
       const dv = unit === '%' ? Math.round(d * 1000) / 10 : unit === ' px' || k === 'maxHp' || k === 'speed' || k === 'pierce' ? Math.round(d) : Math.round(d * 100) / 100;
       const dir = dv > 0 ? 'up' : dv < 0 ? 'down' : 'same';
-      out.push({ key: k, label, ico, total: fmt(t), base: fmt(b), delta: dir === 'same' ? '0' : `${dv > 0 ? '+' : ''}${dv}${unit}`, dir, gear: gearOnly });
+      out.push({ key: k, label, ico, total: fmt(t), base: fmt(b), delta: dir === 'same' ? '0' : `${dv > 0 ? '+' : ''}${rmCompact(dv)}${unit}`, dir, gear: gearOnly });
     });
     return out;
   }

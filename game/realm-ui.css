@@ -495,3 +495,59 @@ html body #rw-more-btn.rw-more-warn::after { content: '!'; position: absolute; t
 #realm-bp-list li.rm-forge-open .rm-afx-i { white-space: normal !important; }
 /* cycle 20 U: the "Power is at its cap" line under a power perk in the Forge (12 px, readable on the dark forge box) */
 #realm-bp-forge .rm-forge-cap { font-size: 12px; line-height: 1.35; color: var(--px-9, #ffa300); margin: -2px 0 2px; overflow-wrap: anywhere; }
+
+/* ===== cycle 25 U: forge / combine / stats polish (everything below is new; text >= 12 px, targets >= 44 px) ===== */
+/* forge: one card per forged perk (name + Lv badge, next level, cost + damage/s, Level up, Replace); the perks sit above the add-a-perk list */
+#realm-bp-forge .rm-forge-perk { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06); min-width: 0; max-width: 100%; box-sizing: border-box; }
+#realm-bp-forge .rm-forge-ph { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+#realm-bp-forge .rm-forge-pn { font-size: 14px; color: #fff; }
+#realm-bp-forge .rm-forge-lvb { font-size: 13px; font-weight: 700; color: var(--px-10, #ffec27); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#realm-bp-forge .rm-forge-lv { font-weight: 700; color: #e6edf3; }
+#realm-bp-forge .rm-forge-lvdps { color: #7ee787; font-variant-numeric: tabular-nums; }
+#realm-bp-forge .rm-forge-lvdps.rm-cost-no, #realm-bp-forge button.fg.rm-cost-no { color: #ff7b72; }
+#realm-bp-forge button.fg.rm-cost-no { border-color: #ff7b72; opacity: .85; }
+#realm-bp-forge .rm-forge-h { font-weight: 700; color: #e6edf3; margin-top: 2px; }
+#realm-bp-forge .rm-forge-perks { margin-top: 0; }
+/* the confirm step: the question is a bordered block, Confirm is green and first, Cancel is plain */
+#realm-bp-forge .rm-forge-q { padding: 8px; border-radius: 8px; border: 2px solid var(--px-10, #ffec27); background: rgba(255, 236, 39, .08); color: #fff; font-size: 13px; line-height: 1.4; font-weight: 700; }
+#realm-bp-forge button.fg[data-forge-yes]:not(:disabled) { border: 2px solid #3fb950; background: rgba(63, 185, 80, .25); color: #fff; font-weight: 700; }
+#realm-bp-forge button.fg[data-forge-yes]:disabled { border-color: #ff7b72; color: #ff7b72; }
+#realm-bp-forge button.fg[data-forge-no] { border: 2px dashed rgba(255, 255, 255, .5); }
+/* combine: the pinned preview. Survivor green, the two consumed rows red, a short before / after under the hint */
+#realm-bp-list .rm-cb-hint { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 2px 6px; border-radius: 8px; border: 1px dashed rgba(255, 255, 255, .35); cursor: pointer; }
+#realm-bp-list .rm-cb-hint[aria-pressed="true"] { border-style: solid; border-color: var(--px-10, #ffec27); background: rgba(255, 236, 39, .1); }
+#realm-bp-list .rm-cb-ba { display: none; grid-column: 1 / -1; font-size: 12px; line-height: 1.4; padding: 4px 6px; border-radius: 8px; background: rgba(0, 0, 0, .35); overflow-wrap: anywhere; min-width: 0; }
+#realm-bp-list li.rm-cb-src .rm-cb-ba { display: block; }
+#realm-bp-list .rm-cb-role { display: none; grid-column: 1 / -1; font-size: 12px; font-weight: 800; line-height: 1.3; padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+#realm-bp-list li.rm-cb-keep .rm-cb-role, #realm-bp-list li.rm-cb-use .rm-cb-role { display: block; }
+#realm-bp-list li.rm-cb-keep { outline: 3px solid #3fb950; outline-offset: -3px; }
+#realm-bp-list li.rm-cb-keep .rm-cb-role { background: rgba(63, 185, 80, .3); color: #b8f5c0; }
+#realm-bp-list li.rm-cb-use { outline: 3px dashed #ff7b72; outline-offset: -3px; }
+#realm-bp-list li.rm-cb-use .rm-cb-role { background: rgba(255, 123, 114, .25); color: #ffd0cc; }
+/* stats table + compare line: numbers right-aligned in fixed columns, tabular figures, no wrapping inside a number */
+.rm-stats-tbl { font-variant-numeric: tabular-nums; }
+.rm-stats-tbl th:first-child { width: 34% !important; }
+.rm-stats-tbl td { white-space: nowrap; overflow-wrap: normal !important; text-align: right; }
+.rm-stats-tbl thead th { text-align: right; }
+.rm-stats-tbl thead th:first-child { text-align: left; }
+#realm-bp-list .rm-cmp { font-variant-numeric: tabular-nums; }
+#realm-bp-list .rm-cmp .dl { white-space: nowrap; min-width: 0; }
+@media (max-width: 260px) {
+  #realm-bp-forge .rm-forge-pn { font-size: 13px; }
+  .rm-stats-tbl th:first-child { width: 31% !important; }
+  .rm-stats-tbl td, .rm-stats-tbl th { padding-left: 2px !important; padding-right: 2px !important; }
+  .rm-stats-tbl td { white-space: normal; overflow-wrap: anywhere !important; }
+  .rm-stats-tbl td.gd > span[aria-hidden] { display: none; }
+}
+/* 195 px phones: the row grid (name | Equip | Sell) had a nowrap affix column that made its tracks wider than the card (the row ran 100 px past the right
+   border, found with the Combine preview). Two shrinkable columns instead: text spans both, Equip | Sell share a row, Combine / Forge take a full row. */
+@media (max-width: 260px) {
+  #realm-bp-list li:not(.rm-forge-open) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #realm-bp-list li:not(.rm-forge-open) > * { min-width: 0; max-width: 100%; box-sizing: border-box; grid-row: auto; }
+  #realm-bp-list li:not(.rm-forge-open) > :not(button.eq):not(button.dc) { grid-column: 1 / -1; }
+  #realm-bp-list li:not(.rm-forge-open) > button.eq:not(.cb) { grid-column: 1; grid-row: auto; width: 100%; }
+  #realm-bp-list li:not(.rm-forge-open) > button.dc { grid-column: 2; grid-row: auto; width: 100%; }
+  #realm-bp-list li:not(.rm-forge-open) > button.cb { grid-column: 1 / -1; }
+  #realm-bp-list li:not(.rm-forge-open) .st, #realm-bp-list li:not(.rm-forge-open) .rm-afx-i { white-space: normal !important; overflow-wrap: anywhere; }
+}
+/* ===== end cycle 25 U ===== */
