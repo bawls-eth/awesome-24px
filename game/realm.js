@@ -915,7 +915,7 @@ class RealmArena {
     this._pipCache = undefined; this._heroScale = undefined; this._wsO = undefined; this._heroAtkSeen = undefined; this._rzAt = undefined; this._rzRaf = undefined; this.lastDmgSrc = undefined; this._wReach = undefined; this.deadT = undefined; this.dmgTxtSkipped = undefined;
     this._spX = undefined; this._spY = undefined; this._spR = undefined; this._spOk = undefined; this._spOut = undefined; this._spD = undefined; this._spF = undefined; this.splashN = undefined; this.lastSplash = undefined; this._spFxO = undefined;
     this.splashArtN = undefined; this._spTxtT = undefined; this._spRings = undefined; this.splashRingN = undefined; this._spCache = undefined; this._gHurtT = undefined; this._cacheKAt = undefined; this._shopDom = undefined; this._shopMsg = undefined; this.lastLoss = undefined;
-    this._deathZone = undefined; this._fullToastAt = undefined; this.lastFullToast = undefined; this.lastFullSale = undefined; this._fShortTimer = undefined; this._tgCodes = undefined; this.panel = undefined; this._forgeUid = undefined; this._msOn = undefined; this._msSel = undefined; this._msAsk = undefined; this._focusReturn = undefined; this._lastRestored = undefined; this._gcSig = undefined; this._gcCtx = undefined; this._gcLive = undefined; this._uiCalm = undefined; this._armTs = undefined; this._forgeArmUntil = undefined;
+    this._deathZone = undefined; this._fullToastAt = undefined; this.lastFullToast = undefined; this.lastFullSale = undefined; this._fShortTimer = undefined; this._tgCodes = undefined; this.panel = undefined; this._forgeUid = undefined; this._msOn = undefined; this._msSel = undefined; this._msAsk = undefined; this._focusReturn = undefined; this._curHid = undefined; this._lastRestored = undefined; this._gcSig = undefined; this._gcCtx = undefined; this._gcLive = undefined; this._uiCalm = undefined; this._armTs = undefined; this._forgeArmUntil = undefined;
     this._forgeSalYesUntil = undefined; this._forgeAsk = undefined; this._forgeChainAt = undefined; this._bpTabName = undefined; this._bpHoverUid = undefined; this._bpDeltaUid = undefined; this._bpStatsOpen = undefined; this._relicOpen = undefined; this._cmpOnUid = undefined; this._floorPatterns = undefined;
     this._fx = null; this._fxPool = null; this._fxDraws = 0; // optional one-shot effect art (setFxArt)
     this.heroProfile = null; // setHeroProfile
@@ -2165,7 +2165,7 @@ class RealmArena {
     const noPvp = !!sv0 && !(this.team && this.team.isPvp);
     let eqChanged = false;
     if (sv0 && this._heroSrc && hid && noPvp) {
-      const prev = typeof sv0.eqHero === 'string' ? sv0.eqHero : null;
+      const prev = (typeof sv0.eqHero === 'string' ? sv0.eqHero : null) || this._curHid || null; // the in-memory hero covers a save that never stored eqHero (an old save stays byte-identical until a real switch)
       if (prev && prev !== hid) {
         const mem = sv0.eqByHero && typeof sv0.eqByHero === 'object' && !Array.isArray(sv0.eqByHero) ? sv0.eqByHero : (sv0.eqByHero = {});
         const worn = {}; RM_EQ_KEYS.forEach((k) => { if (sv0.eq[k]) worn[k] = sv0.eq[k]; });
@@ -2175,7 +2175,8 @@ class RealmArena {
         const ids = Object.keys(mem); if (ids.length > 12) ids.filter((k) => k !== hid && k !== prev).slice(0, ids.length - 12).forEach((k) => { delete mem[k]; });
         eqChanged = true;
       }
-      if (sv0.eqHero !== hid) sv0.eqHero = hid;
+      if (typeof sv0.eqHero === 'string' ? sv0.eqHero !== hid : eqChanged) sv0.eqHero = hid;
+      this._curHid = hid;
     }
     const off = [];
     const wu = this.save && this._heroSrc && noPvp ? this.save.eq.weapon : 0; // switching to a hero of another family takes a styled weapon off (it stays in the backpack)
@@ -4394,7 +4395,8 @@ class RealmArena {
   // G-04 (b02-04/05, owner default O-06): is this drop worth more than a free slot? A tiered drop above the best tier held in its slot, a T12 chase
   // piece, or a signature / relic. Such a drop is never auto-sold by a full pack.
   _fullPackKeeps(id, gear, gt, rarity) {
-    if (!gt) { // cycle 27 fix A (F4): an untiered Rare+ charm / ring waits too when it beats the best rarity held (or worn) in its slot
+    if (!gt) { if (!RM_STACK_ON) return false; // the Town page and ?stack=0 keep the old rule (an untiered find is sold on a full pack)
+      // cycle 27 fix A (F4): an untiered Rare+ charm / ring waits too when it beats the best rarity held (or worn) in its slot
       const d0 = RM_ITEM_BY_ID[id]; if (!d0 || (d0.slot !== 'charm' && d0.slot !== 'ring')) return false;
       if (!(Number(rarity) >= 2)) return false; // Common / Uncommon charms still sell: only a Rare+ piece better than every one held waits
       let bestR = -1; this.save.items.forEach((x) => { if (x && !x.t && (RM_ITEM_BY_ID[x.id] || {}).slot === d0.slot) bestR = Math.max(bestR, x.r); });

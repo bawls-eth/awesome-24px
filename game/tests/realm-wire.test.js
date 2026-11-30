@@ -25,7 +25,7 @@ async function open(browser, opts, reduced) {
   const P = d.page;
 
   check('shared modules are defined', await P.evaluate(() => typeof MMHash === 'object' && typeof MMPad === 'object' && typeof MMAim === 'object' && typeof MMSfx === 'object' && typeof MMMotion === 'object'));
-  const order = await P.evaluate(() => [...document.scripts].map((s) => s.src.split('/').pop()));
+  const order = await P.evaluate(() => [...document.scripts].map((s) => s.src.split('/').pop().split('?')[0]));
   check('script order: shared modules precede realm.js', ['mm-hash.js', 'mm-pad.js', 'mm-aim.js', 'sfx.js', 'motion.js'].every((n) => order.indexOf(n) >= 0 && order.indexOf(n) < order.indexOf('realm.js')), order.join(','));
 
   // gamepad: left stick moves, right stick aims and fires

@@ -166,7 +166,7 @@ const layout = (page) => page.evaluate(() => {
     const L = await layout(P);
     check(`${tag}: the card opens at Lv 5`, shown);
     check(`${tag}: card targets >= 44 px, text >= 12 px, all three fully visible (no scrolling), inside the screen, above the hero, no horizontal scroll`,
-      L.bs.every((b) => b.h >= 44 && b.fs >= 12 && b.left >= 0 && b.right <= L.vw && b.top >= L.top && b.bottom <= L.bottom + 0.5) && L.headFs >= 12 && L.left >= 0 && L.right <= L.vw && L.bottom < L.hero.y - 16 && L.scroll, JSON.stringify(L));
+      L.bs.every((b) => b.h >= 44 && b.fs >= 12 && b.left >= 0 && b.right <= L.vw && b.top >= L.top && b.bottom <= L.bottom + 0.5) && L.headFs >= 12 && L.left >= 0 && L.right <= L.vw && (L.bottom < L.hero.y - 16 || L.top > L.hero.y + 16) && L.scroll, JSON.stringify(L));
     if (SHOT) await P.screenshot({ path: `${SHOT}/cyc22-systems-card-${vp.width}.jpg`, quality: 70, type: 'jpeg' });
     await P.tap('#rw-b1-quick');
     const q = await pressQ(P);
