@@ -2915,5 +2915,9 @@
   "cyc27-quick-salvage.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc27-multi-salvage.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

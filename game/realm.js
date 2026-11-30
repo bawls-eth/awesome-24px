@@ -889,7 +889,7 @@ class RealmArena {
     this._pipCache = undefined; this._heroScale = undefined; this._wsO = undefined; this._heroAtkSeen = undefined; this._rzAt = undefined; this._rzRaf = undefined; this.lastDmgSrc = undefined; this._wReach = undefined; this.deadT = undefined; this.dmgTxtSkipped = undefined;
     this._spX = undefined; this._spY = undefined; this._spR = undefined; this._spOk = undefined; this._spOut = undefined; this._spD = undefined; this._spF = undefined; this.splashN = undefined; this.lastSplash = undefined; this._spFxO = undefined;
     this.splashArtN = undefined; this._spTxtT = undefined; this._spRings = undefined; this.splashRingN = undefined; this._spCache = undefined; this._gHurtT = undefined; this._cacheKAt = undefined; this._shopDom = undefined; this._shopMsg = undefined; this.lastLoss = undefined;
-    this._deathZone = undefined; this._fullToastAt = undefined; this.lastFullToast = undefined; this.lastFullSale = undefined; this._fShortTimer = undefined; this._tgCodes = undefined; this.panel = undefined; this._forgeUid = undefined; this._gcSig = undefined; this._gcCtx = undefined; this._gcLive = undefined; this._uiCalm = undefined; this._armTs = undefined; this._forgeArmUntil = undefined;
+    this._deathZone = undefined; this._fullToastAt = undefined; this.lastFullToast = undefined; this.lastFullSale = undefined; this._fShortTimer = undefined; this._tgCodes = undefined; this.panel = undefined; this._forgeUid = undefined; this._msOn = undefined; this._msSel = undefined; this._msAsk = undefined; this._gcSig = undefined; this._gcCtx = undefined; this._gcLive = undefined; this._uiCalm = undefined; this._armTs = undefined; this._forgeArmUntil = undefined;
     this._forgeSalYesUntil = undefined; this._forgeAsk = undefined; this._forgeChainAt = undefined; this._bpTabName = undefined; this._bpHoverUid = undefined; this._bpDeltaUid = undefined; this._bpStatsOpen = undefined; this._relicOpen = undefined; this._cmpOnUid = undefined; this._floorPatterns = undefined;
     this._fx = null; this._fxPool = null; this._fxDraws = 0; // optional one-shot effect art (setFxArt)
     this.heroProfile = null; // setHeroProfile
@@ -5304,7 +5304,7 @@ class RealmArena {
     // cyc5 (b02-r3-01): Confirm salvage sleeps RM_FORGE_SAL_YES_MS after this render (the tap-chain rule is in _bindForge).
     const now = rmNowMs();
     const yesMs = Math.max(RM_FORGE_ARM_MS, RM_FORGE_SAL_YES_MS);
-    const delay = (b) => (b.dataset.forgeYes === 'salvage' ? yesMs : b.dataset.forgeYes || b.dataset.forgeSalvage || b.dataset.forgeQuick ? RM_FORGE_ARM_MS : RM_ARM_MS);
+    const delay = (b) => (b.dataset.forgeYes === 'salvage' || b.dataset.msYes ? yesMs : b.dataset.msGo ? RM_FORGE_ARM_MS : b.dataset.forgeYes || b.dataset.forgeSalvage || b.dataset.forgeQuick ? RM_FORGE_ARM_MS : RM_ARM_MS);
     this._forgeArmUntil = now + RM_FORGE_ARM_MS;
     this._forgeSalYesUntil = now + yesMs;
     const ds = list.map(delay);
@@ -5398,6 +5398,22 @@ class RealmArena {
     rmGearHintOwn(sv);
     this._afterGearChange();
     return info.dust;
+  }
+  // cycle 27 (owner: "tap a bunch and salvage at once"): salvageMany(uids) -> { n, dust }. Same rules as salvage(), for every listed uid in ONE save: a worn piece
+  // is never taken (it is skipped, not unequipped), an item that is gone or not salvageable is skipped, the dust of each is added once.
+  salvageMany(uids) {
+    if (!this.forgeOn() || !Array.isArray(uids)) return { n: 0, dust: 0 };
+    this.resyncSave();
+    const sv = this.save; const worn = new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean));
+    let n = 0, dust = 0;
+    Array.from(new Set(uids)).forEach((uid) => {
+      if (worn.has(uid)) return;
+      const info = this.salvageInfo(uid); if (!info) return;
+      const i = sv.items.findIndex((x) => x.n === uid); if (i < 0) return;
+      sv.items.splice(i, 1); sv.dust = (sv.dust || 0) + info.dust; dust += info.dust; n++;
+    });
+    if (n) { this._forgeUid = 0; this._forgeAsk = null; this._msSel = new Set(); this._msAsk = false; rmGearHintOwn(sv); this._afterGearChange(); }
+    return { n, dust };
   }
   // reforgeOptions(uid) -> [{ id, v, text, cost: { dust, shards }, current, afford }] (T7+ only; a signature affix is never offered) or null.
   reforgeOptions(uid) {
@@ -5614,6 +5630,53 @@ class RealmArena {
     this._syncHud(); this.renderBackpack();
     return false;
   }
+  // cycle 27: multi-select salvage (owner: "tap a bunch and salvage at once"). State: _msOn (select mode), _msSel (Set of uids), _msAsk (the Sure? step).
+  // A worn piece cannot be ticked. The Sure? step names the total and anything that costs more than its dust (forged perks, Epic) and wakes after the
+  // same short delay as Confirm salvage, so a fast double-tap never confirms.
+  _msWorn() { const sv = this.save; return new Set(RM_EQ_KEYS.map((sl) => sv.eq[sl]).filter(Boolean)); }
+  _msPrune() {
+    const sv = this.save; const worn = this._msWorn(); const keep = new Set();
+    (this._msSel instanceof Set ? Array.from(this._msSel) : []).forEach((u) => { const it = sv.items.find((x) => x.n === u); if (it && !worn.has(u) && this.salvageInfo(u)) keep.add(u); });
+    this._msSel = keep; if (!keep.size) this._msAsk = false; return keep;
+  }
+  _msTotals() {
+    const sel = this._msPrune(); let dust = 0, forged = 0, epic = 0;
+    sel.forEach((u) => { const it = this.save.items.find((x) => x.n === u); const info = this.salvageInfo(u); dust += info ? info.dust : 0; if (it && (it.f || (it.fx && it.fx.length))) forged++; if (it && it.r === RM_RARITIES.length - 1) epic++; });
+    return { n: sel.size, dust, forged, epic };
+  }
+  _msBar(root, mk, btn) {
+    const list = root.querySelector('#realm-bp-list'); if (!list || !list.parentNode) return;
+    const any = this.save.items.some((x) => x.t && this.salvageInfo(x.n));
+    if (!this._msOn && !any) return;
+    const bar = mk('div', 'rm-ms-bar'); bar.id = 'realm-bp-ms'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Salvage several pieces at once');
+    const row = () => { const r = mk('div', 'rm-ms-row'); return r; };
+    if (!this._msOn) {
+      bar.appendChild(btn('☑ Select several to salvage', { msToggle: 1 }, 'Pick several pieces and salvage them at once'));
+    } else {
+      const t = this._msTotals();
+      bar.appendChild(mk('div', 'rm-ms-help', 'Tap pieces to tick them. Worn pieces cannot be ticked.'));
+      bar.appendChild(mk('div', 'rm-ms-count', `${t.n} selected · ${rmCompact(t.dust)} dust`));
+      const r1 = row();
+      r1.appendChild(btn('Tick all unworn', { msAll: 1 })); r1.appendChild(btn('Clear', { msClear: 1 })); r1.appendChild(btn('Done', { msToggle: 1 }, 'Leave select mode'));
+      bar.appendChild(r1);
+      if (t.n && !this._msAsk) { const r2 = row(); const go = btn(`Salvage ${t.n} for ${rmCompact(t.dust)} dust`, { msGo: 1 }); go.classList.add('rm-ms-go'); r2.appendChild(go); bar.appendChild(r2); }
+      if (t.n && this._msAsk) {
+        const q = mk('div', 'rm-forge-q rm-ms-q', `Salvage ${t.n} piece${t.n > 1 ? 's' : ''} for ${rmCompact(t.dust)} dust? They leave your backpack.`);
+        bar.appendChild(q);
+        if (t.forged || t.epic) bar.appendChild(mk('div', 'rm-ms-warn', `⚠ ${t.forged ? `${t.forged} ha${t.forged > 1 ? 've' : 's'} forged perks (what you spent on them is not refunded). ` : ''}${t.epic ? `${t.epic} ${t.epic > 1 ? 'are' : 'is'} Epic. ` : ''}Untick them first if you want to keep them.`));
+        const r3 = row(); const yes = btn(`Confirm: salvage ${t.n}`, { msYes: 1 }); yes.classList.add('rm-ms-yes'); r3.appendChild(yes); r3.appendChild(btn('Cancel', { msNo: 1 })); bar.appendChild(r3);
+      }
+    }
+    list.parentNode.insertBefore(bar, list);
+  }
+  _msRow(li, it, mk, btn) {
+    const info = this.salvageInfo(it.n); if (!info) return;
+    const worn = this._msWorn().has(it.n); const on = !worn && this._msSel instanceof Set && this._msSel.has(it.n);
+    li.classList.toggle('rm-ms-on', on);
+    const b = btn(worn ? 'Worn' : on ? `☑ Selected · ${rmCompact(info.dust)} dust` : `☐ Select · ${rmCompact(info.dust)} dust`, worn ? { msWorn: it.n } : { msPick: it.n }, worn ? 'Worn pieces cannot be ticked' : `${on ? 'Untick' : 'Tick'} this piece for salvage`);
+    b.classList.add('rm-ms-pick'); b.style.gridColumn = '1 / -1'; b.style.justifySelf = 'start'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (worn) b.disabled = true;
+    const cmpEl = li.querySelector('.rm-cmp'); if (cmpEl) li.insertBefore(b, cmpEl); else li.appendChild(b);
+  }
   // The Forge section of the open item (DOM + textContent only; 44 px targets). Built after the backpack list is rendered.
   _forgeDom(root) {
     if (!this.forgeOn() || !root) return;
@@ -5627,6 +5690,7 @@ class RealmArena {
       return b;
     };
     const cost = (c) => `${rmCompact(c.dust)} dust + ${rmCompact(c.shards)} 💎`; // cycle 24: compact above 10 000
+    this._msBar(root, mk, btn); // cycle 27: the multi-select salvage toggle / bar above the list
     const row = () => { const r = mk('div'); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px'; return r; };
     // cycle 20 U: with the weapon power already at its cap (MMGearStack) a power perk (keen / swift / venom / blast) adds almost nothing: say so under it
     const capOn = this.powerAtCap(); const POW = (typeof MMGearStack !== 'undefined' && MMGearStack && MMGearStack.POWER_IDS) || ['keen', 'swift', 'venom', 'blast'];
@@ -5635,6 +5699,7 @@ class RealmArena {
       if (!it.t) return;
       const li = root.querySelector(`#realm-bp-list li[data-uid="${it.n}"]`);
       if (!li) return;
+      if (this._msOn) { this._msRow(li, it, mk, btn); return; } // cycle 27: select mode: one Select button per row, no Forge / Quick salvage
       const open = this._forgeUid === it.n;
       const tg = btn(open ? '⚒ Close forge' : '⚒ Forge', { forgeOpen: it.n }, open ? 'Close the forge' : 'Open the forge for this item');
       tg.setAttribute('aria-expanded', open ? 'true' : 'false'); tg.style.gridColumn = '1 / -1'; tg.style.justifySelf = 'start';
@@ -5803,6 +5868,19 @@ class RealmArena {
       if (!b || b.disabled || !this.forgeOn()) return;
       const d = b.dataset;
       if (d.gcDone) { this.gearCoachMark(d.gcDone === 'all' ? 'all' : d.gcDone); this._gcLive = null; this.renderBackpack(); return; } // cycle 25 D: Got it / Skip tips
+      if (d.msToggle || d.msPick || d.msAll || d.msClear || d.msGo || d.msNo || d.msYes) { // cycle 27: multi-select salvage
+        if (d.msYes && rmNowMs() < (this._forgeSalYesUntil || 0)) return;
+        const card = root.closest('.realm-bp-card') || root; const top = card.scrollTop;
+        if (!(this._msSel instanceof Set)) this._msSel = new Set();
+        if (d.msToggle) { this._msOn = !this._msOn; this._msSel = new Set(); this._msAsk = false; this._forgeUid = 0; this._forgeAsk = null; }
+        else if (d.msPick) { const u = Number(d.msPick); if (this._msSel.has(u)) this._msSel.delete(u); else if (!this._msWorn().has(u) && this.salvageInfo(u)) this._msSel.add(u); this._msAsk = false; }
+        else if (d.msAll) { const worn = this._msWorn(); root.querySelectorAll('#realm-bp-list li:not([hidden])').forEach((li) => { const u = Number(li.dataset.uid); if (!worn.has(u) && this.salvageInfo(u)) this._msSel.add(u); }); this._msAsk = false; }
+        else if (d.msClear) { this._msSel = new Set(); this._msAsk = false; }
+        else if (d.msGo) { if (this._msPrune().size) this._msAsk = true; }
+        else if (d.msNo) this._msAsk = false;
+        else if (d.msYes) { const r = this.salvageMany(Array.from(this._msPrune())); this._msOn = false; if (r.n) { try { this._notice(`Salvaged ${r.n} piece${r.n > 1 ? 's' : ''} for ${rmCompact(r.dust)} dust`, '#9ee8a8'); } catch (e) { /* cosmetic */ } } }
+        this.renderBackpack(); card.scrollTop = top; return;
+      }
       { // cyc5 (b02-r3-01): a tap chain starts on "Confirm reforge" and runs while taps keep coming less than RM_FORGE_RHYTHM_MS apart;
         // a Salvage / Confirm salvage tap inside it is ignored. Taps outside a chain (Forge, then Salvage) are not affected.
         const now = rmNowMs(), inChain = Number.isFinite(this._forgeChainAt) && now - this._forgeChainAt < RM_FORGE_RHYTHM_MS;
