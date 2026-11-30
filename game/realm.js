@@ -749,6 +749,8 @@ class RealmArena {
     const sd = seed === undefined ? (Date.now() & 0xffffffff) : seed;
     this.rng = rmRng(sd);
     this._wpnRng = rmRng(((Number(sd) >>> 0) ^ 0x5bd1e995) >>> 0); // styled-weapon drop rolls (S12): their own seeded stream, so the main rng sequence is unchanged
+    this._hurtR = RM_PLAYER.r + 4; // cyc25: enemy-bolt hurt radius (centre distance); a number the hitbox bot can set
+    this._hitDbg = rmFlag('hitdbg') === '1'; this.hitDbgN = 0; // cyc25: ?hitdbg=1 draws every hit circle over the sprites (owner screenshots); off = one boolean test per frame
     this.active = false;
     this.state = 'idle'; // idle | banner | play | dead
     this.W = 960; this.H = RM_SHORT;
@@ -2713,6 +2715,19 @@ class RealmArena {
 
   // B7: an enemy's hit radius: its own e.rad (a big creature) or its type's.
   _er(e) { return e.rad > 0 ? e.rad : RM_ENEMIES[e.type].r; }
+  // cyc25 ?hitdbg=1: the real hit areas over the sprites. Yellow = where your bolts hit an enemy (_hitR), cyan = where enemy bolts hurt
+  // the hero (_hurtR, centre distance) with the hero's 11 px body in white, green = drifter (15), orange dots = enemy bolt centres.
+  // Draw-only: reads positions and radii, changes nothing; never called unless the flag is on.
+  _drawHitDbg(g, vx0, vy0, vx1, vy1) {
+    g.save(); g.lineWidth = 1.5; g.globalAlpha = 0.9;
+    const ring = (x, y, r, c) => { g.strokeStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); this.hitDbgN++; };
+    for (let i = 0; i < this.enemies.length; i++) { const e = this.enemies[i]; if (e.active && e.x > vx0 && e.x < vx1 && e.y > vy0 && e.y < vy1) ring(e.x, e.y, this._hitR(e), '#ffe24a'); }
+    for (let i = 0; i < this.drifters.length; i++) { const d = this.drifters[i]; if (d.active) ring(d.x, d.y, 15, '#6aff8a'); }
+    const p = this.player; ring(p.x, p.y, this._hurtR > 0 ? this._hurtR : RM_PLAYER.r + 4, '#4ae8ff'); ring(p.x, p.y, RM_PLAYER.r, '#ffffff');
+    g.fillStyle = '#ff8a3a';
+    for (let i = 0; i < this.eBullets.length; i++) { const b = this.eBullets[i]; if (b.active && b.x > vx0 && b.x < vx1 && b.y > vy0 && b.y < vy1) g.fillRect(b.x - 1, b.y - 1, 2, 2); }
+    g.restore();
+  }
   // Radius a player bolt hits at: the art is drawn 2.8 x _er wide (half 1.4 x), so the old _er + 5 left the outer body of big enemies un-hittable.
   _hitR(e) { return Math.ceil(this._er(e) * 1.3) + 2; } // whole number: the hash insert would box every fractional radius (cyc7-lead-hash-alloc)
   // B7 public helper: damage one live enemy from outside the arena (a companion, a world effect). Clamped to 1e6; returns the damage passed on.
@@ -3630,7 +3645,7 @@ class RealmArena {
     }
     this._updateSparks(dt); this._fxUpdate(dt); this._splashRingTick(dt);
     // Enemy bullets: move, hit the player. World mode: a bullet more than one view diagonal from the player can never matter: it is dropped.
-    const pr = RM_PLAYER.r + 4;
+    const pr = this._hurtR > 0 ? this._hurtR : RM_PLAYER.r + 4; // cyc25: the hero's hurt circle for enemy bolts (see RM_HURT_R)
     const cull = this.world && this.mode === 'world' && !this.dungeon ? (this.W * this.W + this.H * this.H) : 0;
     let ebLive = 0;
     for (let i = 0; i < this.eBullets.length; i++) {
@@ -6044,6 +6059,7 @@ class RealmArena {
     if (this.sig) this._drawSignature(g);
     if (this.dungeon) this.dungeon.drawOver(g);
     if (wd && wd.drawOver) wd.drawOver(g, cam);
+    if (this._hitDbg) this._drawHitDbg(g, vx0, vy0, vx1, vy1); // cyc25: ?hitdbg=1 hit circles (draw-only, off by default)
     for (let i = 0; i < this.particles.length; i++) {
       const pt = this.particles[i];
       if (!pt.active || pt.x < vx0 || pt.x > vx1 || pt.y < vy0 || pt.y > vy1) continue;
