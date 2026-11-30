@@ -1134,3 +1134,7 @@ art). Branch names `codex/<id>-<label>`, one item per branch (bosses: one boss p
 
 Checks before every push of R49-R55: `node game/tools/art-audit/run.js` (0 needs-redo), a 3x contact sheet vs the named reference, and a frame-by-frame look at the actions
 (the audit only checks frame 0). Do not wire, and do not touch `INDEX.json` by hand if the ingest tool can do it.
+
+
+## r50-boss-lich_king design WIP
+DESIGN STAGE ONLY — Crowned skeletal lich with layered floating robe, bone hands and crystal staff. Source bbox 240x236px, lowest row 351; 60px left /84px right and 116px top clear. 1 idle strip(s), 4 frames. Native 96px, exact 4x export; source uniqueness, boundary clearance and PNG compression roundtrip passed. Palette provisional, not matched to portrait/reference. Code-rasterized art, not the image-model concept generated in chat (bytes unavailable). Reference contact sheet, visual acceptance, full repository audit, gameplay and independent committed PNG decode pending. Missing move, attack_a, attack_b, hit, death strips; existing b23 fallback stays live. DO NOT WIRE OR MERGE. No INDEX, code, tests or Firebase edits.
