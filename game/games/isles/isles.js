@@ -393,6 +393,7 @@
   // bodies). It is now the creature's own silhouette in white, faded over the 0.12 s flash: a white copy of the strip / code frame,
   // built once on the first hit (cached per source canvas) and drawn with the same geometry. ?hitflash=0 = the old circle.
   const HITFLASH = !/[?&]hitflash=0(&|$)/.test(location.search);
+  const HITDBG = /[?&]hitdbg=1(&|$)/.test(location.search); // cyc25: draw the bolt hit areas over the sprites (owner screenshots); off by default
   const hitFx = { sil: 0, silPng: 0, silCode: 0, circle: 0, built: 0, ms: 0 };
   const whiteCache = new WeakMap();
   function whiteOf(src) {
@@ -1043,7 +1044,7 @@
       if (!gone && bz.st && bossAlive() && bossBodyHit(b.x, b.y)) { bossHit(BOLT_DMG, b.soothe, headAt(b.x)); gone = true; }
       if (!gone) for (let k = 0; k < creatures.length; k++) {
         const c = creatures[k];
-        if (Math.hypot(c.x - b.x, c.y - 8 - b.y) < c.rad + 5) { hitCreature(c, BOLT_DMG, b.soothe ? 'soothe' : undefined); gone = true; break; }
+        if (creatureBodyHit(c, b.x, b.y)) { hitCreature(c, BOLT_DMG, b.soothe ? 'soothe' : undefined); gone = true; break; }
       }
       if (gone) bolts.splice(i, 1);
     }
@@ -1659,10 +1660,47 @@
   // ~100 px above its feet, outside the old circle, so bolts passed through them. Read-only: never changes the strip's action / dir.
   function bossBodyHit(x, y) {
     if (Math.hypot(bz.x - x, bz.y - 36 - y) < BOSS_RAD) return true;
-    const st = STRIPS && bz.sk && STRIPS.has(bz.sk) ? STRIPS.get(bz.sk, bz.act || 'idle', bz.dir) : null;
-    if (!st || !(st.ay > st.top) || !(st.span > 0)) return false;
-    const ry = (st.ay - st.top) / 2, rx = Math.max(8, st.span / 2), dx = (x - bz.x) / rx, dy = (y - (bz.y - ry)) / ry;
-    return dx * dx + dy * dy < 1;
+    const st = bossStrip(); // cyc25: without a strip (frost dragon, red titan are code-baked) the code art's measured box
+    return (st || bz.art) && bodyEll(st, bz.art, bz.x, bz.y, bz.vx < -4, ELL) ? inEll(ELL, x, y) : false;
+  }
+  // cyc25: the opaque box of a code-baked art (CSS px from the feet anchor: l / r across, top / bot above the feet), measured once from
+  // its idle frame 0 and cached on the art; null when the frame cannot be read (then only the old circle counts). Read-only.
+  function artBox(a) {
+    if (!a) return null;
+    if (a._ob !== undefined) return a._ob;
+    let ob = null;
+    try {
+      const fr = a.frames && a.frames.idle && a.frames.idle[0], W = fr.width, H = fr.height, d = fr.getContext('2d').getImageData(0, 0, W, H).data;
+      let x0 = W, x1 = -1, y0 = H, y1 = -1;
+      for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (d[(yy * W + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      const k = 1 / (a.dpr || 1), cx = (a.w || W) / 2;
+      if (x1 >= x0) ob = { l: (x0 - cx) * k, r: (x1 + 1 - cx) * k, top: (a.ay - y0) * k, bot: (a.ay - y1 - 1) * k };
+    } catch (e) { ob = null; }
+    a._ob = ob; return ob;
+  }
+  // cyc25: the body ellipse of a body standing at feet (fx, fy): over the strip's opaque rows / widest run (as cyc16), else over the code
+  // art's measured box (mirrored when flip); written into `out` (no allocation), false when there is none.
+  function bodyEll(st, a, fx, fy, flip, out) {
+    if (st) {
+      if (!(st.ay > st.top) || !(st.span > 0)) return false;
+      out.ry = (st.ay - st.top) / 2; out.rx = Math.max(8, st.span / 2); out.cx = fx; out.cy = fy - out.ry; return true;
+    }
+    const ob = artBox(a); if (!ob || !(ob.top > ob.bot)) return false;
+    out.ry = (ob.top - ob.bot) / 2; out.rx = Math.max(8, (ob.r - ob.l) / 2); out.cx = fx + (flip ? -1 : 1) * (ob.l + ob.r) / 2; out.cy = fy - ob.bot - out.ry; return true;
+  }
+  const ELL = { cx: 0, cy: 0, rx: 1, ry: 1 };
+  const inEll = (E, x, y) => { const dx = (x - E.cx) / E.rx, dy = (y - E.cy) / E.ry; return dx * dx + dy * dy < 1; };
+  const bossStrip = () => (STRIPS && bz.sk && STRIPS.has(bz.sk) ? STRIPS.get(bz.sk, bz.act || 'idle', bz.dir) : null);
+  const creStrip = (c) => (STRIPS && c.sk && STRIPS.has(c.sk) ? STRIPS.get(c.sk, c.act || 'idle', c.dir) : null);
+  // cyc25 (owner: "hit box smaller than enemy often"): a bolt strikes an Isles creature inside its old circle (c.rad + 5 at feet - 8; never
+  // smaller) OR inside its drawn body: the strip's opaque rows / widest run (as bossBodyHit), or the code art's measured box. Read-only
+  // (the strip is read for the creature's current act / dir; stripOf is not called, so drawing state never changes here).
+  function creatureBodyHit(c, x, y) {
+    const dx0 = c.x - x, dy0 = c.y - 8 - y;
+    if (dx0 * dx0 + dy0 * dy0 < (c.rad + 5) * (c.rad + 5)) return true;
+    if (dx0 * dx0 + dy0 * dy0 > 150 * 150) return false; // no creature is drawn that big: no strip lookup for far bolts
+    const st = creStrip(c);
+    return (st || c.art) && bodyEll(st, c.art, c.x, c.y, c.vx < -4, ELL) ? inEll(ELL, x, y) : false;
   }
   // XB: which of the hydra's 3 heads a bolt at x struck (left / middle / right of the body); -1 for any other boss
   function headAt(x) { if (!bz.st || !bz.st.heads) return -1; const dx = x - bz.x; return dx < -16 ? 0 : dx > 16 ? 2 : 1; }
@@ -1898,6 +1936,7 @@
       if (c.tm) drawTameState(c, sx, sy, top);
     }
     drawBoss();
+    if (HITDBG) drawHitDbg(); // cyc25: draw-only, never on unless ?hitdbg=1
     // companions
     for (let i = 0; i < party.length; i++) {
       const p = party[i], cs = p.cs, sx = cs.x - camX, sy = cs.y - camY;
@@ -2084,6 +2123,19 @@
       g.globalAlpha = 1; g.strokeStyle = '#fff0c0'; g.lineWidth = 2; zonePath(z, 1, tau); g.stroke();
       g.restore();
     }
+  }
+  // cyc25 ?hitdbg=1: yellow = the old bolt circle, cyan = the drawn-body ellipse (a bolt hits inside either); white = the hero's hurt circle
+  let hitDbgN = 0;
+  function drawHitDbg() {
+    const E = { cx: 0, cy: 0, rx: 1, ry: 1 };
+    g.save(); g.lineWidth = 1.5; g.globalAlpha = 0.9;
+    const ring = (x, y, r, col) => { g.strokeStyle = col; g.beginPath(); g.arc(x - camX, y - camY, r, 0, Math.PI * 2); g.stroke(); hitDbgN++; };
+    const ell = (col) => { g.strokeStyle = col; g.beginPath(); g.ellipse(E.cx - camX, E.cy - camY, E.rx, E.ry, 0, 0, Math.PI * 2); g.stroke(); hitDbgN++; };
+    for (let i = 0; i < creatures.length; i++) { const c = creatures[i]; if (Math.abs(c.x - camX - VW / 2) > VW || Math.abs(c.y - camY - VH / 2) > VH) continue;
+      ring(c.x, c.y - 8, c.rad + 5, '#ffe24a'); const st = creStrip(c); if ((st || c.art) && bodyEll(st, c.art, c.x, c.y, c.vx < -4, E)) ell('#4ae8ff'); }
+    if (bz.st && bossAlive()) { ring(bz.x, bz.y - 36, BOSS_RAD, '#ffe24a'); const st = bossStrip(); if ((st || bz.art) && bodyEll(st, bz.art, bz.x, bz.y, bz.vx < -4, E)) ell('#4ae8ff'); }
+    ring(hero.x, hero.y, HERO_R, '#ffffff');
+    g.restore();
   }
   function drawBoss() {
     if (!bz.st) return;
@@ -3957,6 +4009,11 @@
       // PNG creature strips (b31a / b32) and b33 props: readiness, what was drawn, death strips shown, props baked from PNG vs code
       stripsReady: () => (STRIPS ? STRIPS.ready.then(() => ({ on: true, kinds: STRIPS.kinds.filter((k) => STRIPS.has(k)), count: STRIPS.count() })) : { on: false, kinds: [], count: 0 }),
       // a baked strip's drawn size in native px (AW3 size-class checks), or null when that creature has no PNG set
+      hitDbg: () => ({ on: HITDBG, drawn: hitDbgN }), // cyc25
+      // cyc25: the bolt hit shapes (old circle + drawn-body ellipse) of the boss and each creature, read-only numbers
+      hitShapes: () => { const one = (st, a, x, y, flip, cy, r) => { const E = { cx: 0, cy: 0, rx: 0, ry: 0 }; const ok = (st || a) && bodyEll(st, a, x, y, flip, E); return { x: x, y: y, circle: { cx: x, cy: cy, r: r }, ell: ok ? E : null, box: a ? artBox(a) : null, strip: !!st }; };
+        return { boss: bz.st ? Object.assign(one(bossStrip(), bz.art, bz.x, bz.y, bz.vx < -4, bz.y - 36, BOSS_RAD), { src: bz.src, id: BOSS_ID }) : null,
+          creatures: creatures.map((c) => Object.assign(one(creStrip(c), c.art, c.x, c.y, c.vx < -4, c.y - 8, c.rad + 5), { uid: c.uid, sp: c.sp, src: c.src })) }; },
       stripSize: (kind, act, dir) => { const s = STRIPS && STRIPS.has(kind) ? STRIPS.get(kind, act || 'idle', dir | 0) : null; return s ? { id: s.id, w: s.w, h: s.h, ax: s.ax, ay: s.ay, top: s.top, span: s.span } : null; },
       propsReady: () => (IA ? IA.ready.then(() => ({ props: IA.propsActive() ? Object.keys(IA.props()).sort() : [], tiles: IA.active() })) : { props: [], tiles: false }),
       propsBaked: () => Object.assign({}, propsBaked),
