@@ -863,6 +863,17 @@
       "source": "codex",
       "branch": "codex/b03-sabrefang",
       "note": "WIP, audit not run; L96 native, all 12 strips, separate saddle pending."
+    },
+    {
+      "id": "b03-saddle-overlays",
+      "label": "Tundra mount saddles",
+      "path": "assets/arcane/b03-saddle-overlays",
+      "manifest": "assets/arcane/b03-saddle-overlays/manifest.json",
+      "files": 12,
+      "status": "provisional",
+      "source": "codex",
+      "branch": "codex/b03-saddle-overlays",
+      "note": "WIP, audit not run; depends on PRs #64/#65"
     }
   ]
 }
