@@ -33,7 +33,7 @@ check('static: the CO3 block in mad-maze.js was found and calls MMWorldTeam.crea
 check('static: grep finds no `firebase` in the new code (world-team, mm-world-party, mm-party-bc, mm-party, the CO3 block)', Object.keys(NEW).every((k) => !/firebase/i.test(NEW[k])),
   Object.keys(NEW).filter((k) => /firebase/i.test(NEW[k])).join());
 check('static: no socket / fetch / XHR / remote URL in the new code', Object.keys(NEW).every((k) => !/websocket|\bfetch\s*\(|XMLHttpRequest|EventSource|sendBeacon|RTCPeerConnection|https?:\/\//i.test(strip(NEW[k]))));
-const tagOrder = ['mm-party.js', 'mm-world-party.js', 'mm-party-bc.js', 'world-team.js', 'mad-maze.js'].map((f) => HTML.indexOf(f + '"></script>'));
+const tagOrder = ['mm-party.js', 'mm-world-party.js', 'mm-party-bc.js', 'world-team.js', 'mad-maze.js'].map((f) => HTML.search(new RegExp(f.replace('.', '\\.') + '(\\?v=\\w+)?"></script>')));
 check('static: index.html loads mm-party, mm-world-party, mm-party-bc, then world-team before mad-maze.js', tagOrder.every((i, k) => i > 0 && (k === 0 || i > tagOrder[k - 1])), JSON.stringify(tagOrder));
 
 // runtime spy (init script, every page): counts BroadcastChannel opens, records every postMessage payload, counts WebSockets
