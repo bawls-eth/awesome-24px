@@ -1374,3 +1374,7 @@ Cycle 7 Spike v2 partial redo: seven strips/22 cells revised. Narrow profile tor
 
 ## R49 Trickster hit WIP
 2026-11-30 Trickster hit pass: 3 new strips /6 frames, 2 @8 once, 64 native /256 export, baseline 231. Agile sideways helmet/shoulder recoil and opposite counterlean recovery, palette, blink cards and feet retained. Local indexed PNG CRC/encode-decode roundtrip, source 4x grid, distinct frames, 12px minimum clearance, baseline and single connected silhouette pass. Preview-hit.png inspected at 2x native. Deformed existing provisional idle pixels, not hand-animated anatomy; independent arm/weapon motion limited. 12/21 strips, 51 frames; cast/roll/death remain. Full audit/run-all not run (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase edits.
+
+
+## R49 Trickster cast WIP
+2026-11-30 Trickster cast: 3 strips /15 frames @10 once; blink card raised for two charge beats, brisk directional flick and recovery. Reposed existing original attack art, effects separate, retained palette and weapon grip, mapped opaque muzzle per frame. Native source 4x grid, PNG CRC/roundtrip, 5 distinct frames per direction, one connected silhouette, bounds and baseline 231 pass. Preview-cast.png inspected. WIP: charge poses use pixel reposing rather than independently redrawn anatomy, release resembles attack; 15/21 strips, 66 frames, roll/death remain. Full repository audit/run-all unavailable (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase changes.

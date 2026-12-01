@@ -1,5 +1,5 @@
 {
-  "name": "R49 trickster idle, walk, attack and hit WIP",
+  "name": "R49 trickster idle, walk, attack, hit and cast WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -295,6 +295,129 @@
       },
       "native_cell": 64,
       "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "trickster_cast_down",
+      "category": "character",
+      "class": "trickster",
+      "action": "cast",
+      "dir": "down",
+      "path": "characters/trickster/trickster_cast_down.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 74,
+          "y": 190
+        },
+        {
+          "x": 50,
+          "y": 130
+        },
+        {
+          "x": 62,
+          "y": 122
+        },
+        {
+          "x": 166,
+          "y": 190
+        },
+        {
+          "x": 78,
+          "y": 194
+        }
+      ]
+    },
+    {
+      "id": "trickster_cast_up",
+      "category": "character",
+      "class": "trickster",
+      "action": "cast",
+      "dir": "up",
+      "path": "characters/trickster/trickster_cast_up.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 186,
+          "y": 186
+        },
+        {
+          "x": 198,
+          "y": 118
+        },
+        {
+          "x": 182,
+          "y": 110
+        },
+        {
+          "x": 178,
+          "y": 138
+        },
+        {
+          "x": 182,
+          "y": 194
+        }
+      ]
+    },
+    {
+      "id": "trickster_cast_right",
+      "category": "character",
+      "class": "trickster",
+      "action": "cast",
+      "dir": "right",
+      "path": "characters/trickster/trickster_cast_right.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 98,
+          "y": 190
+        },
+        {
+          "x": 90,
+          "y": 118
+        },
+        {
+          "x": 106,
+          "y": 110
+        },
+        {
+          "x": 206,
+          "y": 146
+        },
+        {
+          "x": 110,
+          "y": 198
+        }
+      ]
     }
   ]
 }

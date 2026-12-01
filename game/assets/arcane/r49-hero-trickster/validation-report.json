@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 12,
+  "strips": 15,
   "expected_strips": 21,
-  "frames": 51,
+  "frames": 66,
   "frame0_heights": [
     140,
     140,
@@ -49,6 +49,20 @@
     "visual_review": "native 2x idle/recoil/recovery preview inspected",
     "method": "row shear and slight compression of existing idle",
     "remote_decode": "pending",
+    "full_audit": "not run"
+  },
+  "cast": {
+    "new_strips": 3,
+    "new_frames": 15,
+    "baseline": 231,
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "pass",
+    "connected": "pass",
+    "min_margin_px": 12,
+    "muzzle": "opaque remapped tip per frame",
+    "visual_review": "2x native contact sheet inspected",
+    "method": "reposed existing attack art; raised charge and held beat, release, recovery",
     "full_audit": "not run"
   }
 }
