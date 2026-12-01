@@ -2939,5 +2939,13 @@
   "cyc27-fixa-gear.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc27-blast-kernel.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
+  "cyc27-blast-realm.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

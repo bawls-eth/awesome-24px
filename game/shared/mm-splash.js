@@ -73,6 +73,24 @@
     }
     return k;
   }
+  // ---- cycle 27 Blast perk: the explosion of the `blast` weapon affix (v = the summed px, forge levels included) ----
+  //  r = 30 + v px (cap 80), frac = 0.45 + 0.35 v / (v + 40) of the hit (cap 0.8: 0.51 at v 8, 0.70 at v 100; it was a flat 0.30), inner 0.5 / edge 0.65
+  //  (was 0.35 / 0.5), 4 targets (5 from v 30; was 3). Every number is finite for hostile input; v <= 0 = no splash.
+  const BLAST = { R0: 30, F0: 0.45, FK: 0.35, K: 40, INNER: 0.5, EDGE: 0.65, MAX: 4, MAX2: 5, MAXV: 30, GROUP: 1 };
+  function blastFrac(v) { v = num(v, 0); if (v < 0) v = 0; return Math.min(MAX_FRAC, BLAST.F0 + BLAST.FK * v / (v + BLAST.K)); }
+  function blastSpec(v, out) {
+    const o = out && typeof out === 'object' ? out : {}; v = num(v, 0);
+    if (!(v > 0)) { o.r = 0; o.frac = 0; o.inner = BLAST.INNER; o.edge = BLAST.EDGE; o.max = 0; return o; }
+    o.r = Math.min(MAX_R, BLAST.R0 + v); o.frac = blastFrac(v); o.inner = BLAST.INNER; o.edge = BLAST.EDGE; o.max = v >= BLAST.MAXV ? BLAST.MAX2 : BLAST.MAX; return o;
+  }
+  // groupGain(spec, n): the damage/s multiplier of a splash on a group: 1 + min(max, n) x frac x (the area-average falloff). n defaults to BLAST.GROUP = 1
+  // neighbour (a pair: a conservative pack). The forge panel's / backpack compare's "Damage/s" uses it; the enemy HP threat factor does not (mm-gear-stack dpsFactor).
+  function groupGain(s, n) {
+    if (!s || typeof s !== 'object') return 1;
+    const c = clean(s); if (!(c.r > 0) || !(c.max > 0) || !(c.frac > 0)) return 1;
+    const k = Math.min(c.max, num(n, BLAST.GROUP) > 0 ? num(n, BLAST.GROUP) : 0), avg = c.inner * 1 + (1 - c.inner) * (1 + c.edge) / 2;
+    return 1 + k * c.frac * avg;
+  }
   // One splash per bolt: pierce/bounce bolts splash on the first hit only.
   function claim(b) {
     if (!b || typeof b !== 'object' || b.sp) return false;
@@ -124,5 +142,5 @@
     g.globalAlpha = reduced ? 0.8 : 0.6 + 0.4 * q; g.drawImage(sp.ring, x - r, y - r, r * 2, r * 2);
     g.globalAlpha = a0; return true;
   }
-  return { MAX_TARGETS, MAX_R, MAX_FRAC, DEF_INNER, DEF_EDGE, dist, clean, frac, fracInto, dmg, pick, claim, SLAM, slamR, slamDmg, slamNew, slamStep, drawSlam };
+  return { BLAST, blastFrac, blastSpec, groupGain, MAX_TARGETS, MAX_R, MAX_FRAC, DEF_INNER, DEF_EDGE, dist, clean, frac, fracInto, dmg, pick, claim, SLAM, slamR, slamDmg, slamNew, slamStep, drawSlam };
 });
