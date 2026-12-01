@@ -1376,3 +1376,15 @@ Town Spike (mohawks): original hedgehog with spiny mantle, purple quill crest, p
 
 ## Codex Spike v2
 Cycle 7 Spike v2 partial redo: seven strips/22 cells revised. Narrow profile torso with one visible arm, offset connected legs, shaded far foot, quilled rear silhouette; left/right symmetrical mirror. Happy and wave have four distinct poses, raised paw visible in f2/f4; sleep is low and lying but the two sleep frames are identical, so add visible breathing. All native bounds and baseline 119 passed, 4x hard alpha construction. Profile eye small; check readability at native size. Nine variants, animated grid, comparison panel, independent PNG decoding/hash verification and full audit pending. Other six original strips retained. No code changes.
+
+
+## r49-hero-gravetender attack WIP
+2026-11-30 attack pass: Long-handled shovel swings with five connected hand/weapon poses; lantern retained in front/back. 3 new strips /15 frames, 5 @12 once, 256 cell, anchor (128,231), per-frame muzzle coordinates. Reused existing idle head/torso, redrew connected active arm and weapon, posed torso lean. Source uniqueness, 12px minimum cell margin, palette bounds, baseline 231 and 4x indexed PNG encode/decode roundtrip passed. Native comparison sheet preview-attack.png. Code-rasterized candidate; weapon consistency, shoulder articulation, reference comparison and visual approval still need review; portrait palette remains provisional. 9/21 strips (45 frames), missing cast/roll/hit/death. Full art audit/gameplay tests not run. Previous movement PR merged; new branch from current master. No gameplay, INDEX, tests or Firebase edits. WIP, not a merge request.
+
+
+## R49 Gravetender hit WIP
+2026-11-30 Gravetender hit pass: 3 new strips /6 frames, 2 @8 once, 64 native /256 export, baseline 231. Heavy hood/shoulder recoil and deeper crouch, then partial recovery; palette, shovel, lantern and anchored feet retained. Local indexed PNG CRC/encode-decode roundtrip, source 4x grid, distinct frames, 12px minimum clearance, baseline and single connected silhouette pass. Preview-hit.png inspected at 2x native. Deformed existing provisional idle pixels, not hand-animated anatomy; independent arm/weapon motion limited. 12/21 strips, 51 frames; cast/roll/death remain. Full audit/run-all not run (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase edits.
+
+
+## R49 Gravetender cast WIP
+2026-11-30 Gravetender cast: 3 strips /15 frames @10 once; shovel raised for two deliberate charge beats, directional release and recovery, lantern retained. Reposed existing original attack art, effects separate, retained palette and weapon grip, mapped opaque muzzle per frame. Native source 4x grid, PNG CRC/roundtrip, 5 distinct frames per direction, one connected silhouette, bounds and baseline 231 pass. Preview-cast.png inspected. WIP: charge poses use pixel reposing rather than independently redrawn anatomy, release resembles attack; 15/21 strips, 66 frames, roll/death remain. Full repository audit/run-all unavailable (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase changes.

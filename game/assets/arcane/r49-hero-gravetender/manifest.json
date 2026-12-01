@@ -1,5 +1,5 @@
 {
-  "name": "R49 gravetender idle and walk WIP",
+  "name": "R49 gravetender idle, walk, attack, hit and cast WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -115,6 +115,309 @@
       },
       "native_cell": 64,
       "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "gravetender_attack_down",
+      "category": "character",
+      "class": "gravetender",
+      "action": "attack",
+      "dir": "down",
+      "path": "characters/gravetender/gravetender_attack_down.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 54,
+          "y": 218
+        },
+        {
+          "x": 38,
+          "y": 98
+        },
+        {
+          "x": 118,
+          "y": 222
+        },
+        {
+          "x": 186,
+          "y": 198
+        },
+        {
+          "x": 54,
+          "y": 222
+        }
+      ]
+    },
+    {
+      "id": "gravetender_attack_up",
+      "category": "character",
+      "class": "gravetender",
+      "action": "attack",
+      "dir": "up",
+      "path": "characters/gravetender/gravetender_attack_up.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 214,
+          "y": 206
+        },
+        {
+          "x": 210,
+          "y": 70
+        },
+        {
+          "x": 142,
+          "y": 58
+        },
+        {
+          "x": 222,
+          "y": 134
+        },
+        {
+          "x": 210,
+          "y": 218
+        }
+      ]
+    },
+    {
+      "id": "gravetender_attack_right",
+      "category": "character",
+      "class": "gravetender",
+      "action": "attack",
+      "dir": "right",
+      "path": "characters/gravetender/gravetender_attack_right.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_code_rasterized_concept",
+      "muzzle": [
+        {
+          "x": 70,
+          "y": 214
+        },
+        {
+          "x": 70,
+          "y": 66
+        },
+        {
+          "x": 222,
+          "y": 158
+        },
+        {
+          "x": 214,
+          "y": 214
+        },
+        {
+          "x": 98,
+          "y": 222
+        }
+      ]
+    },
+    {
+      "id": "gravetender_hit_down",
+      "category": "character",
+      "class": "gravetender",
+      "action": "hit",
+      "dir": "down",
+      "path": "characters/gravetender/gravetender_hit_down.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "gravetender_hit_up",
+      "category": "character",
+      "class": "gravetender",
+      "action": "hit",
+      "dir": "up",
+      "path": "characters/gravetender/gravetender_hit_up.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "gravetender_hit_right",
+      "category": "character",
+      "class": "gravetender",
+      "action": "hit",
+      "dir": "right",
+      "path": "characters/gravetender/gravetender_hit_right.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "gravetender_cast_down",
+      "category": "character",
+      "class": "gravetender",
+      "action": "cast",
+      "dir": "down",
+      "path": "characters/gravetender/gravetender_cast_down.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 54,
+          "y": 218
+        },
+        {
+          "x": 34,
+          "y": 102
+        },
+        {
+          "x": 42,
+          "y": 94
+        },
+        {
+          "x": 186,
+          "y": 198
+        },
+        {
+          "x": 54,
+          "y": 222
+        }
+      ]
+    },
+    {
+      "id": "gravetender_cast_up",
+      "category": "character",
+      "class": "gravetender",
+      "action": "cast",
+      "dir": "up",
+      "path": "characters/gravetender/gravetender_cast_up.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 214,
+          "y": 206
+        },
+        {
+          "x": 214,
+          "y": 74
+        },
+        {
+          "x": 206,
+          "y": 66
+        },
+        {
+          "x": 218,
+          "y": 138
+        },
+        {
+          "x": 210,
+          "y": 218
+        }
+      ]
+    },
+    {
+      "id": "gravetender_cast_right",
+      "category": "character",
+      "class": "gravetender",
+      "action": "cast",
+      "dir": "right",
+      "path": "characters/gravetender/gravetender_cast_right.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 70,
+          "y": 214
+        },
+        {
+          "x": 66,
+          "y": 70
+        },
+        {
+          "x": 74,
+          "y": 62
+        },
+        {
+          "x": 226,
+          "y": 158
+        },
+        {
+          "x": 98,
+          "y": 222
+        }
+      ]
     }
   ]
 }
