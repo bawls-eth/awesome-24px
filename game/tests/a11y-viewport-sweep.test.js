@@ -26,6 +26,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { check, done, blockDb, offlineStub } = require('./helpers');
+const LS = require('./lib/load-scale'); // navigation / readiness timeouts scale with machine load (factor 1 when idle); the audits themselves are unchanged
 const BASE = process.env.BASE || 'http://localhost:9438/game/index.html';
 const ORIGIN = new URL(BASE).origin;
 const ALLOW_FILE = path.join(__dirname, 'fixtures', 'a11y-allow.json');
@@ -60,9 +61,9 @@ const PAGES = [
   // because the sweep never opened a Town panel). Same offline entry as 'town', then the scene's own openMuseum().
   { id: 'town-museum', lane: 'town', url: ORIGIN + '/game/index.html', town: true, open: 'openMuseum', dialog: '#museum-overlay' },
   { id: 'realm-world', lane: 'realm', url: G('mad-maze/index.html?mode=world&test=1&seed=12345'), primary: /start|play|enter|begin|go|continue|ready/i },
-  { id: 'realm-dungeon', lane: 'realm', url: G('mad-maze/index.html?mode=dungeon&test=1&seed=5'), primary: /start|play|enter|begin|go|continue|ready/i },
+  { id: 'realm-dungeon', lane: 'realm', probeReady: () => { const b = document.getElementById('realm-banner'); return !b || !b.classList.contains('hidden'); }, url: G('mad-maze/index.html?mode=dungeon&test=1&seed=5'), primary: /start|play|enter|begin|go|continue|ready/i },
   { id: 'isles', lane: 'isles', url: G('isles/index.html?isle=reef'), primary: /start|play|set sail|sail|enter|begin|go|explore|launch|continue/i },
-  { id: 'lantern', lane: 'lantern', url: G('mad-maze/lantern.html?test=1'), primary: /play|start|light|begin|enter|go|new|continue|descend/i },
+  { id: 'lantern', lane: 'lantern', url: G('mad-maze/lantern.html?test=1'), ready: () => [...document.querySelectorAll('canvas.heroart')].every((c) => c.getBoundingClientRect().height > 0), primary: /play|start|light|begin|enter|go|new|continue|descend/i },
   { id: 'festival-bugs', lane: 'bugs', url: G('festival/bugs.html'), primary: /play|start|begin|go|catch|safari|enter/i },
   { id: 'angler', lane: 'angler', url: G('angler/index.html'), primary: /cast|play|start|fish|begin|go|enter/i },
   { id: 'dash', lane: 'dash', url: G('dash/index.html'), primary: /play|start|go|run|begin|tap/i },
@@ -323,7 +324,7 @@ function record(page, check_, key, detail, vp) {
   return o;
 }
 
-async function openPage(browser, page, vp, extraSeed, mediaOpts) {
+async function openPage(browser, page, vp, extraSeed, mediaOpts, wantProbe) {
   const ctxOpts = vp.touch ? { viewport: { width: vp.w, height: vp.h }, hasTouch: true, isMobile: true } : { viewport: { width: vp.w, height: vp.h } };
   if (mediaOpts) Object.assign(ctxOpts, mediaOpts);
   const ctx = await browser.newContext(ctxOpts);
@@ -337,17 +338,40 @@ async function openPage(browser, page, vp, extraSeed, mediaOpts) {
   p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource.*(firebase|gstatic)|net::ERR_FAILED/.test(m.text())) errors.push('console: ' + m.text()); });
   if (page.town) await p.route('**/main.js*', async (route) => { const resp = await route.fetch(); route.fulfill({ response: resp, body: (await resp.text()).replace('const game = new Phaser.Game(config);', 'const game = window.__g = new Phaser.Game(config);') }); });
-  await p.goto(page.url, { waitUntil: 'load', timeout: 30000 });
+  await p.goto(page.url, { waitUntil: 'load', timeout: LS.budget(30000) });
+  let probe = null; // the text-size mean taken while the page's timed banner is up (see settleLayout); null = measure later like any page
+  if (wantProbe && page.probeReady && !page.town) {
+    await p.waitForFunction(page.probeReady, null, { timeout: LS.budget(15000), polling: 50 }).catch(() => { /* measured later, without it */ });
+    probe = await p.evaluate(PROBE).catch(() => null);
+  }
   if (page.town) {
     await enterTown(p);
     if (page.open) { // cyc12-lead: a Town panel view
       await p.evaluate((fn) => window.__g.scene.getScene('Town')[fn](), page.open);
-      await p.waitForSelector(page.dialog + ':not(.hidden)', { timeout: 5000 });
+      await p.waitForSelector(page.dialog + ':not(.hidden)', { timeout: LS.budget(5000) });
       await p.waitForTimeout(500);
     }
   }
-  else await p.waitForTimeout(1500);
-  return { ctx, p, db, errors };
+  else { await p.waitForTimeout(1500); await settleLayout(p, page); }
+  return { ctx, p, db, errors, probe };
+}
+
+// cycle 27 flakes: a page can still be laying itself out when the fixed settle wait ends (the Lantern bakes its hero portraits ~1.1-1.7 s after load:
+// the empty canvas.heroart goes 0 -> 96 px, the document grows by ~200 px at 195 px wide, and the Stash slots cross the audit's `top < 4000` window
+// from one run to the next: 'new offender #stash > button.slot 26x48' in some runs, none in others). So the audit waits for the page's own readiness
+// signal (page.ready, evaluated in the page) and then for the document height to hold for 3 polls. It waits for state, it never shortens the audit.
+// The text-size mean (PROBE) has the same problem on the Realm pages: the timed wave banner ("Warren #5", up for the first ~2 s after load) is HUD text
+// that scales with the preference (x1.5), and the 1.5 s settle wait ends right at the moment it goes away, so the baseline probe had the banner and the
+// preference probe did not (or the reverse): 16.3 -> 19.3 is x1.18 without it, x1.205 with it in both, across the 1.2 threshold. probeSize() therefore
+// waits for page.probeReady (the banner up; the dungeon page, the world page shows none) and measures at once, for the baseline and the preference pass alike.
+async function settleLayout(p, page) {
+  if (page.ready) await p.waitForFunction(page.ready, null, { timeout: LS.budget(15000), polling: 100 }).catch(() => { /* the audit reports what is there */ });
+  let last = '', same = 0;
+  for (let i = 0; i < 60 && same < 3; i++) {
+    const h = await p.evaluate(() => document.documentElement.scrollHeight + 'x' + (document.body ? document.body.scrollHeight : 0)).catch(() => last);
+    same = h === last ? same + 1 : 0; last = h;
+    if (same < 3) await p.waitForTimeout(250);
+  }
 }
 
 async function enterTown(p) {
@@ -355,9 +379,9 @@ async function enterTown(p) {
   await p.click('.species-tab');
   await p.click('.avatar-choice');
   await p.click('button:has-text("Join Town")');
-  await p.waitForSelector('#join-offline-btn:not(.hidden)', { timeout: 12000 });
+  await p.waitForSelector('#join-offline-btn:not(.hidden)', { timeout: LS.budget(12000) });
   await p.evaluate(() => document.getElementById('join-offline-btn').click());
-  await p.waitForFunction(() => window.__g && window.__g.scene.getScene('Town') && window.__g.scene.getScene('Town').localBody, null, { timeout: 25000 });
+  await p.waitForFunction(() => window.__g && window.__g.scene.getScene('Town') && window.__g.scene.getScene('Town').localBody, null, { timeout: LS.budget(25000) });
   await p.waitForTimeout(1500);
 }
 
@@ -397,10 +421,13 @@ async function keyboardPass(p, page, vpId) {
     if (primary < 0) record(page, 'keyboard-primary', 'not-found', 'no Tab stop within 40 matches the primary action regex ' + page.primary + ' (stops: ' + stops.slice(0, 8).map((s) => s.name || s.id).join(' / ') + ')', vpId);
     else if (primary > 6) record(page, 'keyboard-primary', 'too-far', `primary action "${pri.name}" needs ${primary} Tab presses (limit 6)`, vpId);
     else {
-      // focus the primary control (the sequential-focus start point survives a blur, so re-tabbing from the top is unreliable)
+      // focus the primary control (the sequential-focus start point survives a blur, so re-tabbing from the top is unreliable).
+      // cycle 27 flakes: a game canvas (role=application, e.g. the Isles #view: its 150-char label says "Space or Enter fires") is the play surface, not the
+      // page's primary action, but its full label matches the regex, so the first match WAS the canvas: Enter on it changes no DOM, and the check only passed
+      // when the how-to card's own 2.5 s hide timer (started by the Tab presses) happened to land after the 'before' snapshot (slow box: it had already fired).
       const ok = await p.evaluate(({ src, fl, chSrc }) => {
         const re = new RegExp(src, fl), ch = new RegExp(chSrc, 'i');
-        const c = [...document.querySelectorAll('a[href],button,input,select,textarea,summary,[role=button],[tabindex]:not([tabindex="-1"])')].find((e) => { const r = e.getBoundingClientRect(); const nm = (e.getAttribute('aria-label') || e.textContent || '').trim(); return r.width > 0 && nm && !ch.test(e.id + ' ' + nm) && re.test(nm); });
+        const c = [...document.querySelectorAll('a[href],button,input,select,textarea,summary,[role=button],[tabindex]:not([tabindex="-1"])')].find((e) => { const r = e.getBoundingClientRect(); const nm = (e.getAttribute('aria-label') || e.textContent || '').trim(); return r.width > 0 && nm && !(e.tagName === 'CANVAS' || e.getAttribute('role') === 'application') && !ch.test(e.id + ' ' + nm) && re.test(nm); });
         if (c) c.focus({ focusVisible: true });
         return !!c;
       }, { src: page.primary.source, fl: page.primary.flags, chSrc: CHROME.source });
@@ -423,7 +450,12 @@ async function keyboardPass(p, page, vpId) {
   const pages = PAGES.filter((pg) => !PAGE_F || PAGE_F.has(pg.id));
   const vps = VIEWPORTS.filter((v) => !VP_F || VP_F.has(v.id));
   const summary = [];
-  for (const pg of pages) {
+  // cycle 27 flakes: the sweep is ~250 page opens, each mostly a fixed settle wait (user CPU is ~5% of the wall time), so run serially it took
+  // ~540 s idle and 800+ s with other suites running, close to its 960 s budget in the 4-shard stamp (a timeout there was the 'first pass fails').
+  // Pages are independent (own contexts, results go to the order-free `all` map), so a small pool of pages runs side by side: same pages, same
+  // viewports, same preference passes, same checks, only the wall time shrinks. A11Y_JOBS=1 restores the serial order.
+  const JOBS = Math.max(1, Math.min(6, Number(process.env.A11Y_JOBS) || 3));
+  const sweepPage = async (pg) => {
     for (const vp of vps) {
       const L = `[${pg.id} ${vp.id}]`;
       let run;
@@ -445,7 +477,7 @@ async function keyboardPass(p, page, vpId) {
     }
     // preference passes at 390x844: reduced motion (OS), 150%, 200%, high-contrast
     const vp = VIEWPORTS[2];
-    if (VP_F && !VP_F.has(vp.id)) continue;
+    if (VP_F && !VP_F.has(vp.id)) return;
     const PREFS = [
       { id: 'reduced-motion', media: { reducedMotion: 'reduce' }, seed: {} },
       { id: 'pref-reduce-motion', media: {}, seed: { 'mm-reduce-motion': '1', 'pixeltown-access-v1': JSON.stringify({ v: 1, flashes: false }) } },
@@ -456,11 +488,11 @@ async function keyboardPass(p, page, vpId) {
       { id: 'high-contrast', media: {}, seed: { 'mm-high-contrast': '1' } }
     ];
     let baseSize = 0;
-    try { const r0 = await openPage(browser, pg, vp); baseSize = await r0.p.evaluate(PROBE); await r0.ctx.close(); } catch (e) { /* baseline missing */ }
+    try { const r0 = await openPage(browser, pg, vp, undefined, undefined, true); baseSize = r0.probe !== null ? r0.probe : await r0.p.evaluate(PROBE); await r0.ctx.close(); } catch (e) { /* baseline missing */ }
     for (const pf of PREFS.filter((x) => !PREF_F || PREF_F.has(x.id))) {
       const L = `[${pg.id} ${pf.id}]`;
       let run;
-      try { run = await openPage(browser, pg, pf.vp || vp, pf.seed, pf.media); } catch (e) { check(L + ' page opens', false, String(e.message).slice(0, 160)); continue; }
+      try { run = await openPage(browser, pg, pf.vp || vp, pf.seed, pf.media, pf.id === 'text-150'); } catch (e) { check(L + ' page opens', false, String(e.message).slice(0, 160)); continue; }
       try {
         if (pf.css) { await run.p.addStyleTag({ content: pf.css }); await run.p.waitForTimeout(400); }
         const key = 'pref:' + pf.id;
@@ -481,7 +513,7 @@ async function keyboardPass(p, page, vpId) {
           if (pf.id === 'pref-reduce-motion' && !anim.attr) record(pg, 'reduced-motion', 'pref-not-applied', 'mm-reduce-motion / flashes:false pref did not set data-reduce-motion or html.reduce-motion (page ignores the pref)', pf.id);
         }
         if (pf.id === 'text-150' || pf.id === 'text-200') {
-          const sz = await run.p.evaluate(PROBE);
+          const sz = run.probe !== null ? run.probe : await run.p.evaluate(PROBE);
           const need = 1.2;
           if (pf.id === 'text-150' && baseSize && sz / baseSize < need) record(pg, key, 'text-not-scaled', `mean text ${baseSize.toFixed(1)}px -> ${sz.toFixed(1)}px (x${(sz / baseSize).toFixed(2)}), expected >= x${need}${pf.id === 'text-150' ? ' (hudScale 1.5 pref ignored)' : ''}`, pf.id);
           const au = await run.p.evaluate(AUDIT);
@@ -506,7 +538,10 @@ async function keyboardPass(p, page, vpId) {
       } catch (e) { check(L + ' audit runs', false, String(e.message).slice(0, 200)); }
       await run.ctx.close();
     }
-  }
+  };
+  const queue = pages.slice();
+  await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => { for (let pg = queue.shift(); pg; pg = queue.shift()) await sweepPage(pg); }));
+  summary.sort();
   await browser.close();
   console.log('sweep finished in ' + Math.round((Date.now() - t0) / 1000) + 's, ' + all.size + ' distinct offenders');
   summary.slice(0, 200).forEach((s) => console.log('  ' + s));
@@ -549,7 +584,7 @@ function writeReport() {
   Object.keys(byLane).sort().forEach((lane) => {
     const rows = byLane[lane].sort((a, b) => a.check.localeCompare(b.check) || a.id.localeCompare(b.id));
     md += `### Lane: ${lane} (${rows.length})\n\n| page | check | selector / key | detail | seen at |\n|---|---|---|---|---|\n`;
-    md += rows.map((o) => `| ${o.page} | ${o.check}${o.shared ? ' (shared)' : ''} | \`${esc(o.key)}\` | ${esc(o.detail).slice(0, 150)} | ${[...o.vps].map((v) => v.replace('1920x1080', '1920').replace('pref-reduce-motion', 'prefRM')).join(' ')} |`).join('\n') + '\n\n';
+    md += rows.map((o) => `| ${o.page} | ${o.check}${o.shared ? ' (shared)' : ''} | \`${esc(o.key)}\` | ${esc(o.detail).slice(0, 150)} | ${[...o.vps].sort().map((v) => v.replace('1920x1080', '1920').replace('pref-reduce-motion', 'prefRM')).join(' ')} |`).join('\n') + '\n\n';
   });
   md += '<!-- OFFENDERS:END -->';
   let cur = '';
