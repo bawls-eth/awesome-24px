@@ -63,7 +63,10 @@ async function sample(browser, q) {
     const fr = by('frog').find((p) => p.strip);
     if (fr) {
       fr.sprite.ffDir = 'down'; s.showFloraFaunaCaught(fr); out.frogCaught = fr.sprite.frame.name;
-      await new Promise((res) => setTimeout(res, 2500)); out.frogAfter = fr.sprite.frame.name;
+      // the pose returns on a Phaser scene-clock delayedCall(900): under load Phaser caps each frame's delta, so scene time runs slower than
+      // wall time. Wait for the real signal (the frame leaving the caught pose), not a fixed 2.5 s; the assertion below is unchanged.
+      for (let t0 = Date.now(); Date.now() - t0 < 20000 && /^caught_/.test(fr.sprite.frame.name); ) await new Promise((res) => setTimeout(res, 50));
+      out.frogAfter = fr.sprite.frame.name;
     }
     // Museum grid: log the frog, open the Wild Fauna wing: its card is the strip thumbnail
     s.ffDiscovered.add('frog'); s.openMuseum(); s.museumWing = 'wildfauna'; s.showMuseumWing();
@@ -100,7 +103,9 @@ async function sample(browser, q) {
   check('?ffstrips=0: frog / snake / trout / catfish / squirrel are the old SVG Images', off.st && off.st.on === false
     && T13.concat(['squirrel']).every((id) => off.sp[id].length > 0 && off.sp[id].every((p) => p.type === 'Image' && !p.strip)), JSON.stringify(T13.concat(['squirrel']).map((id) => off.sp[id][0])));
   check('?ffstrips=0 Museum card for the frog keeps the SVG', off.grid && off.grid.svg, JSON.stringify(off.grid));
-  check('bake stays one-off and cheap (< 400 ms)', on.st && on.st.ms < 400, on.st && on.st.ms);
+  // st.ms is wall time of a synchronous CPU bake: a descheduled page (box load 20+ on 4 cores) inflates it. Same gate, load-scaled by the
+// project helper (factor exactly 1 when idle, hard cap 6x, so a real 6x slowdown still fails).
+check('bake stays one-off and cheap (< 400 ms, load-scaled)', on.st && on.st.ms < require('./lib/load-scale').budget(400), on.st && on.st.ms + ' vs ' + require('./lib/load-scale').budget(400));
   check('no page errors', on.errors.length === 0 && off.errors.length === 0, JSON.stringify(on.errors.concat(off.errors).slice(0, 3)));
   check('Firebase never contacted (offlineStub attempts 0)', on.clean && off.clean && on.db === 0 && off.db === 0, [on.db, off.db].join(' / '));
   await browser.close();

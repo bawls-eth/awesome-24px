@@ -25,6 +25,7 @@ async function open(browser, vp, touch, isle) {
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; localStorage.clear(); });
+  await require('./lib/hold-howto').holdHowto(page); // the card's real-time 7 s auto-close would race this timeline on a loaded box (see lib/hold-howto.js)
   await page.goto(PAGE(isle));
   await page.waitForFunction(() => window.__isles && window.__isles.world);
   await page.waitForTimeout(400);
@@ -48,8 +49,14 @@ async function open(browser, vp, touch, isle) {
     check(tag + 'a Tips button >= 44 px tall opens the list (aria-expanded false)', more && more.h >= 44 && await p.getAttribute('#howto-more', 'aria-expanded') === 'false', JSON.stringify(more));
     check(tag + 'the hint line waits while the card is up (staggered)', (await box(p, '#hint')) === null);
     // a real toast from the game (no food to feed): it must not print on the card, the HUD or an action button
-    await p.evaluate(() => { try { window.__isles.feed(); } catch (e) { /* toast only */ } });
-    await p.waitForTimeout(250);
+    // (feed() with no creature near returns { why: 'none' } and toasts nothing, so the toast this check measured used to be the game's own arrival
+    // 'Medal: <isle>' toast, 2.2 s from world start: on a loaded box it was already gone and the box was null.) Let the arrival toast end, then fire
+    // the game's real toast again with the exact text it showed, so the measured toast is always there.
+    const medal = await p.evaluate(() => document.getElementById('toast').textContent);
+    await p.waitForFunction(() => !document.body.classList.contains('toast-on'), null, { timeout: 15000 });
+    await p.evaluate((txt) => window.__isles.toast(txt), medal);
+    // wait for the toast to be on screen (its opacity transition starts on the next rendered frame, which a loaded box can delay past a fixed 250 ms)
+    await p.waitForFunction(() => { const e = document.getElementById('toast'); return !!e && e.classList.contains('on') && getComputedStyle(e).opacity !== '0'; }, null, { timeout: 15000 });
     const t = await box(p, '#toast'), card2 = await box(p, '#howto'), a = await acts(p);
     check(tag + 'a toast shows below the card, off the HUD and the action column', t && card2 && !hit(t, card2) && !hit(t, hud) && a.every((b) => !hit(t, b)), JSON.stringify({ t, card2, a }));
     // Tips opens the list and the card stays after a tap elsewhere

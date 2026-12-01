@@ -42,6 +42,7 @@ async function open(browser, opts, query, seed, ctx0) {
   await ready(page);
   const o = { ctx, page, errors, db }; all.push(o); return o;
 }
+const LS = require('./lib/load-scale'); // budgets scale with measured box load (1x idle, hard cap 6x)
 const ready = (page) => page.waitForFunction(() => window.__isles && window.__isles.world, null, { timeout: 20000 });
 const ev = (page, fn, arg) => page.evaluate(`window.__isles.wait = window.__isles.wait || ((s) => { let l = s; while (l > 1e-9) { const d = Math.min(0.5, l); window.__isles.step(0, 0, d); l -= d; } return window.__isles.hero(); }); (${fn.toString()})(window.__isles, ${JSON.stringify(arg === undefined ? null : arg)})`);
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
@@ -208,18 +209,18 @@ const NEAR_RARE = (I) => { I.pause(true); I.god(true); I.clearCreatures(); const
   const mid = s1.l;
   await L.page.waitForTimeout(900);
   const mid2 = await L.page.evaluate(() => ({ url: location.search, l: window.__isles.td().launch }));
-  await L.page.waitForURL(/isle=mars/, { timeout: 8000 });
+  await L.page.waitForURL(/isle=mars/, { timeout: LS.budget(8000) });
   const dt1 = Date.now() - t0;
   await ready(L.page);
   const land1 = await ev(L.page, (I) => { const h = I.hero(); return { isle: I.isle || '', ground: I.terrainName(h.tx, h.ty), core: I.inv().rocket_core, open: I.isleOpen('mars'), q: location.search }; });
   check('6a sailing to mars plays the lift-off over the island (2.5 s), then lands on the mars landing pad', lc.r.ok && lc.core === 1 && mid.on && mid.n === 1 && /isle=jungle/.test(mid2.url) && mid2.l.on
     && mid2.l.t > 0.5 && dt1 >= 2200 && land1.ground === 'landing_pad' && /at=dock/.test(land1.q), JSON.stringify([lc, mid, mid2, dt1, land1]));
   await sail(L.page, 'jungle');
-  await L.page.waitForURL(/isle=jungle/, { timeout: 8000 }); await ready(L.page);
+  await L.page.waitForURL(/isle=jungle/, { timeout: LS.budget(8000) }); await ready(L.page);
   t0 = (await sail(L.page, 'mars')).t0;
   await L.page.waitForTimeout(150);
   await L.page.mouse.click(500, 350);
-  await L.page.waitForURL(/isle=mars/, { timeout: 8000 });
+  await L.page.waitForURL(/isle=mars/, { timeout: LS.budget(8000) });
   const dt2 = Date.now() - t0;
   await ready(L.page);
   const land2 = await ev(L.page, (I) => { const h = I.hero(); return { ground: I.terrainName(h.tx, h.ty), core: I.inv().rocket_core }; });
@@ -227,7 +228,7 @@ const NEAR_RARE = (I) => { I.pause(true); I.god(true); I.clearCreatures(); const
   const saved = await L.page.evaluate((k) => localStorage.getItem(k), KEY);
   const R = await open(browser, Object.assign({ reducedMotion: 'reduce' }, DESK), '&isle=jungle&seed=7', { [KEY]: saved });
   const l3 = (await sail(R.page, 'mars')).l;
-  await R.page.waitForURL(/isle=mars/, { timeout: 8000 }); await ready(R.page);
+  await R.page.waitForURL(/isle=mars/, { timeout: LS.budget(8000) }); await ready(R.page);
   const land3 = await ev(R.page, (I) => { const h = I.hero(); return { ground: I.terrainName(h.tx, h.ty), core: I.inv().rocket_core, n: I.td().launch.n }; });
   check('6c reduced motion skips the scene (no launch at all); after 3 trips the one crafted rocket core is still there (never used up)', l3.n === 0 && !l3.on && land3.ground === 'landing_pad'
     && land3.core === 1, JSON.stringify([l3, land3]));

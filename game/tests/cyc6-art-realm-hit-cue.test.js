@@ -34,7 +34,12 @@ async function open(browser, viewport, query) {
   await page.goto(WORLD + (query || ''));
   await page.waitForFunction(() => window.__mm && window.__mm.arena && window.__mm.arena.active && window.__mm.arena.state === 'play', null, { timeout: 20000 });
   await page.evaluate(() => { const a = window.__mm.arena; a.active = false; cancelAnimationFrame(a._raf); a.paused = false; a.player.iframes = 1e9; a.refreshAccess(); a._readReduced();
-    a.enemies.forEach((q) => { q.active = false; }); a.eBullets.forEach((b) => { b.active = false; }); a.shake = 0; a.flash = 0; });
+    a.enemies.forEach((q) => { q.active = false; }); a.eBullets.forEach((b) => { b.active = false; }); a.shake = 0; a.flash = 0;
+    // mad-maze.js auto-picks a graphics tier from the page's real frame times (mm-perf: median > 20 ms over 3 s steps down, 'low' = no bullet
+    // trail by design, see _drawEBTrail's caller). A loaded box lands on 'low' and the trail / white-core checks then measure the wrong tier.
+    // These checks are about the high-tier drawing, so pin that: the arena keeps reading the high tier whatever the box is doing
+    // (the tier picker itself is covered by realm-lowgfx / arena-p2-hotpath).
+    a._lowF = false; a._readLowGfx = function () { this._lowF = false; }; });
   return { ctx, page, errors };
 }
 

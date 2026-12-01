@@ -19,6 +19,9 @@ async function open(browser, opts, url) {
 // Park the run: no wave spawns, player untouchable, enemies cleared.
 const park = (page) => page.evaluate(() => {
   const a = window.__mm.arena; a._enemyDbgOn = true; a.player.iframes = 1e9; a.player.hp = 1e9; a.nextWaveIn = 1e9;
+  // _waveCleared() (every enemy gone) resets nextWaveIn to 2.4 s; on a loaded box wave 1 has already started by the time we park,
+  // so clearing it re-arms the spawner and a stray 'aimed' wave enemy hijacks the _enemyDbg reads. No wave may start while parked.
+  a._startWave = () => {};
   a.player.x = a.W / 2; a.player.y = a.H / 2;
   a.enemies.forEach((e) => { e.active = false; }); a.eBullets.forEach((b) => { b.active = false; });
 });

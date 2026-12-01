@@ -22,6 +22,7 @@ const hit = (a, b) => !!a && !!b && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < 
     const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(() => { if (sessionStorage.s) return; sessionStorage.s = 1; localStorage.clear(); });
+    await require('./lib/hold-howto').holdHowto(page); // the card's real-time 7 s auto-close would race this test's own timeline on a loaded box (see lib/hold-howto.js)
     await page.goto(ORIGIN + '/game/games/isles/index.html?test=1&seed=5&isle=jungle');
     await page.waitForFunction(() => window.__isles && window.__isles.world);
     await page.waitForTimeout(500);

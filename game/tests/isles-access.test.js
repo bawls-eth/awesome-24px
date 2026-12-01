@@ -49,7 +49,7 @@ async function open(browser, opts, seed, o) {
   page.on('websocket', (ws) => rec.sockets.push(ws.url()));
   await page.goto(PAGE + (o.q || ''));
   await page.waitForFunction(() => window.__isles && window.__isles.world, null, { timeout: 20000 });
-  await page.waitForLoadState('networkidle');
+  await page.waitForLoadState('networkidle', { timeout: require('./lib/load-scale').budget(30000) }); // budget scales with box load (1x idle, cap 6x)
   const t = { ctx, page, db, rec, label: o.label || '?' }; all.push(t); return t;
 }
 const ev = (t, fn, arg) => t.page.evaluate(fn, arg);
@@ -241,4 +241,4 @@ const fsz = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fo
   }
   await browser.close();
   done();
-})();
+})().catch((e) => { console.error(e); process.exit(1); }); // a thrown wait is a plain failure with a stack, not node:internal/process/promises

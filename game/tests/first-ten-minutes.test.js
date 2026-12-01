@@ -258,9 +258,10 @@ const ISLES_BOT = `(lim) => {
     if (process.env.FT_TRACE) console.log('TRACE ' + JSON.stringify(await P.page.evaluate(() => window.__ft.tr || [])));
     // the portal leg on a second fresh page (same seed)
     const Q = await newPage(browser);
+    LS.fresh(); // the load factor was cached at process start; this profile runs minutes later, so the first-frame budget re-reads the box load now (same 6x cap)
     const nav0 = Date.now();
     await Q.page.goto(url);
-    const ff = await Q.page.waitForFunction(() => { const m = window.__mm; if (m && m.world && m.arena.active && m.arena.state === 'play') return window.__ftFF || (window.__ftFF = performance.now()); return false; }, null, { timeout: 20000, polling: 'raf' }).then((h) => h.jsonValue());
+    const ff = await Q.page.waitForFunction(() => { const m = window.__mm; if (m && m.world && m.arena.active && m.arena.state === 'play') return window.__ftFF || (window.__ftFF = performance.now()); return false; }, null, { timeout: LS.budget(20000), polling: 'raf' }).then((h) => h.jsonValue());
     const navMs = Date.now() - nav0;
     await Q.page.waitForTimeout(300); // a few real frames so the HUD is laid out, then the layout pass on this fresh page
     const lay = await Q.page.evaluate(`(${LAYOUT})('.realm-stick')`);
@@ -300,9 +301,10 @@ const ISLES_BOT = `(lim) => {
   for (const prof of FX.isles.filter((q) => !ONLY || q.id.indexOf(ONLY) >= 0)) {
     const w0 = Date.now();
     const P = await newPage(browser, prof.clock || 0);
+    LS.fresh(); // see the world leg: re-read the box load at this navigation
     const nav0 = Date.now();
     await P.page.goto(ORIGIN + '/game/games/isles/index.html?test=1&seed=' + prof.seed);
-    await P.page.waitForFunction(() => !!(window.__isles && window.__isles.world), null, { timeout: 20000, polling: 'raf' });
+    await P.page.waitForFunction(() => !!(window.__isles && window.__isles.world), null, { timeout: LS.budget(20000), polling: 'raf' });
     const navMs = Date.now() - nav0;
     await P.page.waitForTimeout(300);
     const lay = await P.page.evaluate(`(${LAYOUT})('#stick')`);
