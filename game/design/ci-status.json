@@ -1,9 +1,9 @@
 {
-  "sha": "f1b372e461a56cefdc01deec841e1a6017a5c473",
-  "generated_utc": "2026-12-01T07:13:36Z",
+  "sha": "b87dd2e5f6a0a229ca4dbe12464d1d6edb01aad3",
+  "generated_utc": "2026-12-01T11:20:14Z",
   "full_suite_green": true,
   "beta_green": null,
-  "suites_passed": 719,
-  "suites_total": 719,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 703/719 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): beta-g08-provoke.test.js, cyc14-s-systems.test.js, cyc2-art-isles-field.test.js, enemy-art.test.js, isles-access.test.js, isles-tundra-mars.test.js, loot-bag-icons.test.js, realm-2v2.test.js, world-perf.test.js. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): archipelago-perf.test.js, beta-s07-town-cull.test.js, cyc11-art-town-fauna.test.js, cyc16-ui-isles-toast.test.js, cyc5-ui-isles-compact.test.js, first-ten-minutes.test.js, shot-readability.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 721,
+  "suites_total": 721,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 706/721 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): beta-g08-provoke.test.js, cyc1-art-isles-hitflash.test.js, cyc5-ui-isles-compact.test.js, deepdelve-frame-alloc.test.js, deepdelve-perf.test.js, dungeon-pickups.test.js, enemy-art.test.js, gear-dungeon-drops.test.js, hero-pick.test.js, isles-tundra-mars.test.js, shared-mm-overworld.test.js, weeds.test.js. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): beta-g03-sell-guard.test.js, cyc3-ui-landscape-audit.test.js, isles-access.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
