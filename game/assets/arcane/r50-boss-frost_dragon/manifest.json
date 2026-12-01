@@ -1,0 +1,26 @@
+{
+  "name": "R50 Frost Dragon idle concept WIP",
+  "frame_size": 384,
+  "assets": [
+    {
+      "id": "frost_dragon_idle_down",
+      "category": "boss",
+      "boss": "frost_dragon",
+      "class": "frost_dragon",
+      "action": "idle",
+      "dir": "down",
+      "path": "bosses/frost_dragon/frost_dragon_idle_down.png",
+      "frames": 4,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_code_rasterized_concept"
+    }
+  ]
+}

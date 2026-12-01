@@ -1,0 +1,40 @@
+{
+  "status": "partial_design_WIP",
+  "strips": 1,
+  "expected_strips": 6,
+  "frames": 4,
+  "anchor": [
+    192,
+    350
+  ],
+  "idle_bbox_px": [
+    [
+      240,
+      224
+    ],
+    [
+      240,
+      228
+    ],
+    [
+      240,
+      232
+    ],
+    [
+      240,
+      228
+    ]
+  ],
+  "lowest_opaque_row": 351,
+  "native_cell": 96,
+  "export_cell": 384,
+  "source_unique": true,
+  "connected": true,
+  "hard_alpha": true,
+  "grid_4x": "by construction",
+  "png_crc_and_fixed_deflate_roundtrip": "pass",
+  "visual_review": "2x native contact sheet inspected; b07 Inferno Wyrm separately viewed",
+  "repository_audit": "not run",
+  "remote_decode": "pending",
+  "gameplay_review": "pending"
+}

@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R50 Frost Dragon idle WIP (`codex/r50-boss-frost_dragon`)
+2026-11-30 Frost Dragon design WIP: 1 idle strip /4 frames @6 loop, 96 native /384 export, anchor (192,350), bottom row 351. Original code-rasterized blue dragon concept with arched neck, pale segmented chest, icy horns, violet-blue wing membranes, clawed feet and curling tail; head bob and small wing/tail shifts. All four idle bboxes meet size band (240x224, 240x228, 240x232, 240x228), no detached pixels, four unique poses, hard alpha and exact 4x by construction; CRC and fixed-deflate roundtrip pass. Preview inspected and Inferno Wyrm reference viewed separately. Art caveats: stylized upright dragon reads friendly; snout and horns need stronger reptilian anatomy, tail is partly hidden by the wing, wings should fold more clearly, top-left shading is simple. This is provisional code-rasterized design, not image-model art; side-by-side b07 reference and final visual bar not met. Move/attack_a/attack_b/hit/death remain. Full art audit/run-all unavailable (git DNS); do not wire or merge, b23 fallback stays live. No gameplay, INDEX, tests or Firebase edits.
+
 ### r49-hero-gravetender walk WIP
 2026-11-30 movement pass: 3 new walk strips /18 frames (down/up/right), 6 @10 loop. Reused idle upper-body art and equipment, drew alternating bent knees and boots, one stance foot on 231 throughout. 6 strips /30 frames now; missing 15 strips (attack/cast/roll/hit/death). Source frame uniqueness, bounds, palette and exact indexed 4x encode/decode roundtrip pass; preview-walk.png shows native frames. Existing idle designs are provisional. Shared articulated lower-body construction, upper-body and weapon motion remain limited; visual/reference/portrait comparison and gameplay audit pending. Do not wire or merge. No gameplay, INDEX, tests or Firebase edits.
 
