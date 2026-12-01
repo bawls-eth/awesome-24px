@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R49 Punk roll WIP (PR #121)
+2026-11-30 Punk roll: 3 strips /18 frames, 6 @12 loop, 64 native /256 export. Tuck, rotate through inverted pose, uncoil, recover. Existing recoil art compressed/rotated on native grid; no independently drawn limb tuck, front/rear are screen-plane tumbles rather than true depth motion. Gear retained. Native source 4x grid, PNG CRC/roundtrip, six distinct frames, single connected silhouette, clearance and baseline 231 pass. Preview-roll.png inspected. 18/21 strips, 84 frames, death remains. Full repository audit/run-all not run (git DNS). Draft, do not wire/merge; no gameplay, INDEX, tests or Firebase edits.
+
 ### R49 Punk cast WIP (PR #121)
 2026-11-30 Punk cast: 3 strips /15 frames @10 once; guitar-axe raised for two charge beats, then directional release and recovery. Reposed existing original attack art, effects separate, retained palette and weapon grip, mapped opaque muzzle per frame. Native source 4x grid, PNG CRC/roundtrip, 5 distinct frames per direction, one connected silhouette, bounds and baseline 231 pass. Preview-cast.png inspected. WIP: charge poses use pixel reposing rather than independently redrawn anatomy, release resembles attack; 15/21 strips, 66 frames, roll/death remain. Full repository audit/run-all unavailable (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase changes.
 

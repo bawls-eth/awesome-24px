@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 15,
+  "strips": 18,
   "expected_strips": 21,
-  "frames": 66,
+  "frames": 84,
   "frame0_heights": [
     156,
     156,
@@ -90,6 +90,19 @@
     "muzzle": "opaque remapped tip per frame",
     "visual_review": "2x native contact sheet inspected",
     "method": "reposed existing attack art; raised charge and held beat, release, recovery",
+    "full_audit": "not run"
+  },
+  "roll": {
+    "new_strips": 3,
+    "new_frames": 18,
+    "baseline": 231,
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "pass",
+    "connected": "pass",
+    "min_margin_px": 12,
+    "visual_review": "native 2x contact sheet inspected",
+    "method": "compressed and rotated original recoil pose",
     "full_audit": "not run"
   }
 }
