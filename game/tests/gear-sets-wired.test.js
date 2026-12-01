@@ -75,7 +75,7 @@ const view = (page) => page.evaluate(() => {
     check('the T12 wand keeps its `sig` through the save cleaner', /"sig":"blast"/.test(kept), kept);
     check('Banded (band 6: +4% HP, +1 GRD) and Dread pair are both active', v.ids.join() === 'banded,dread' && v.sets[0] === 'Banded set: +4% HP, +1 GRD' && /^Dread pair: signature blast \+25%$/.test(v.sets[1]), JSON.stringify(v.sets));
     const exp = await page.evaluate(() => { const ex = MMGearSets.extras(window.__mm.arena.activeSets()); const l = MMGearAffix.roll('sparkwand', 'weapon', 12, 0, 1, 'blast'); return { blast: MMGearAffix.sum(l).blast + ex.blast, ward: ex.ward }; });
-    check('the signature blast (+25%) reaches the splash radius (24 + affix blast + set blast)', v.splashR === 24 + exp.blast, JSON.stringify({ r: v.splashR, exp }));
+    check('the signature blast (+25%) reaches the splash radius (30 + affix blast + set blast; the base was 24 before the cycle 27 Blast change)', v.splashR === 30 + exp.blast, JSON.stringify({ r: v.splashR, exp }));
     check('the drop-down lists both sets', v.drop.length === 2 && v.drop[1].indexOf('dread|Dread pair') === 0, JSON.stringify(v.drop));
     const afx = await page.evaluate(() => Array.from(document.querySelectorAll('#realm-bp-list li[data-uid="9"] .rm-afx-i')).map((s) => s.dataset.affix));
     check('the backpack row lists the signature affix (roll gets `sig`)', afx.indexOf('blast') >= 0 && afx.length === 3, JSON.stringify(afx));
