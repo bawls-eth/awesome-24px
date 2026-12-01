@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R50 Frost Dragon full-pack check
+2026-12-01 Frost Dragon complete pack: all 6/6 strips, 32 frames. Narrowed aimed attack outer wing to max 244px; muzzle remains opaque and unchanged. Earlier attack_b max 304px and unique death settle retained. Complete six-action contact sheet preview-complete.png inspected; all six strips decoded and checked with repository pack-check.js logic in JS isolate with original lookCell and alternate indexed PNG decoder: FAIL 0, WARN 0. Native CLI and run-all unavailable due to git DNS; artwork provisional, wings/neck and death anatomy could use visual polish. Claude can run native pack-check and review this independent complete pack now; do not bypass gameplay checks. No gameplay, INDEX, tests or Firebase edits.
+
 ### R50 Frost Dragon complete-pack repair
 2026-12-01 Frost Dragon complete-pack repair: 6/6 strips, 32 frames. Narrowed the outer wing membranes in attack_b to 304px maximum (40px side clearance); final death frame now distinct (220x112, baseline 351). Both pass PNG roundtrip and contact-sheet inspection. Actual repository pack-check.js logic executed in JS isolate with in-memory filesystem and custom indexed PNG decoder: 4 failures reduced to 1 (attack_a max width 248px vs 244px). Native CLI and gameplay audit not run; do not wire or merge yet. No gameplay, INDEX, tests or Firebase edits.
 

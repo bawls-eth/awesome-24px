@@ -1,5 +1,5 @@
 {
-  "status": "complete_strips_WIP",
+  "status": "provisional",
   "strips": 6,
   "expected_strips": 6,
   "frames": 32,
@@ -121,11 +121,12 @@
     ],
     "visual_review": "native 1x four-action contact sheet inspected",
     "method": "existing pixel pose rework, redrawn mouth and wing membranes",
-    "full_audit": "not run"
+    "full_audit": "not run",
+    "attack_a_max_width": 244
   },
   "pack_check": {
-    "result": "strips decoded 6/6, colours 14: FAIL 1, WARN 0 (provisional status in harness)",
-    "remaining": "attack_a max width 248px; limit 244px",
-    "environment": "Exact pack-check.js rules executed in a JS isolate with custom indexed-PNG decoder and mocked filesystem; native CLI and run-all not run"
+    "result": "pack-check game/assets/arcane/r50-boss-frost_dragon [boss frost_dragon] strips decoded 6/6, colours 14: FAIL 0, WARN 0",
+    "rows": [],
+    "environment": "Exact pack-check.js rules and lookCell executed in JS isolate with CRC-verified custom indexed PNG decoder and mocked filesystem; native CLI and run-all not run"
   }
 }
