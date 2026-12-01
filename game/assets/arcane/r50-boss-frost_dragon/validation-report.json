@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 1,
+  "strips": 2,
   "expected_strips": 6,
-  "frames": 4,
+  "frames": 10,
   "anchor": [
     192,
     350
@@ -36,5 +36,63 @@
   "visual_review": "2x native contact sheet inspected; b07 Inferno Wyrm separately viewed",
   "repository_audit": "not run",
   "remote_decode": "pending",
-  "gameplay_review": "pending"
+  "gameplay_review": "pending",
+  "move": {
+    "new_strips": 1,
+    "new_frames": 6,
+    "baseline": 351,
+    "anchor": [
+      192,
+      350
+    ],
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "six unique frames",
+    "single_component": "pass",
+    "bbox_px": [
+      [
+        240,
+        224
+      ],
+      [
+        240,
+        228
+      ],
+      [
+        240,
+        232
+      ],
+      [
+        240,
+        228
+      ],
+      [
+        240,
+        232
+      ],
+      [
+        240,
+        228
+      ]
+    ],
+    "left_foot_lowest_px": [
+      351,
+      351,
+      339,
+      331,
+      343,
+      351
+    ],
+    "right_foot_lowest_px": [
+      339,
+      347,
+      351,
+      351,
+      351,
+      331
+    ],
+    "visual_review": "2x native contact sheet inspected",
+    "method": "alternate distal foreleg shortening and lateral shift; reuse idle head/wing/tail movement",
+    "full_audit": "not run"
+  }
 }

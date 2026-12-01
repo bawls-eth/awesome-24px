@@ -1,5 +1,5 @@
 {
-  "name": "R50 Frost Dragon idle concept WIP",
+  "name": "R50 Frost Dragon idle and movement WIP",
   "frame_size": 384,
   "assets": [
     {
@@ -21,6 +21,26 @@
       },
       "native_cell": 96,
       "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "frost_dragon_move_down",
+      "category": "boss",
+      "boss": "frost_dragon",
+      "class": "frost_dragon",
+      "action": "move",
+      "dir": "down",
+      "path": "bosses/frost_dragon/frost_dragon_move_down.png",
+      "frames": 6,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 10,
+      "loop": true,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_idle_art_with_articulated_foreleg_pose"
     }
   ]
 }
