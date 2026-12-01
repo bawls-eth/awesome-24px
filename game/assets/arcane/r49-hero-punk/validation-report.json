@@ -41,5 +41,27 @@
       "all_frames_connected": true,
       "remote_recheck": "pending"
     }
+  },
+  "palette_alignment": {
+    "status": "WIP",
+    "reference": "b20-class-portraits-and-ability-icons/portraits/portrait_punk.png",
+    "portrait_rgba_colors": [
+      "#201829",
+      "#ff7ea2",
+      "#833b64",
+      "#d59a71",
+      "#fff0c0"
+    ],
+    "exact_matches": 4,
+    "updated_strips": 9,
+    "updated_previews": 3,
+    "frames": 45,
+    "changed_palette_entries": 9,
+    "unique_palette_entries": true,
+    "png_crc_pass": true,
+    "nonpalette_chunks_byte_identical": true,
+    "geometry_unchanged": true,
+    "full_audit": "not run",
+    "visual_review": "attack preview compared; reference scale and remaining actions pending"
   }
 }

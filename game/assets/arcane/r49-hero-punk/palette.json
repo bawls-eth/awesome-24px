@@ -1,20 +1,22 @@
 {
   "colors": [
-    "#282330",
-    "#41374a",
-    "#64536a",
-    "#9a8594",
+    "#201829",
+    "#47273e",
+    "#833b64",
+    "#bd6684",
     "#555060",
     "#99939e",
     "#e2d5c8",
-    "#7c304a",
-    "#c34b6c",
-    "#f4878e",
+    "#72304e",
+    "#c95680",
+    "#ff7ea2",
     "#88594c",
-    "#c68a68",
-    "#f0ba8b",
+    "#d59a71",
+    "#f6bd94",
     "#352a3a",
     "#e0a55c"
   ],
-  "status": "provisional"
+  "status": "portrait_aligned_WIP",
+  "reference": "b20-class-portraits-and-ability-icons/portraits/portrait_punk.png",
+  "note": "Decoded RGBA portrait colors: #201829, #ff7ea2, #833b64, #d59a71, #fff0c0. Four exact matches; intermediate shades preserve independent ramps."
 }

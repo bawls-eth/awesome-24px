@@ -13,3 +13,6 @@ DESIGN STAGE ONLY — Pink mohawk, studded jacket, guitar-axe. Three idle strips
 
 ## Attack connectivity repair
 Removed 3 disconnected native pixels from each of up/right f2. All 15 frames now one 8-connected opaque component. Down strip unchanged. Muzzle pixels remain opaque, baseline and distinct frames retained; local PNG encode/decode roundtrip passed. Remote recheck pending. Visual/gameplay review and full audit remain outstanding.
+
+## Portrait palette alignment
+2026-11-30 Punk portrait-palette pass: recolored 9 existing indexed strips / 45 frames and all three previews to align with decoded b20 portrait. Four exact portrait colors (#201829, #833b64, #ff7ea2, #d59a71); shade ramps retained, metal accents unchanged. Nine palette entries revised, all palette entries unique; every input/output PNG chunk CRC verified; IDAT, tRNS, IHDR and all nonpalette chunks byte-identical, so pixel indices, masks, frame geometry, anchor and muzzle coordinates unchanged. Attack preview visually compared before/after; body proportions remain 156 px (target ~148), artwork still provisional and cast/roll/hit/death missing. No new animation strips. Full repository audit/run-all unavailable due to GitHub DNS; do not wire or merge. No gameplay/INDEX/tests/Firebase edits.
