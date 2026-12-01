@@ -1388,3 +1388,21 @@ Cycle 7 Spike v2 partial redo: seven strips/22 cells revised. Narrow profile tor
 
 ## R49 Gravetender cast WIP
 2026-11-30 Gravetender cast: 3 strips /15 frames @10 once; shovel raised for two deliberate charge beats, directional release and recovery, lantern retained. Reposed existing original attack art, effects separate, retained palette and weapon grip, mapped opaque muzzle per frame. Native source 4x grid, PNG CRC/roundtrip, 5 distinct frames per direction, one connected silhouette, bounds and baseline 231 pass. Preview-cast.png inspected. WIP: charge poses use pixel reposing rather than independently redrawn anatomy, release resembles attack; 15/21 strips, 66 frames, roll/death remain. Full repository audit/run-all unavailable (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase changes.
+## r49-hero-punk attack WIP
+2026-11-30 attack pass: Guitar-axe backswing, overhead windup, extended strike, follow-through, recovery. 3 new strips /15 frames, 5 @12 once, 256 cell, anchor (128,231), per-frame muzzle coordinates. Reused existing idle head/torso, redrew connected active arm and weapon, posed torso lean. Source uniqueness, 12px minimum cell margin, palette bounds, baseline 231 and 4x indexed PNG encode/decode roundtrip passed. Native comparison sheet preview-attack.png. Code-rasterized candidate; weapon consistency, shoulder articulation, reference comparison and visual approval still need review; portrait palette remains provisional. 9/21 strips (45 frames), missing cast/roll/hit/death. Full art audit/gameplay tests not run. Previous movement PR merged; new branch from current master. No gameplay, INDEX, tests or Firebase edits. WIP, not a merge request.
+
+
+## r49-hero-punk attack repair
+Removed 3 disconnected native pixels from each of up/right f2. All 15 frames now one 8-connected opaque component. Down strip unchanged. Muzzle pixels remain opaque, baseline and distinct frames retained; local PNG encode/decode roundtrip passed. Remote recheck pending. Visual/gameplay review and full audit remain outstanding.
+
+
+## R49 Punk portrait palette WIP
+2026-11-30 Punk portrait-palette pass: recolored 9 existing indexed strips / 45 frames and all three previews to align with decoded b20 portrait. Four exact portrait colors (#201829, #833b64, #ff7ea2, #d59a71); shade ramps retained, metal accents unchanged. Nine palette entries revised, all palette entries unique; every input/output PNG chunk CRC verified; IDAT, tRNS, IHDR and all nonpalette chunks byte-identical, so pixel indices, masks, frame geometry, anchor and muzzle coordinates unchanged. Attack preview visually compared before/after; body proportions remain 156 px (target ~148), artwork still provisional and cast/roll/hit/death missing. No new animation strips. Full repository audit/run-all unavailable due to GitHub DNS; do not wire or merge. No gameplay/INDEX/tests/Firebase edits.
+
+
+## R49 Punk hit WIP
+2026-11-30 Punk hit pass: 3 new strips /6 frames, 2 @8 once, native 64 /256 export, baseline 231. Directional recoil then partial recovery; row-dependent head/shoulder lean and mild squash of original idle art, retains equipment and palette, grounded feet. Local indexed PNG CRC/encode-decode roundtrip, source 4x grid, unique frames, 12px minimum clearance, baseline and single connected silhouette pass. Preview-hit.png shows idle/recoil/recovery. Visual inspection: hit is a deformation of existing provisional art, not new hand-animated anatomy; arms/weapon motion limited. 12/21 strips, 51 frames; cast/roll/death remain. Full audit/run-all not run (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase edits.
+
+
+## R49 Punk cast WIP
+2026-11-30 Punk cast: 3 strips /15 frames @10 once; guitar-axe raised for two charge beats, then directional release and recovery. Reposed existing original attack art, effects separate, retained palette and weapon grip, mapped opaque muzzle per frame. Native source 4x grid, PNG CRC/roundtrip, 5 distinct frames per direction, one connected silhouette, bounds and baseline 231 pass. Preview-cast.png inspected. WIP: charge poses use pixel reposing rather than independently redrawn anatomy, release resembles attack; 15/21 strips, 66 frames, roll/death remain. Full repository audit/run-all unavailable (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase changes.
