@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R50 Lich King hit WIP (PR #125)
+2026-11-30 Lich King hit pass: 1 new strip /2 frames, 2 @12 once, 96 native /384 export, anchor (192,350), lowest opaque row 351. Crown and skeletal face recoil, robe compresses and counterleans on recovery; staff, palette and hem anchor retained. Local indexed PNG CRC/encode-decode roundtrip, source 4x grid, distinct frames, clearance, baseline and single connected silhouette pass. Preview-hit.png inspected at 2x native. Deformed existing provisional idle pixels, not hand-animated anatomy; independent arm/staff motion limited. 5/6 strips; death remains. Full audit/run-all not run (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase edits.
+
 ### r50-boss-lich_king attack repair
 Reconnected robe folds in attack_a f2 and attack_b f2–4 by filling one-row gaps with adjacent robe colors; removed small stray fragments. 382 native pixels changed across 4 frames. All 12 frames now one 8-connected opaque component. Muzzle pixels remain opaque, baseline and distinct frames retained; local PNG encode/decode roundtrip passed. Remote recheck pending. Visual/gameplay review and full audit remain outstanding.
 

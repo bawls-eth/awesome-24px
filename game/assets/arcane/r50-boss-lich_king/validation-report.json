@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 4,
+  "strips": 5,
   "expected_strips": 6,
-  "frames": 22,
+  "frames": 24,
   "anchor": [
     192,
     350
@@ -56,5 +56,19 @@
       "all_frames_connected": true,
       "remote_recheck": "pending"
     }
+  },
+  "hit": {
+    "new_strips": 1,
+    "new_frames": 2,
+    "baseline": 351,
+    "crc_and_indexed_roundtrip": "pass",
+    "grid_4x": "pass",
+    "distinct": "pass",
+    "single_component": "pass",
+    "min_margin_px": 12,
+    "visual_review": "native 2x idle/recoil/recovery preview inspected",
+    "method": "row shear and slight compression of existing idle",
+    "remote_decode": "pending",
+    "full_audit": "not run"
   }
 }

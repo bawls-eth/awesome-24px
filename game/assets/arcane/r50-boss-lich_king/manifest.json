@@ -1,5 +1,5 @@
 {
-  "name": "R50 Lich King idle, movement and attack WIP",
+  "name": "R50 Lich King idle, movement, attack and hit WIP",
   "frame_size": 384,
   "assets": [
     {
@@ -129,6 +129,25 @@
           "y": 126
         }
       ]
+    },
+    {
+      "id": "lich_king_hit_down",
+      "category": "boss",
+      "class": "lich_king",
+      "action": "hit",
+      "dir": "down",
+      "path": "bosses/lich_king/lich_king_hit_down.png",
+      "frames": 2,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_idle_pixel_pose_rework"
     }
   ]
 }
