@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 18,
+  "strips": 21,
   "expected_strips": 21,
-  "frames": 84,
+  "frames": 102,
   "frame0_heights": [
     148,
     148,
@@ -76,6 +76,19 @@
     "min_margin_px": 12,
     "visual_review": "native 2x contact sheet inspected",
     "method": "compressed and rotated original recoil pose",
+    "full_audit": "not run"
+  },
+  "death": {
+    "new_strips": 3,
+    "new_frames": 18,
+    "baseline": 231,
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "five unique poses plus identical final hold",
+    "connected": "pass",
+    "min_margin_px": 12,
+    "visual_review": "native 2x contact sheet inspected",
+    "method": "progressive rotation and compression of existing recoil pose",
     "full_audit": "not run"
   }
 }
