@@ -1,5 +1,5 @@
 {
-  "name": "R49 punk idle, walk and attack WIP",
+  "name": "R49 punk idle, walk, attack and hit WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -238,6 +238,63 @@
           "y": 210
         }
       ]
+    },
+    {
+      "id": "punk_hit_down",
+      "category": "character",
+      "class": "punk",
+      "action": "hit",
+      "dir": "down",
+      "path": "characters/punk/punk_hit_down.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "punk_hit_up",
+      "category": "character",
+      "class": "punk",
+      "action": "hit",
+      "dir": "up",
+      "path": "characters/punk/punk_hit_up.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "punk_hit_right",
+      "category": "character",
+      "class": "punk",
+      "action": "hit",
+      "dir": "right",
+      "path": "characters/punk/punk_hit_right.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
     }
   ]
 }

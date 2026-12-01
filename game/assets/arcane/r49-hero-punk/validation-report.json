@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 9,
+  "strips": 12,
   "expected_strips": 21,
-  "frames": 45,
+  "frames": 51,
   "frame0_heights": [
     156,
     156,
@@ -63,5 +63,19 @@
     "geometry_unchanged": true,
     "full_audit": "not run",
     "visual_review": "attack preview compared; reference scale and remaining actions pending"
+  },
+  "hit": {
+    "new_strips": 3,
+    "new_frames": 6,
+    "baseline": 231,
+    "crc_and_indexed_roundtrip": "pass",
+    "grid_4x": "pass",
+    "distinct": "pass",
+    "single_component": "pass",
+    "min_margin_px": 12,
+    "visual_review": "native 2x idle/recoil/recovery preview inspected",
+    "method": "row shear and slight compression of existing idle",
+    "remote_decode": "pending",
+    "full_audit": "not run"
   }
 }
