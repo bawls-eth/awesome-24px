@@ -1,5 +1,5 @@
 {
-  "status": "partial_design_WIP",
+  "status": "complete_strips_WIP",
   "strips": 21,
   "expected_strips": 21,
   "frames": 102,
@@ -84,11 +84,45 @@
     "baseline": 231,
     "crc_and_indexed_roundtrip": "pass",
     "source_grid": "pass",
-    "distinct": "five unique poses plus identical final hold",
+    "distinct": "six unique frames; final one-native-row settling",
     "connected": "pass",
     "min_margin_px": 12,
     "visual_review": "native 2x contact sheet inspected",
     "method": "progressive rotation and compression of existing recoil pose",
-    "full_audit": "not run"
+    "full_audit": "not run",
+    "settle_checks": [
+      {
+        "id": "gravetender_death_down",
+        "unique": 6,
+        "baseline": 231,
+        "final_bbox": [
+          132,
+          64
+        ]
+      },
+      {
+        "id": "gravetender_death_up",
+        "unique": 6,
+        "baseline": 231,
+        "final_bbox": [
+          132,
+          64
+        ]
+      },
+      {
+        "id": "gravetender_death_right",
+        "unique": 6,
+        "baseline": 231,
+        "final_bbox": [
+          132,
+          40
+        ]
+      }
+    ]
+  },
+  "standing_heights": {
+    "down": 148,
+    "up": 148,
+    "right": 148
   }
 }
