@@ -1,5 +1,5 @@
 {
-  "name": "R49 gravetender idle, walk, attack, hit and cast WIP",
+  "name": "R49 gravetender idle, walk, attack, hit, cast and roll WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -418,6 +418,63 @@
           "y": 222
         }
       ]
+    },
+    {
+      "id": "gravetender_roll_down",
+      "category": "character",
+      "class": "gravetender",
+      "action": "roll",
+      "dir": "down",
+      "path": "characters/gravetender/gravetender_roll_down.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "gravetender_roll_up",
+      "category": "character",
+      "class": "gravetender",
+      "action": "roll",
+      "dir": "up",
+      "path": "characters/gravetender/gravetender_roll_up.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "gravetender_roll_right",
+      "category": "character",
+      "class": "gravetender",
+      "action": "roll",
+      "dir": "right",
+      "path": "characters/gravetender/gravetender_roll_right.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
     }
   ]
 }
