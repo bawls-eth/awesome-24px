@@ -1,9 +1,9 @@
 {
-  "sha": "6aafea7a9ca407f1884193c50ac8430c23c2bb32",
-  "generated_utc": "2026-11-30T14:26:04Z",
+  "sha": "db2cc36b5c2ab7fb00331b200194ae8c153cf286",
+  "generated_utc": "2026-12-01T00:11:06Z",
   "full_suite_green": true,
   "beta_green": null,
-  "suites_passed": 714,
-  "suites_total": 714,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 710/714 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): art-six-heroes.test.js, beta-g23-trial-enter.test.js, world-page.test.js. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): cyc6-art-realm-hit-cue.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 719,
+  "suites_total": 719,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 714/719 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): beta-g08-provoke.test.js, cyc5-ui-isles-compact.test.js, isles-tundra-mars.test.js, world-party.test.js, world-perf.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
