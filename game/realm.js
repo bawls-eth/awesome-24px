@@ -156,6 +156,8 @@ const RM_FX_MAX = 16; // live one-shot effect sprites (setFxArt)
 const rmSame = (x, y) => x === y || (x !== x && y !== y); // P2: what a `${x}` string compare said for numbers, without building strings
 const RM_VENOM_ST = Object.freeze({ sec: 3, src: 'wpn' });
 const RM_LOW_DMG_GAP = 1 / 12, RM_LOW_TXT_MUL = 2; // P2: low graphics tier damage-text throttle (plain numbers at most 12/s; splash numbers half as often)
+const RM_BS = { r: 0, frac: 0, inner: 0, edge: 0, max: 0 }; // cycle 27: one reused Blast spec (no per-stats allocation)
+const RM_SPLASH_BOOM_R = 36; // cycle 27: the small explosion starts at r 36 (was 40), so a Blast build's burst shows from its first tier
 const RM_SPLASH_FX = 24, RM_SPLASH_TXT_GAP = 1 / 6, RM_SPLASH_TXT_MAX = 22, RM_SPLASH_RINGS = 12, RM_SPLASH_COL = '#ffb36b';
 const RM_SPARK_CLASS = { ranger: 'a', bruiser: 'a', berserker: 'a', punk: 'a', rogue: 'a', paladin: 'a', frostcaller: 'b', herald: 'b', druid: 'b', warlock: 'c', necromancer: 'c', trickster: 'c', gravetender: 'c', shadowpaw: 'c' };
 const RM_EB_ROT = { ebolt_shard: 1, ebolt_arrow: 1, ebolt_fire: 1, ebolt_frost: 1, ebolt_laser_h: 1, ebolt_skull: 0 };
@@ -913,7 +915,7 @@ class RealmArena {
     // read changes; the arena no longer changes shape the first time a player opens a panel, lands a splash hit or falls.
     this._saveWarnAt = undefined; this._padBk = undefined; this._setC = undefined; this._forC = undefined; this._affC = undefined; this.lastResist = undefined; this._apO = undefined; this._leechCap = undefined; this.leechHealed = undefined; this.regenHealed = undefined;
     this._pipCache = undefined; this._heroScale = undefined; this._wsO = undefined; this._heroAtkSeen = undefined; this._rzAt = undefined; this._rzRaf = undefined; this.lastDmgSrc = undefined; this._wReach = undefined; this.deadT = undefined; this.dmgTxtSkipped = undefined;
-    this._spX = undefined; this._spY = undefined; this._spR = undefined; this._spOk = undefined; this._spOut = undefined; this._spD = undefined; this._spF = undefined; this.splashN = undefined; this.lastSplash = undefined; this._spFxO = undefined;
+    this._spG = undefined; this._spX = undefined; this._spY = undefined; this._spR = undefined; this._spOk = undefined; this._spOut = undefined; this._spD = undefined; this._spF = undefined; this.splashN = undefined; this.lastSplash = undefined; this._spFxO = undefined;
     this.splashArtN = undefined; this._spTxtT = undefined; this._spRings = undefined; this.splashRingN = undefined; this._spCache = undefined; this._gHurtT = undefined; this._cacheKAt = undefined; this._shopDom = undefined; this._shopMsg = undefined; this.lastLoss = undefined;
     this._deathZone = undefined; this._fullToastAt = undefined; this.lastFullToast = undefined; this.lastFullSale = undefined; this._fShortTimer = undefined; this._tgCodes = undefined; this.panel = undefined; this._forgeUid = undefined; this._msOn = undefined; this._msSel = undefined; this._msAsk = undefined; this._focusReturn = undefined; this._curHid = undefined; this._lastRestored = undefined; this._gcSig = undefined; this._gcCtx = undefined; this._gcLive = undefined; this._uiCalm = undefined; this._armTs = undefined; this._forgeArmUntil = undefined;
     this._forgeSalYesUntil = undefined; this._forgeAsk = undefined; this._forgeChainAt = undefined; this._bpTabName = undefined; this._bpHoverUid = undefined; this._bpDeltaUid = undefined; this._bpStatsOpen = undefined; this._relicOpen = undefined; this._cmpOnUid = undefined; this._floorPatterns = undefined;
@@ -1459,7 +1461,8 @@ class RealmArena {
       if (mul <= room) st.rate *= mul; else { st.rate *= room; st.dmg *= Math.min(RM_SAFE_MAX, mul / room); }
     }
     st.crit = Math.min(RM_STACK_ON ? 1 : 0.5, gr.crit); st.status = RM_STACK_ON ? Math.min(1, gr.status) : gr.status; /* cycle 24: crit / status are chances (<= 100%) */ st.leech = gr.leech; st.regen = gr.regen; st.reach = gr.reach; st.pierce = Math.min(3, gr.pierce); st.venom = gr.venom; // venom: also its fallback bleed chance (G11)
-    st.splashR = gr.blast > 0 ? 24 + gr.blast : 0; st.splashFrac = gr.blast > 0 ? 0.3 : 0; st.splashMax = gr.blast > 0 ? 3 : 0; // `blast` grants {r 24, frac .30, max 3} (+ its px); used by the splash slice (G11)
+    { const bs = gr.blast > 0 && typeof MMSplash !== 'undefined' && MMSplash && MMSplash.blastSpec ? MMSplash.blastSpec(gr.blast, RM_BS) : null; // cycle 27: the Blast explosion {r 30 + px, frac .45..0.8, max 4-5} (MMSplash.blastSpec; was r 24 + px, frac .30, max 3)
+      st.splashR = gr.blast > 0 ? (bs ? bs.r : 24 + gr.blast) : 0; st.splashFrac = gr.blast > 0 ? (bs ? bs.frac : 0.3) : 0; st.splashMax = gr.blast > 0 ? (bs ? bs.max : 3) : 0; } // used by the splash slice (G11)
     st.resFam = gr.famRes; st.resAll = gr.allRes; st.resIds = gr.resIds; st.resist = Math.min(0.4, gr.famRes + gr.allRes); // armor family resist (statuses in resIds) + the `resist` affix (every status); _resistFor caps at 40%
     st.guard = this._calcGuard(gr.guard);
     if (stk) Object.defineProperty(st, 'resMap', { value: stk.resMap, enumerable: false }); // cycle 17: the additive per-status family resist (stacking on)
@@ -4011,10 +4014,10 @@ class RealmArena {
     const st = this.stats, o = this._spS || (this._spS = { r: 0, frac: 0, inner: 0.35, edge: 0.5, max: 0 });
     const ws = b.ws && b.ws.splash && b.ws.splash.r > 0 ? b.ws.splash : null;
     if (ws) {
-      const px = st.splashR > 24 ? st.splashR - 24 : 0; // the `blast` affix widens a splash style by its px
-      o.r = Math.min(MMSplash.MAX_R, ws.r + px); o.frac = ws.frac; o.inner = ws.inner; o.edge = ws.edge; o.max = ws.max;
+      const b0 = MMSplash.BLAST ? MMSplash.BLAST.R0 : 24, px = st.splashR > b0 ? st.splashR - b0 : 0; // the `blast` affix widens a splash style by its px and adds its share growth
+      o.r = Math.min(MMSplash.MAX_R, ws.r + px); o.frac = Math.min(MMSplash.MAX_FRAC, ws.frac + (px > 0 && MMSplash.BLAST ? Math.max(0, st.splashFrac - MMSplash.BLAST.F0) : 0)); o.inner = ws.inner; o.edge = ws.edge; o.max = ws.max;
     } else if (st.splashFrac > 0 && st.splashR > 0 && st.splashMax > 0) {
-      o.r = Math.min(MMSplash.MAX_R, st.splashR); o.frac = st.splashFrac; o.inner = MMSplash.DEF_INNER; o.edge = MMSplash.DEF_EDGE; o.max = st.splashMax;
+      const BL = MMSplash.BLAST; o.r = Math.min(MMSplash.MAX_R, st.splashR); o.frac = st.splashFrac; o.inner = BL ? BL.INNER : MMSplash.DEF_INNER; o.edge = BL ? BL.EDGE : MMSplash.DEF_EDGE; o.max = st.splashMax;
     } else return null;
     return o.frac > 0 && o.max > 0 ? o : null;
   }
@@ -4058,7 +4061,7 @@ class RealmArena {
     fo.w = Math.max(24, r * 2);
     const art = free >= 2 && this._fx && this._fx.has('fx_splash_ring') && this.fxPlay('fx_splash_ring', x, y, fo);
     if (art) this.splashArtN = (this.splashArtN || 0) + 1; else this._splashRing(x, y, r);
-    if (r >= 40 && free >= 4 && !this._reduced && this._fx && this._fx.has('fx_explosion_small')) { fo.w = 64; this.fxPlay('fx_explosion_small', x, y, fo); }
+    if (r >= RM_SPLASH_BOOM_R && free >= 4 && !this._reduced && this._fx && this._fx.has('fx_explosion_small')) { fo.w = Math.max(64, r * 1.8); this.fxPlay('fx_explosion_small', x, y, fo); }
     const gap = this._lowGfx() ? RM_SPLASH_TXT_GAP * RM_LOW_TXT_MUL : RM_SPLASH_TXT_GAP; // P2: the low graphics tier shows fewer splash numbers
     if (cnt <= 0 || (this._spTxtT !== undefined && this._stT - this._spTxtT < gap)) return;
     let live = 0; for (let i = 0; i < this.texts.length; i++) if (this.texts[i].active) live++;
@@ -4079,9 +4082,9 @@ class RealmArena {
     const P = this._spRings; if (!P) return;
     for (let i = 0; i < P.length; i++) {
       const q = P[i]; if (!q.active) continue;
-      const k = this._reduced ? 1 : 0.6 + 0.4 * Math.min(1, q.t / q.dur), rr = q.r * k;
+      const k = this._reduced ? 1 : 0.6 + 0.55 * Math.min(1, q.t / q.dur), rr = q.r * k; // cycle 27: the ring overshoots to 1.15 r (a blast wave), calm with reduced motion
       const cv = this._splashCanvas(q.r);
-      g.globalAlpha = Math.max(0, 1 - q.t / q.dur) * 0.9;
+      g.globalAlpha = Math.max(0, 1 - q.t / q.dur) * (this._reduced ? 0.9 : 1);
       if (cv) g.drawImage(cv, q.x - rr, q.y - rr, rr * 2, rr * 2);
       else { g.strokeStyle = RM_SPLASH_COL; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, rr, 0, Math.PI * 2); g.stroke(); }
       g.globalAlpha = 1;
@@ -4091,7 +4094,7 @@ class RealmArena {
     if (typeof MMFxDraw === 'undefined' || typeof MMFxDraw.makeCache !== 'function') return null;
     if (!this._spCache) this._spCache = MMFxDraw.makeCache(MMFxDraw.defaultCreate, 16);
     const bk = Math.max(1, Math.min(10, Math.ceil(r / 8))), S = bk * 16 + 4;
-    return this._spCache.get(`splash:${bk}:${RM_SPLASH_COL.slice(1)}`, S, S, (c) => { c.strokeStyle = RM_SPLASH_COL; c.lineWidth = 2; c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 0.25; c.fillStyle = RM_SPLASH_COL; c.fill(); c.globalAlpha = 1; });
+    return this._spCache.get(`splash:${bk}:${RM_SPLASH_COL.slice(1)}`, S, S, (c) => { c.strokeStyle = RM_SPLASH_COL; c.lineWidth = 3; c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 3, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 0.4; c.fillStyle = RM_SPLASH_COL; c.fill(); c.globalAlpha = 1; });
   }
 
   // ---------- ID-06 assist (MMAssist, device pref 'mm-assist'): damage taken + aim help. Assisted runs still record bests, tagged ----------
@@ -5559,7 +5562,14 @@ class RealmArena {
   // _gearDps(st) -> the single-target damage/s proxy of a stats object: dmg x rate x (1 + crit) x (1 + venom / 2) (the gear-balance-sim weights).
   // cycle 26 fix3: crit and venom are what the active fire path really rolls (_critCtx: a weapon style / class volley crits at min(50%, own + keen));
   // venom is a chance (<= 100%). Same factor as MMGearStack.dpsFactor, so the panel's Damage/s and the enemy HP scale read one number.
-  _gearDps(st) { if (!st) return 0; const c = this._critCtx(); return st.dmg * st.rate * (1 + Math.min(c.critCap, c.crit0 + (st.crit || 0))) * (1 + 0.5 * Math.min(1, st.venom || 0)); }
+  _gearDps(st) { if (!st) return 0; const c = this._critCtx(); return st.dmg * st.rate * (1 + Math.min(c.critCap, c.crit0 + (st.crit || 0))) * (1 + 0.5 * Math.min(1, st.venom || 0)) * this._blastGain(st); }
+  // cycle 27: the group bonus of the Blast explosion in the Damage/s proxy: MMSplash.groupGain (the splash on one neighbour, share x area-average falloff). 1 without Blast / ?splash=0.
+  // It is NOT in MMGearStack.dpsFactor (enemy HP scaling stays single-target: Blast levels kill groups faster, bosses are untouched).
+  _blastGain(st) {
+    if (!RM_SPLASH_ON || !st || !(st.splashFrac > 0) || !(st.splashR > 0) || !MMSplash.groupGain || !MMSplash.BLAST) return 1;
+    const o = this._spG || (this._spG = { r: 0, frac: 0, inner: 0, edge: 0, max: 0 }); o.r = st.splashR; o.frac = st.splashFrac; o.inner = MMSplash.BLAST.INNER; o.edge = MMSplash.BLAST.EDGE; o.max = st.splashMax;
+    return MMSplash.groupGain(o);
+  }
   // _critCtx() -> { crit0, critCap } of the active fire path (_wShot / _firePlayerVolley / firePlayerBullet), the MMGearStack.dpsFactor ctx.
   _critCtx() {
     if (this._wpnOn()) return { crit0: this.weapon.crit > 0 ? this.weapon.crit : 0, critCap: 0.5 };

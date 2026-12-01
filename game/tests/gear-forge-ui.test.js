@@ -100,7 +100,7 @@ const click = (page, sel) => page.click(sel);
     // cycle 3 D: the reforge shard cost is 25 x (t - 6) now (T8: 50, was 2), so 100 - 50 = 50 where the old pin read 98
     check('Confirm charges exactly 50 dust + 50 shards once (saved)', after.dust === 26 && after.shards === 50 && st.dust === 26 && st.shards === 50, JSON.stringify(after));
     check('the entry is replaced keeping t, r, a, the new f, and it stays equipped', after.it && after.it.t === 8 && after.it.r === 1 && after.it.a === 12345 && after.it.f && after.it.f.id === 'blast' && after.it.f.v === 5 && after.eq === after.it.n && sIt && sIt.f && sIt.f.id === 'blast', JSON.stringify({ after, sIt }));
-    check('the forged affix is applied by _affixInto (splash radius 0 -> 29)', pre === 0 && after.splash === 29, JSON.stringify({ pre, s: after.splash }));
+    check('the forged affix is applied by _affixInto (splash radius 0 -> 35)', pre === 0 && after.splash === 35, JSON.stringify({ pre, s: after.splash }));
     check('no randomness was used by the forge', after.rnd === 0, String(after.rnd));
     u = await ui(page);
     const cur = u.btns.find((b) => b.d.forgePick === 'blast');
@@ -110,7 +110,7 @@ const click = (page, sel) => page.click(sel);
     await page.reload();
     await page.waitForFunction(() => window.__mm && window.__mm.arena && window.__mm.arena.active, null, { timeout: 15000 });
     const rl = await page.evaluate(() => { const a = window.__mm.arena; a._calcStats(); const it = a.save.items.find((x) => x.id === 'sparkwand' && x.t === 8); return { f: it && it.f, dust: a.save.dust, splash: a.stats.splashR }; });
-    check('a reload keeps f (and dust) and still applies it', rl.f && rl.f.id === 'blast' && rl.f.v === 5 && rl.dust === 26 && rl.splash === 29, JSON.stringify(rl));
+    check('a reload keeps f (and dust) and still applies it', rl.f && rl.f.id === 'blast' && rl.f.v === 5 && rl.dust === 26 && rl.splash === 35, JSON.stringify(rl));
     check('no DB traffic (blockDb)', db.attempts() === 0, JSON.stringify({ http: db.http, ws: db.ws }));
     await ctx.close(); }
 
