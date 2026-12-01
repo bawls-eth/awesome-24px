@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 2,
+  "strips": 6,
   "expected_strips": 6,
-  "frames": 10,
+  "frames": 32,
   "anchor": [
     192,
     350
@@ -25,5 +25,100 @@
     "compression_roundtrip": true,
     "remote_decode": "pending",
     "visual_review": "pending"
+  },
+  "attack": {
+    "new_strips": 2,
+    "new_frames": 12,
+    "bottom_row": 351,
+    "attack_a_widths": [
+      232,
+      212,
+      196,
+      200,
+      208,
+      232
+    ],
+    "attack_b_widths": [
+      236,
+      272,
+      304,
+      304,
+      256,
+      232
+    ],
+    "source_unique": true,
+    "compression_roundtrip": true,
+    "muzzle_per_frame": true,
+    "remote_decode": "pending",
+    "visual_review": "pending",
+    "connectivity_repair": {
+      "status": "local pass",
+      "all_frames_connected": true,
+      "remote_recheck": "pending"
+    }
+  },
+  "hit": {
+    "new_strips": 1,
+    "new_frames": 2,
+    "baseline": 351,
+    "crc_and_indexed_roundtrip": "pass",
+    "grid_4x": "pass",
+    "distinct": "pass",
+    "single_component": "pass",
+    "min_margin_px": 12,
+    "visual_review": "native 2x idle/recoil/recovery preview inspected",
+    "method": "row shear and slight compression of existing idle",
+    "remote_decode": "pending",
+    "full_audit": "not run"
+  },
+  "death": {
+    "new_strips": 1,
+    "new_frames": 8,
+    "baseline": 351,
+    "anchor": [
+      192,
+      350
+    ],
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "seven unique frames plus identical final hold",
+    "single_component": "pass",
+    "bbox_px": [
+      [
+        260,
+        224
+      ],
+      [
+        224,
+        244
+      ],
+      [
+        232,
+        260
+      ],
+      [
+        248,
+        236
+      ],
+      [
+        244,
+        172
+      ],
+      [
+        232,
+        124
+      ],
+      [
+        232,
+        108
+      ],
+      [
+        232,
+        108
+      ]
+    ],
+    "visual_review": "2x native contact sheet inspected",
+    "method": "progressive rotation and robe compression of existing idle",
+    "full_audit": "not run"
   }
 }
