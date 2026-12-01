@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 2,
+  "strips": 6,
   "expected_strips": 6,
-  "frames": 10,
+  "frames": 32,
   "anchor": [
     192,
     350
@@ -93,6 +93,34 @@
     ],
     "visual_review": "2x native contact sheet inspected",
     "method": "alternate distal foreleg shortening and lateral shift; reuse idle head/wing/tail movement",
+    "full_audit": "not run"
+  },
+  "combat": {
+    "new_strips": 4,
+    "new_frames": 22,
+    "baseline": 351,
+    "anchor": [
+      192,
+      350
+    ],
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "unique_frames": [
+      6,
+      6,
+      2,
+      7
+    ],
+    "death_final_hold": true,
+    "connected": "pass",
+    "attack_a_muzzle": "opaque",
+    "attack_b_max_width": 320,
+    "death_final_bbox": [
+      220,
+      116
+    ],
+    "visual_review": "native 1x four-action contact sheet inspected",
+    "method": "existing pixel pose rework, redrawn mouth and wing membranes",
     "full_audit": "not run"
   }
 }
