@@ -1,5 +1,5 @@
 {
-  "name": "R49 trickster idle, walk and attack WIP",
+  "name": "R49 trickster idle, walk, attack and hit WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -238,6 +238,63 @@
           "y": 194
         }
       ]
+    },
+    {
+      "id": "trickster_hit_down",
+      "category": "character",
+      "class": "trickster",
+      "action": "hit",
+      "dir": "down",
+      "path": "characters/trickster/trickster_hit_down.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "trickster_hit_up",
+      "category": "character",
+      "class": "trickster",
+      "action": "hit",
+      "dir": "up",
+      "path": "characters/trickster/trickster_hit_up.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "trickster_hit_right",
+      "category": "character",
+      "class": "trickster",
+      "action": "hit",
+      "dir": "right",
+      "path": "characters/trickster/trickster_hit_right.png",
+      "frames": 2,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_idle_pixel_pose_rework"
     }
   ]
 }

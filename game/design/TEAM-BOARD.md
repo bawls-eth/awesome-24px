@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R49 Trickster hit WIP (PR #123)
+2026-11-30 Trickster hit pass: 3 new strips /6 frames, 2 @8 once, 64 native /256 export, baseline 231. Agile sideways helmet/shoulder recoil and opposite counterlean recovery, palette, blink cards and feet retained. Local indexed PNG CRC/encode-decode roundtrip, source 4x grid, distinct frames, 12px minimum clearance, baseline and single connected silhouette pass. Preview-hit.png inspected at 2x native. Deformed existing provisional idle pixels, not hand-animated anatomy; independent arm/weapon motion limited. 12/21 strips, 51 frames; cast/roll/death remain. Full audit/run-all not run (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase edits.
+
 ### r49-hero-trickster attack WIP
 2026-11-30 attack pass: Blink-card draw, wrist windup, directed card presentation, follow-through and recovery. 3 new strips /15 frames, 5 @12 once, 256 cell, anchor (128,231), per-frame muzzle coordinates. Reused idle core and redrew active arm and weapon, posed torso lean. Source uniqueness, 12px minimum cell margin, palette bounds, baseline 231 and exact 4x indexed PNG roundtrip passed. Native contact sheet preview-attack.png. Code-rasterized candidate; weapon readability, pose continuity, reference comparison and visual approval remain pending; portrait palette provisional. 9/21 strips (45 frames); missing cast/roll/hit/death. Full art audit/gameplay tests not run. Previous movement PR merged; new branch from current master. No gameplay, INDEX, tests or Firebase edits. WIP, not a merge request.
 
