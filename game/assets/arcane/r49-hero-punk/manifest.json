@@ -1,5 +1,5 @@
 {
-  "name": "R49 punk idle, walk, attack, hit, cast and roll WIP",
+  "name": "R49 punk seven-action WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -469,6 +469,63 @@
       "frame_h": 256,
       "fps": 12,
       "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "punk_death_down",
+      "category": "character",
+      "class": "punk",
+      "action": "death",
+      "dir": "down",
+      "path": "characters/punk/punk_death_down.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "punk_death_up",
+      "category": "character",
+      "class": "punk",
+      "action": "death",
+      "dir": "up",
+      "path": "characters/punk/punk_death_up.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "punk_death_right",
+      "category": "character",
+      "class": "punk",
+      "action": "death",
+      "dir": "right",
+      "path": "characters/punk/punk_death_right.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
       "anchor": {
         "x": 128,
         "y": 231
