@@ -638,6 +638,7 @@
       if (l.kind === 'gold') { arena.save.shards += l.amount; arena._floatText(arena.player.x, arena.player.y - 44, `+${l.amount} 💎`, '#8fe9ff'); arena.onSave(arena.save); grantItem('trinket', 1); }
       else { grantItem(l.slot, l.tier); if (gearOn) dropChestGear(l); }
       arena._burst(arena.player.x, arena.player.y, '#ffd45a', 22, 240);
+      try { if (arena.grantDust && arena.grantDust('dchest', floor)) arena.onSave(arena.save); } catch (err) { /* cosmetic income */ } // cycle 27 dust faucet
       { const c = chestSpot(); for (let k = 0; k < 2; k++) spawnPickups(c.x, c.y + 18, 'chest:' + current, k, pickTier(current) + 1); } // a chest pays two kills' worth, a tier up
       mapSig = '';
       return l;
@@ -662,6 +663,7 @@
         arena.eBullets.forEach((b) => { if (b.active) { b.active = false; arena._burst(b.x, b.y, '#ffe27a', 1, 60); } });
         arena._burst(e.x, e.y, '#ff6a4a', 40, 340); arena._burst(e.x, e.y, '#ffe27a', 30, 260); arena.shake = 14;
         arena.save.shards += 60; arena.save.kills += 1; arena.save.kb.boss += 1; arena._floatText(e.x, e.y - 30, '+60 💎', '#8fe9ff');
+        try { if (arena.grantDust) arena.grantDust('dboss', floor, { lair: !!lair }); } catch (err) { /* cosmetic income */ } // cycle 27 dust faucet (saved by the onSave below)
         arena._gainXp(Math.round(RM_XP.boss * arena.stats.xp));
         const bagR1 = lair ? 3 : 2; const bagR2 = lair ? Math.min(3, arena.rollRarity() + 1) : arena.rollRarity(); // a lair bag is one tier higher
         arena.dropBag(e.x - 20, e.y + 20, bagR1); arena.dropBag(e.x + 20, e.y + 20, bagR2);
@@ -908,7 +910,7 @@
         arena._floatText((tx + 0.5) * T, ty * T, res.open ? 'The wall crumbles!' : `crack ${res.hits}/${MMDungeonState.SECRET_HITS}`, '#e8d8ff');
         mapSig = '';
       },
-      hitBoss,
+      hitBoss, openChest, // openChest: test hook (the dust faucet test opens the current room chest without walking to it)
       onKill(e) {
         if (e.dg !== 'mob' || current === null) return;
         const before = state.room(current).enemiesAlive; if (before <= 0) return;

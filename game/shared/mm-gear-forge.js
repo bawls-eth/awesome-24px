@@ -242,5 +242,40 @@
     const text = dk && sk ? `${dk} more kills of dust and ${sk} of shards` : dk ? `${dk} more kills of dust, shards are enough` : `${sk} more kills of shards, dust is enough`;
     return Object.freeze({ dustKills: dk, shardKills: sk, text: text });
   }
-  return Object.freeze({ DUST_G_STACK, MIN_T, MAX_PERKS, MAX_LEVEL, LEVEL_EXP, LEVEL_COST_RATIO, levelMul, levelOf, levelCost, levelCostTotal, levelOptions, levelUp, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
+  // ---------- cycle 27 (owner: "dust is the real wall"): the dust FAUCET ----------
+  // Dust used to come ONLY from salvaging a tiered piece (and the Nexus buy-back), about 19 dust per 20 minutes for a player who sells most drops
+  // (beta/cycle27-beta1-journey.md) against forge costs of 150 (first T12 perk) to millions (perk Lv 50). The faucet pays a fixed amount of dust for
+  // play events, scaled by zone / floor (tables below, all integers; the only chance-based part is the small mob mote, which the caller rolls from its
+  // seeded stream). The two repeatable big sources (a Trial of Six run, a dungeon boss) pay in full for the first FULL_DAILY runs of a UTC day and
+  // REST_SHARE of that afterwards, so grinding them is never an infinite loop. Altar bosses are limited by their own respawn timers (10 / 15 / 20 min),
+  // camp chests are one-time. Dust is only ever ADDED here from play; sell / buy / combine / salvage / the vendor never create a net positive (the loop
+  // check: beta/cycle27-dust.md and tests/cyc27-dust.test.js). ?dust=0 (realm.js) restores today's behaviour exactly.
+  const FAUCET = Object.freeze({
+    mobP: Object.freeze([0.03, 0.05, 0.08, 0.10]),   // chance a world mob kill drops a dust mote, by zone 0..3
+    mobA: Object.freeze([1, 2, 3, 5]),               // dust per mote
+    elite: Object.freeze([4, 8, 16, 40]),            // elite kill (zone 3 spider queen), by zone
+    boss: Object.freeze([15, 40, 80, 160]),          // world altar boss kill, by zone
+    chest: Object.freeze([8, 20, 40, 80]),           // opened camp chest (one-time per camp), by zone
+    dboss: Object.freeze([30, 45, 65]),              // dungeon boss, by floor 1..3 (a lair boss pays LAIR_MUL x)
+    dchest: Object.freeze([8, 12, 18]),              // dungeon chest, by floor 1..3
+    trialStep: 70, trialDone: 140,                   // Trial of Six: per boss (6) and the completion bonus
+    quest: 15,                                       // a claimed daily quest
+    LAIR_MUL: 1.5, FULL_DAILY: Object.freeze({ trial: 1, dboss: 4 }), REST_SHARE: 0.25,
+  });
+  const clampI = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
+  // faucetDust(kind, i, o) -> integer dust for one play event. kind: mob | elite | boss | chest | dboss | dchest | trialStep | trialDone | quest.
+  // i = zone 0..3 (mob / elite / boss / chest) or floor 1..3 (dboss / dchest). o = { lair: true, done: runs of this kind already paid today (trial / dboss) }.
+  function faucetDust(kind, i, o) {
+    const F = FAUCET; let v = 0;
+    if (kind === 'mob') v = F.mobA[clampI(i, 0, 3)];
+    else if (kind === 'elite' || kind === 'boss' || kind === 'chest') v = F[kind][clampI(i, 0, 3)];
+    else if (kind === 'dboss' || kind === 'dchest') { v = F[kind][clampI(i, 1, 3) - 1]; if (kind === 'dboss' && o && o.lair === true) v = Math.round(v * F.LAIR_MUL); }
+    else if (kind === 'trialStep' || kind === 'trialDone' || kind === 'quest') v = F[kind];
+    else return 0;
+    const daily = kind === 'dboss' ? 'dboss' : kind === 'trialStep' || kind === 'trialDone' ? 'trial' : '';
+    if (daily && o && Number.isFinite(o.done) && o.done >= F.FULL_DAILY[daily]) v = Math.max(1, Math.floor(v * F.REST_SHARE));
+    return v;
+  }
+  const faucetMobChance = (zone) => FAUCET.mobP[clampI(zone, 0, 3)];
+  return Object.freeze({ FAUCET, faucetDust, faucetMobChance, DUST_G_STACK, MIN_T, MAX_PERKS, MAX_LEVEL, LEVEL_EXP, LEVEL_COST_RATIO, levelMul, levelOf, levelCost, levelCostTotal, levelOptions, levelUp, BUYBACK_RATIO, PRICE_MULT, RARITY_FACTOR, INCOME, salvage, reforgeOptions, reforge, perks, addOptions, replaceOptions, addPerk, replacePerk, vendorStock, buyBack, shortHint });
 });

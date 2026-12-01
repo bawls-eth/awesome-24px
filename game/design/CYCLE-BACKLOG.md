@@ -16,8 +16,8 @@ tick what is done, add what the run found. Never start a new cycle while a stamp
    per run (timing, not 'add a wait'); never loosen a gate.
 
 ## Realm gameplay / balance (owner priorities, agents propose with numbers, S implements)
-4. Dust income is tiny (19 dust in ~20 min vs 5032 shards): design a sensible faucet (boss / dungeon / Trial dust, salvage values) with a sim in game/design/beta/tools.
-5. Combine fodder turns shop shards into dust at 1.3-3.4 shards per dust (beta 2 F6): decide and cap if exploitable (it is bounded today).
+4. DONE (cycle 27, branch dust): dust faucet (boss / chest / dungeon / Trial / quest / mote), sim `beta/tools/cyc27-dust-sim.js`, notes `beta/cycle27-dust.md`, `?dust=0` kill switch. Open owner question: Lv 50 perks (42M dust at ratio 1.25).
+5. DONE (cycle 27): decided to leave it (bounded, forge steps need shards too: +18% forge throughput at best), numbers in `beta/cycle27-dust.md` section 5.
 6. Blast perk explosion splash (cycle27-blast branch, in progress / merged: check CYCLE-LOG).
 7. First-ten-minutes pacing: keep beta-r4-ftue-day-sweep green on every calendar day (it depends on the date seed): run it with FT_DAY=-7..6 after any combat change.
 8. Late game: enemy damage vs armour levels, fleet speed at Lv 50, relic builds above the 1.9 DPS pin (owner: relic builds left alone).

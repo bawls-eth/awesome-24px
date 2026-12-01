@@ -1229,6 +1229,16 @@
       if (st === 'hunt' || st === 'return') return ER.LINES[st];
       return null;
     }
+    // cycle 27 dust faucet (MMGearForge.faucetDust, arena.grantDust; ?dust=0 = off): a world kill drops a dust mote with a small seeded chance by zone, an elite
+    // always pays its row. Seeded from the world seed and the kill count (no Math.random), so a replay of the same kills pays the same.
+    function dustMote(info, elite, kk) { // kk: a test hook can pin the kill number
+      try {
+        if (!arena.dustFaucetOn || !arena.dustFaucetOn()) return;
+        const F = window.MMGearForge;
+        if (elite) { if (arena.grantDust('elite', info.zone)) arena.saveSoon(); return; }
+        if (MMRng.create('dust:' + seed + ':' + (kk === undefined ? kills : kk)).next() < F.faucetMobChance(info.zone) && arena.grantDust('mob', info.zone)) arena.saveSoon();
+      } catch (err) { /* cosmetic income: never break a kill */ }
+    }
     function onEnemyHit(e, dmg) { if (evOnHit(e, dmg)) return; if (zones && e.zid >= 0) zones.markCombat(e.zid); }
     function onEnemyKilled(e) {
       if (e.rushStep) { rushKilled(e); return; }
@@ -1245,6 +1255,7 @@
         // its own gear row (MMGearDrops ELITE). The creature id lives on the zone group (info.creature).
         const elite = info.creature === 'giant_spider_queen';
         rollFor({ zone: info.zone, tier: info.tier, src: elite ? 'elite' : 'mob', bossId: elite ? info.creature : '' }, e.x, e.y, 'g' + info.group);
+        dustMote(info, elite);
         spawnPickups(e.x, e.y, 'g' + info.group, kills, info.tier);
         return;
       }
@@ -1259,6 +1270,7 @@
         // got the first-kill floor once per open tab (the write below only merged the bit afterwards). One read per boss kill.
         const zdisk = readSave().zk | 0; if (zdisk & ~(save.zk | 0)) save.zk = ((save.zk | 0) | zdisk) & 15;
         const zbit = 1 << Math.max(0, Math.min(3, site.zone | 0)); const fk = !((save.zk | 0) & zbit);
+        try { if (arena.grantDust) arena.grantDust('boss', site.zone); } catch (err) { /* cosmetic income */ } // cycle 27 dust faucet (saved by giveBag's onSave just below)
         rollFor({ zone: site.zone, tier: site.zone, boss: true, src: 'boss', bossId: site.boss, firstKill: fk }, e.x, e.y + 30, 'boss' + i);
         if (fk) save.zk = ((save.zk | 0) | zbit) & 15;
         spawnPickups(e.x, e.y + 20, 'boss' + i, kills, 5);
@@ -1805,6 +1817,7 @@
       const q = SITES && SITES.camps[i]; if (!q || chestOpen.has(q.id)) return { ok: false };
       chestOpen.add(q.id); chestAnimT.set(q.id, arena.clock); save.chests = Array.from(chestOpen); writeSave(save); miniKey = '';
       const info = { zone: q.zone, tier: q.zone, src: 'chest', tag: 'chest:' + q.id };
+      try { if (arena.grantDust) arena.grantDust('chest', q.zone); } catch (err) { /* cosmetic income */ } // cycle 27 dust faucet: one-time per camp (chestOpen), saved by giveBag's onSave
       const got = giveBag((q.chest.x + 0.5) * TILE, (q.chest.y + 0.5) * TILE, Z.rollDrop(info, seed + ':chest:' + q.id).bag, info);
       say(got.items.length ? 'Chest opened: loot spills out' : 'Chest opened'); siteKeyShown = null;
       return { ok: true, items: got.items.length, shards: got.shards };
@@ -2175,7 +2188,7 @@
     // and its bag goes straight into the pack, so leaving or falling keeps every drop. No extra loot: no pickups or keys from rush bosses.
     // ?rush=0 hides the gate. Session-only state: nothing new is saved.
     const RUSH_ON = NX_ON && !!window.MMEndgame && typeof MMEndgame.rushLadder === 'function' && !/[?&]rush=0(&|$)/.test(qs0);
-    const rush = { on: false, ladder: null, i: 0, e: null, kills: 0, phase: '', n: 0, log: [] };
+    const rush = { on: false, ladder: null, i: 0, e: null, kills: 0, phase: '', n: 0, log: [], dustDone: 0 };
     let rushCollect = null; let rushEl = null; let rushGoEl = null;
     const rushLevel = () => (arena.heroLevel ? arena.heroLevel() : 1);
     function rushLadderNow() { return MMEndgame.rushLadder(seed + ':' + rush.n, rushLevel()); }
@@ -2185,6 +2198,7 @@
       if (!L.ok) { if (nxDom && nxOpen) nxSay('Trial of Six', L.text); return null; }
       if (nxOpen) nexusClose();
       rush.on = true; rush.ladder = L; rush.i = 0; rush.kills = 0; rush.e = null; rush.log = []; rush.phase = 'fight'; rush.n++;
+      try { if (arena.dustDone) { rush.dustDone = arena.dustDone('trial'); arena.dustBump('trial'); } } catch (err) { rush.dustDone = 0; } // cycle 27: the run is counted when it STARTS (leaving mid-run never resets the daily soft cap)
       // G-27 (b03-09): the Trial is fought on a clear field: the world mobs around (and their bolts) rest until it ends; no new ones spawn meanwhile
       live.forEach((e, id) => { if (e && e.active && e.zid === id && !e.rushStep) { e.active = false; e.zid = -1; } if (zones) zones.markDead(id, arena.clock); });
       live.clear(); arena.eBullets.forEach((b) => { b.active = false; });
@@ -2212,6 +2226,9 @@
         const bags = rushCollect || []; rushCollect = null;
         bags.forEach((b) => { if (b.active) { const g = b.gear; b.active = false; arena.collectItem(b.id, b.r, g || undefined); b.gear = null; } });
       }
+      try { // cycle 27 dust faucet: each boss of the Trial pays, the last one adds the completion bonus (a run after the first of the UTC day pays 25%)
+        if (arena.grantDust) { const o = { done: rush.dustDone }; arena.grantDust('trialStep', 3, o); if (rush.i + 1 >= rush.ladder.steps.length) arena.grantDust('trialDone', 3, o); }
+      } catch (err) { /* cosmetic income */ }
       writeSave(save);
       rush.log.push({ step: st.step, boss: st.boss, items: got ? got.items.length : 0 });
       rush.i++; rush.phase = rush.i >= rush.ladder.steps.length ? 'done' : 'rest'; rushCapSync();
@@ -2885,6 +2902,7 @@
     function nxClaim(id) {
       const out = MMQuests.claim(save.quests, id, questDate()); save.quests = out.state;
       if (out.reward) {
+        try { if (arena.grantDust) arena.grantDust('quest', 0); } catch (err) { /* cosmetic income */ } // cycle 27 dust faucet: a claimed daily quest (saved just below)
         arena.save.shards += out.reward.shards; arena.run.shards += out.reward.shards; arena.onSave(arena.save); arena._syncHud();
         const bagged = QBAG_ON && out.reward.bagItems && out.reward.bagItems.length > 0;
         if (bagged) { const qb = (save.questBags || []).filter((b) => !(b.q === id && b.d === questDate())); qb.push({ q: id, d: questDate() }); save.questBags = qb.slice(-3); }
@@ -3490,6 +3508,7 @@
         walk: { on: NX_WALK, view: { w: NX_VW, h: NX_VH }, labels: () => nxLabels.map((r) => Object.assign({}, r)), floor: () => Object.assign({ classic: NX_FLOOR_CLASSIC }, nxFloorStat), codeHero: () => nxHeroStat.code, life: () => Object.assign({ items: nxLife.length }, nxLifeStat), tall: NX_TALL, hero: () => ({ x: nxHero.x, y: nxHero.y, tx: Math.floor(nxHero.x / TILE), ty: Math.floor(nxHero.y / TILE), moving: nxHero.moving }), cam: () => ({ x: nxCam.x, y: nxCam.y }),
           near: () => (nxNearI ? { kind: nxNearI.kind, id: nxNearI.ref.id } : null), act: () => nxAct(), step: (mx, my, dt) => { if (nxOpen && NX_WALK) nxWalkStep(Number(dt) || 1 / 60, Number(mx) || 0, Number(my) || 0); return { x: nxHero.x, y: nxHero.y }; },
           place: (x, y) => { if (!nxOpen || !NX_WALK || !nxFree(Number(x), Number(y))) return false; nxHero.x = Number(x); nxHero.y = Number(y); nxSyncPrompt(); return true; }, running: () => nxRaf !== 0 } },
+      dustMote, // cycle 27 test hook (the dust faucet test pays a mote / an elite without a kill)
       quests: { date: questDate, list: () => MMQuests.quests(questDate()), summary: () => MMQuests.summary(save.quests, questDate()), state: () => JSON.parse(JSON.stringify(save.quests || MMQuests.fresh(questDate()))), event: nxQuestEvent, claim: nxClaim, flush: () => { qDirty = false; return writeSave(save); } },
       // BK2: boss keys and the boss lair portal
       bossKeys: { on: KEYS_ON, count: keyCount, drop: dropKey, ground: () => keyDrops.map((k) => ({ x: k.x, y: k.y, src: k.src })), got: () => keyGot, use: useKey, anchor: keyAnchor, portal: lairPortal, enter: enterLair, url: (q) => lairUrl(q || lairPortal() || arena.player), last: () => lastLair, prompt: () => ({ text: lairBtn.textContent, hidden: lairBtn.classList.contains('hidden') }), now: keyNow, tick: () => { lairT = 0; keyTick(0); } },
