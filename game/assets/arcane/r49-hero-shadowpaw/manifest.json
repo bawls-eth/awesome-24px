@@ -1,5 +1,5 @@
 {
-  "name": "R49 shadowpaw idle, walk, attack and hit WIP",
+  "name": "R49 shadowpaw idle, walk, attack, hit and cast WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -295,6 +295,129 @@
       },
       "native_cell": 64,
       "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "shadowpaw_cast_down",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "cast",
+      "dir": "down",
+      "path": "characters/shadowpaw/shadowpaw_cast_down.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 66,
+          "y": 194
+        },
+        {
+          "x": 42,
+          "y": 126
+        },
+        {
+          "x": 54,
+          "y": 118
+        },
+        {
+          "x": 178,
+          "y": 194
+        },
+        {
+          "x": 70,
+          "y": 202
+        }
+      ]
+    },
+    {
+      "id": "shadowpaw_cast_up",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "cast",
+      "dir": "up",
+      "path": "characters/shadowpaw/shadowpaw_cast_up.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 194,
+          "y": 194
+        },
+        {
+          "x": 202,
+          "y": 110
+        },
+        {
+          "x": 190,
+          "y": 102
+        },
+        {
+          "x": 194,
+          "y": 134
+        },
+        {
+          "x": 190,
+          "y": 202
+        }
+      ]
+    },
+    {
+      "id": "shadowpaw_cast_right",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "cast",
+      "dir": "right",
+      "path": "characters/shadowpaw/shadowpaw_cast_right.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 86,
+          "y": 194
+        },
+        {
+          "x": 82,
+          "y": 122
+        },
+        {
+          "x": 94,
+          "y": 114
+        },
+        {
+          "x": 226,
+          "y": 166
+        },
+        {
+          "x": 106,
+          "y": 206
+        }
+      ]
     }
   ]
 }

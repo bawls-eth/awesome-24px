@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R49 Shadowpaw cast WIP (PR #124)
+2026-11-30 Shadowpaw cast: 3 strips /15 frames @10 once; kunai raised for two low charge beats, directional release and recovery. Reposed existing original attack art, effects separate, retained palette and weapon grip, mapped opaque muzzle per frame. Native source 4x grid, PNG CRC/roundtrip, 5 distinct frames per direction, one connected silhouette, bounds and baseline 231 pass. Preview-cast.png inspected. WIP: charge poses use pixel reposing rather than independently redrawn anatomy, release resembles attack; 15/21 strips, 66 frames, roll/death remain. Full repository audit/run-all unavailable (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase changes.
+
 ### R49 Shadowpaw hit WIP (PR #124)
 2026-11-30 Shadowpaw hit pass: 3 new strips /6 frames, 2 @8 once, 64 native /256 export, baseline 231. Low defensive crouch with quick near-upright recovery, mask, kunai, sash and palette retained. Local indexed PNG CRC/encode-decode roundtrip, source 4x grid, distinct frames, 12px minimum clearance, baseline and single connected silhouette pass. Preview-hit.png inspected at 2x native. Deformed existing provisional idle pixels, not hand-animated anatomy; independent arm/weapon motion limited. 12/21 strips, 51 frames; cast/roll/death remain. Full audit/run-all not run (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase edits.
 
