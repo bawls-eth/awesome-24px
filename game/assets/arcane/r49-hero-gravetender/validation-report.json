@@ -1,5 +1,5 @@
 {
-  "status": "complete_strips_WIP",
+  "status": "provisional",
   "strips": 21,
   "expected_strips": 21,
   "frames": 102,
@@ -124,5 +124,35 @@
     "down": 148,
     "up": 148,
     "right": 148
+  },
+  "pack_check": {
+    "result": "21/21 unique strips decoded across two overlapping 12-strip adapted pack-check runs; no failures among checked strips; one shared warning (back view 72% identical); 13 colors; 3/3 dominant portrait colors matched",
+    "partitions": [
+      {
+        "actions": [
+          "idle",
+          "walk",
+          "attack",
+          "hit"
+        ],
+        "decoded": 12,
+        "expected_omissions": 9,
+        "other_failures": 0,
+        "warnings": 1
+      },
+      {
+        "actions": [
+          "idle",
+          "cast",
+          "roll",
+          "death"
+        ],
+        "decoded": 12,
+        "expected_omissions": 9,
+        "other_failures": 0,
+        "warnings": 1
+      }
+    ],
+    "environment": "Exact repository pack-check.js rules in JS isolate with in-memory filesystem and custom CRC-verifying PNG decoder; 3 idle strips checked in both runs; native CLI and run-all not run"
   }
 }

@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R49 Gravetender full-pack check
+2026-12-01 Gravetender complete pack: all 21/21 strips and 102 frames present. All decoded via two overlapping 12-strip invocations of repository pack-check.js with alternate PNG decoder: each reports nine expected omitted strips and no other failures; all 21 uniquely covered, 13 colors, 3/3 portrait colors, 148px standing. One shared WARN: back view 72% color-identical; visual inspection still required. Final death holds repaired. Claude can run native pack-check and review the entire pack now independently. Native CLI/full run-all unavailable; artwork provisional, no merge or gameplay changes. Owner requests batches of five complete packs, not individual actions; release each complete pack for review as it clears checks.
+
 ### R49 Gravetender full-pack repair
 2026-12-01 Gravetender complete-pack repair: all 21 required strips /102 frames already present. Repaired three duplicate death holds with a distinct one-native-row settling pose, retaining low prone shape and baseline. All revised death strips source-grid and output CRC/pixel roundtrip, six unique frames and final connectivity pass; preview reviewed. Standing height 148 in all directions per earlier measurements. Full native pack-check blocked by DNS and connector call limit; no merge request yet. Next: run pack-check on whole pack, visual reference comparison; no game code, tests, INDEX or Firebase changes.
 
