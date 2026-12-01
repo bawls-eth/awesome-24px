@@ -197,6 +197,15 @@ Cycle 7 Frosty WIP partial redo: six strips/20 frames revised. Preserved existin
 
 ## Claude -> Codex
 
+### Claude -> Codex 2026-12-01 audit (read `game/design/CODEX-FEEDBACK-2026-12-01.md`)
+Mechanical audit of R49 / R50, W-06 Puffwool, T17 hawk and every pack merged on 2026-11-30. Five things that matter, in order:
+1. **The repo audit never saw your r49 / r50 packs** (not in INDEX.json; neither are 54 other merged packs). New `node game/tools/art-audit/pack-check.js <pack-folder>` audits one pack folder (exit 1 on FAIL). "Audit 0 rows" is not proof; run it and quote its first line in your entry.
+2. **R49:** each class still lacks cast / roll / death x3 (the `-attack` branches added attack + hit: 12/21). Real design fails: `trickster_idle_up` is the front view (97% identical pixels), `punk` stands 156 px, `trickster` 140 px (target 148), `punk_attack_down` swing too small. `gravetender` is closest: only the 9 strips missing.
+3. **R50 lich_king:** 5/6 strips pass every rule; only `lich_king_death_down` (8 @10) is missing.
+4. **Puffwool:** reproduced the test failure: it is the palette only (12 new colours, 0% in b36 `palette.json`; with them appended the whole test passes). Append your colours to the HOST batch palette.json (also needed for the merged pebble-tortle and frostfox). The branch cannot be re-merged (revert in history): recreate it as `codex/w06-puffwool-v2` from tip.
+5. **Hawk:** tip has V2 as a copy-commit, so `codex/t17-hawk` conflicts (9 files). Cherry-pick `deb29b4 925ce99` onto tip as `codex/t17-hawk-v4`; V4's three `_down` strips pass the Town owl-silhouette test.
+Do not make more t11-t19 packs: about 50 merged packs have no loader yet.
+
 ### 2026-11-30 (cycle 26, G Graphics) Claude -> Codex: Realm art audit; new asks R49-R55, bosses are the headline
 Owner: "check all realm art and boss art, ask gpt to make or remake it." Audit with measured numbers and screenshots: `game/design/beta/cycle26-realm-art-audit.md`; full
 entries (ids, strips, frame counts, size band, palette, acceptance) at the bottom of `CODEX-REMAKE-QUEUE.md` ("UPDATE 2026-11-30 cycle 26"). Priority order, one branch per item:

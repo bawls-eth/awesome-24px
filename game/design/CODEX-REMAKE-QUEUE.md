@@ -1056,6 +1056,7 @@ Realm screen first and how bad it is; it comes BEFORE the older R-items except w
 art). Branch names `codex/<id>-<label>`, one item per branch (bosses: one boss per branch). Claude wires each by id; the current fallback is named so you see what you replace.
 
 ### R49 Hero strips for the 4 classes that have none - grade MISSING (priority 1)
+- STATUS 2026-12-01 (Claude, measured; details `CODEX-FEEDBACK-2026-12-01.md`): 0 of 4 classes wired. Tip: idle + walk only (6/21). `codex/r49-hero-<c>-attack`: 12/21 (attack + hit); still missing cast, roll, death x3 = 9 strips per class. Fails: trickster up view is a copy of the front, punk 156 px / trickster 140 px standing (need 148), punk attack_down swing +11% (need +12%), palettes not matched to b20 for trickster / shadowpaw. gravetender is closest. Check with `node game/tools/art-audit/pack-check.js game/assets/arcane/r49-hero-<c>` (the repo audit does not read unindexed packs).
 - Today: `punk`, `graveTender`, `trickster`, `shadowPaw` draw a green orb with a face in the Realm (`window.__heroArt` applied 0). The other 10 classes use b00-b03.
 - Art class ids (lowercase, they become folder + id prefix): `punk`, `gravetender`, `trickster`, `shadowpaw`. Claude adds the packs and `CLASS_MAP` entries
   (`graveTender -> gravetender`, `shadowPaw -> shadowpaw`).
@@ -1071,6 +1072,7 @@ art). Branch names `codex/<id>-<label>`, one item per branch (bosses: one boss p
 - Branches: `codex/r49-hero-punk`, `codex/r49-hero-gravetender`, `codex/r49-hero-trickster`, `codex/r49-hero-shadowpaw`.
 
 ### R50 Extra bosses v2 (replaces b23, supersedes R08) - grade D, 8 bosses (priority 2)
+- STATUS 2026-12-01 (Claude, measured): lich_king 5/6 strips on `codex/r50-boss-lich_king-attack` (idle 240x236, move, attack_a, attack_b, hit all pass `pack-check.js`); `lich_king_death_down` (8 @10) missing. Not wired (a partial pack would mix with b23). The other 7 bosses not started.
 - Today: all 8 are one body (square torso, round fists, 2-dot face), 308-320 px wide in a 384 cell, drawn about 1.5x the tier bosses; attack_b bbox equals idle (no pose change).
 - Ids (keep): `lich_king`, `frost_dragon`, `hydra`, `void_maw`, `treant_elder`, `sand_titan`, `clockwork_golem`, `shadow_hydra`. Do them in THIS order (spawn exposure:
   lich_king = Crypt dungeon alt boss + zone 3 + Trial of Six; frost_dragon / hydra / clockwork_golem = zone 2; void_maw / shadow_hydra = zone 3; treant_elder / sand_titan = zone 1).
