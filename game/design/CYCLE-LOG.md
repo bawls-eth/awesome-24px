@@ -210,3 +210,6 @@ Owner: "Run 3 beta tests then make all fixes focus on realm". Betas (reports gam
 - E (pacing): touch aim assist now leads a moving target (a strafing sniper at 280 px was never hit: 65 s reward gap on world-shore-f day +1); gap 65.4 -> 7.2 s, 14-day sweep passes.
 - Test edits (same strictness): hero-stats 'Unlocked:' text, realm-wire / world-party script match allows cache tags, world-stash overflow uses an Uncommon charm, cyc22 build1 card must clear the hero above or below, cyc26-modes script match, art-integration (earlier).
 Open for owner: aim-assist lead is a small touch-feel change; combine fodder turns shards into dust (balance); dust income small; four hero classes still orbs; Codex w06-puffwool / t17-hawk held back; dev-qa-integ not merged.
+
+## Cycle 27e pushed (stamp 719/719 on f1b372e)
+Owner: "Open chest stays in screen after opening a chest". Cause: openChest / useShrine / world reset set `siteKeyShown = ''`, the same value as 'no prompt', so the refresh that hides the Open chest button was skipped. Now they set `null` (force refresh). Test world-sites gained two checks (the button reads 'Open chest' at the chest; it is hidden after opening: fails on the old code). realm-world.js tag 20261201a.
