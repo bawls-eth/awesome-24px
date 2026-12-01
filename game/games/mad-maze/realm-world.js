@@ -1798,7 +1798,7 @@
       if (!r.ok) { say(`${SHRINE_TXT[q.kind]} is resting (${fmtT(r.left / 1000)})`); return { ok: false, left: r.left }; }
       Object.assign(shrineAt, r.state); save.shrineAt = Object.assign({}, shrineAt); writeSave(save); miniKey = '';
       applyBuff(r.buff);
-      say(`${SHRINE_TXT[q.kind]}: ${{ heal: 'restored', rage: 'more damage for 60s', ward: 'less damage taken for 60s' }[q.kind]}`); siteKeyShown = '';
+      say(`${SHRINE_TXT[q.kind]}: ${{ heal: 'restored', rage: 'more damage for 60s', ward: 'less damage taken for 60s' }[q.kind]}`); siteKeyShown = null;
       return { ok: true, buff: r.buff, left: 0 };
     }
     function openChest(i) {
@@ -1806,7 +1806,7 @@
       chestOpen.add(q.id); chestAnimT.set(q.id, arena.clock); save.chests = Array.from(chestOpen); writeSave(save); miniKey = '';
       const info = { zone: q.zone, tier: q.zone, src: 'chest', tag: 'chest:' + q.id };
       const got = giveBag((q.chest.x + 0.5) * TILE, (q.chest.y + 0.5) * TILE, Z.rollDrop(info, seed + ':chest:' + q.id).bag, info);
-      say(got.items.length ? 'Chest opened: loot spills out' : 'Chest opened'); siteKeyShown = '';
+      say(got.items.length ? 'Chest opened: loot spills out' : 'Chest opened'); siteKeyShown = null;
       return { ok: true, items: got.items.length, shards: got.shards };
     }
     function talk(i) {
@@ -3347,7 +3347,7 @@
         kills = 0; spawned = 0; despawned = 0; lastDrops.length = 0; picks.length = 0; lairTxt = '-'; lairT = 0;
         bossReadyNow.fill(0); bossT = 0; sweepT = 0;
         promptFor = -2; leaving = false;
-        rageEnd = 0; wardEnd = 0; arena.buffDmg = 1; arena.buffTaken = 1; campSt.clear(); siteKeyShown = '';
+        rageEnd = 0; wardEnd = 0; arena.buffDmg = 1; arena.buffTaken = 1; campSt.clear(); siteKeyShown = null;
         if (save.returnTo) { save.returnTo = null; writeSave(save); } // back from a dungeon: the trip is over
         // events: the clock continues from the save (or from where this visit was, on a restart); creatures of a running event rest
         if (evStarted) settle('restart'); // a restart ends the leg too

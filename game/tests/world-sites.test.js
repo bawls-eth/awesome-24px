@@ -64,9 +64,14 @@ const tpTo = (page, x, y) => W(page, (a, w, t) => { a.player.x = (t.x + 0.5) * 3
   await tpTo(page, camp.chest.x, camp.chest.y);
   await W(page, (a, w) => w.siteTick(0.3));
   const bags0 = await W(page, (a) => a.bags.filter((b) => b.active).length);
+  const btnShow = await page.evaluate(() => { const b = document.getElementById('rw-site'); return { hidden: b.classList.contains('hidden'), text: b.textContent }; });
+  check('at the chest the prompt button reads "Open chest"', !btnShow.hidden && /^Open chest/.test(btnShow.text), JSON.stringify(btnShow));
   const c1 = await W(page, (a, w, i) => w.openChest(i), camp.i);
   const c2 = await W(page, (a, w, i) => w.openChest(i), camp.i);
   const bags1 = await W(page, (a) => a.bags.filter((b) => b.active).length);
+  await W(page, (a, w) => w.siteTick(0.3));
+  const btnGone = await page.evaluate(() => { const b = document.getElementById('rw-site'); return { hidden: b.classList.contains('hidden'), text: b.textContent }; });
+  check('after opening the chest the "Open chest" prompt button is hidden (it used to stay on screen)', btnGone.hidden, JSON.stringify(btnGone));
   check('camp chest opens once, second open is refused', c1.ok === true && c2.ok === false, JSON.stringify([c1, c2]));
   check('chest reward goes through the bag path', c1.shards > 0 || c1.items > 0 || bags1 > bags0, JSON.stringify(c1));
   const alive = await W(page, (a, w, id) => { w.siteTick(0.3); return w.sites().camps.find((c) => c.id === id).alive; }, camp.id);
