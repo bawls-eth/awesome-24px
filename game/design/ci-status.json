@@ -1,9 +1,9 @@
 {
-  "sha": "b87dd2e5f6a0a229ca4dbe12464d1d6edb01aad3",
-  "generated_utc": "2026-12-01T11:20:14Z",
+  "sha": "19f0b601f0fa5b351d50c67c55fcd8d3ff9138fe",
+  "generated_utc": "2026-12-01T19:03:08Z",
   "full_suite_green": true,
   "beta_green": null,
-  "suites_passed": 721,
-  "suites_total": 721,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 706/721 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): beta-g08-provoke.test.js, cyc1-art-isles-hitflash.test.js, cyc5-ui-isles-compact.test.js, deepdelve-frame-alloc.test.js, deepdelve-perf.test.js, dungeon-pickups.test.js, enemy-art.test.js, gear-dungeon-drops.test.js, hero-pick.test.js, isles-tundra-mars.test.js, shared-mm-overworld.test.js, weeds.test.js. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): beta-g03-sell-guard.test.js, cyc3-ui-landscape-audit.test.js, isles-access.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 722,
+  "suites_total": 722,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 714/722 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): beta-g08-provoke.test.js, beta-r4-b08-passive-2min.test.js, cyc9-art-town-fauna-strips.test.js, cyc9-lead-pool-shapes.test.js, first-ten-minutes.test.js, nav-realm.test.js, world-party.test.js. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): a11y-viewport-sweep.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
