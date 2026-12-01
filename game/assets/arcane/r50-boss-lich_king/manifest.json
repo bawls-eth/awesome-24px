@@ -1,5 +1,5 @@
 {
-  "name": "R50 Lich King idle, movement, attack and hit WIP",
+  "name": "R50 Lich King six-action WIP",
   "frame_size": 384,
   "assets": [
     {
@@ -141,6 +141,25 @@
       "frame_w": 384,
       "frame_h": 384,
       "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "lich_king_death_down",
+      "category": "boss",
+      "class": "lich_king",
+      "action": "death",
+      "dir": "down",
+      "path": "bosses/lich_king/lich_king_death_down.png",
+      "frames": 8,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 10,
       "loop": false,
       "anchor": {
         "x": 192,

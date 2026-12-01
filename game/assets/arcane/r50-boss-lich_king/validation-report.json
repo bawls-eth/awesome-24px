@@ -1,8 +1,8 @@
 {
   "status": "partial_design_WIP",
-  "strips": 5,
+  "strips": 6,
   "expected_strips": 6,
-  "frames": 24,
+  "frames": 32,
   "anchor": [
     192,
     350
@@ -69,6 +69,56 @@
     "visual_review": "native 2x idle/recoil/recovery preview inspected",
     "method": "row shear and slight compression of existing idle",
     "remote_decode": "pending",
+    "full_audit": "not run"
+  },
+  "death": {
+    "new_strips": 1,
+    "new_frames": 8,
+    "baseline": 351,
+    "anchor": [
+      192,
+      350
+    ],
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "seven unique frames plus identical final hold",
+    "single_component": "pass",
+    "bbox_px": [
+      [
+        260,
+        224
+      ],
+      [
+        224,
+        244
+      ],
+      [
+        232,
+        260
+      ],
+      [
+        248,
+        236
+      ],
+      [
+        244,
+        172
+      ],
+      [
+        232,
+        124
+      ],
+      [
+        232,
+        108
+      ],
+      [
+        232,
+        108
+      ]
+    ],
+    "visual_review": "2x native contact sheet inspected",
+    "method": "progressive rotation and robe compression of existing idle",
     "full_audit": "not run"
   }
 }

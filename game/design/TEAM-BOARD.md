@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R50 Lich King death WIP (PR #125)
+2026-11-30 Lich King death: 1 strip /8 frames @10 once, 96 native /384 export, anchor (192,350), lowest opaque row 351. Recoil, stagger, tip, land, robe collapse, settle and held final prone pose; final width 232px x height 108px. Existing provisional idle pixels rotated/reposed, not independently drawn anatomy; crown and staff remain attached, actual bone breakup not drawn, skull eyes still visible. Source exact 4x grid, PNG CRC/roundtrip, 7 unique poses plus final hold, all connected, no clipping, baseline pass. Preview-death.png visually inspected. 6/6 action strips, 32 frames, but reference comparison/full repository audit and gameplay review pending; do not wire or merge. No gameplay, INDEX, tests or Firebase changes.
+
 ### R50 Lich King hit WIP (PR #125)
 2026-11-30 Lich King hit pass: 1 new strip /2 frames, 2 @12 once, 96 native /384 export, anchor (192,350), lowest opaque row 351. Crown and skeletal face recoil, robe compresses and counterleans on recovery; staff, palette and hem anchor retained. Local indexed PNG CRC/encode-decode roundtrip, source 4x grid, distinct frames, clearance, baseline and single connected silhouette pass. Preview-hit.png inspected at 2x native. Deformed existing provisional idle pixels, not hand-animated anatomy; independent arm/staff motion limited. 5/6 strips; death remains. Full audit/run-all not run (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase edits.
 
