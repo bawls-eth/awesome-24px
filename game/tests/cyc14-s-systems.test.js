@@ -308,18 +308,33 @@ const chipState = (page, id) => page.evaluate((cid) => {
   }
 
   // ---------------- [62] treat bubble ----------------
-  const nearFox = (page) => page.evaluate(async () => {
+  const nearFox = (page, fresh) => page.evaluate(async (fresh) => {
     const s = window.__g.scene.getScene('Town');
     const spec = s.ffSpecimens.find((x) => x.id === 'fox' && !x.pond && !x.ocean);
-    s.tweens.killTweensOf(spec.sprite);
+    // the fox stands on its home spot and stays there (range 0: its wander target is that spot), so a slow box that stretches this test cannot let it
+    // stroll out of the 96 px treat radius (the bubble then rightly goes); the camera / HUD placement under test is unchanged
+    if (fresh) { if (s.treatBubble) s.clearTreatBubble(false); s._treatAt = undefined; } // (first call of a case only: the 90 s gap checks below reuse this helper) a bubble the game raised for another animal near the spawn (before this teleport) would otherwise eat the 90 s TREAT_GAP_MS and no bubble could follow
+    spec.range = 0; s.tweens.killTweensOf(spec.sprite); spec.sprite.setPosition(spec.x, spec.y);
     // only the fox in reach: every other wild animal within 300 px is moved 2000 px away (test-only, so the fox is the one in reach)
     s.ffSpecimens.forEach((o) => { if (o !== spec && Math.hypot(o.sprite.x - spec.sprite.x, o.sprite.y - spec.sprite.y) < 300) { s.tweens.killTweensOf(o.sprite); o.sprite.setPosition(o.sprite.x + 2000, o.sprite.y); } });
     s.localBody.setPosition(spec.sprite.x + 50, spec.sprite.y);
     await new Promise((r) => setTimeout(r, 300));
     s.refreshFloraFaunaNear();
     for (let t = 0; t < 25 && !s.treatBubble; t++) await new Promise((r) => setTimeout(r, 100));
+    // READINESS (cycle 27): the hero was teleported, so the follow camera (lerp 0.15 per FRAME) is still gliding over: on a loaded box 300 ms is only a few
+    // frames, the fox and the bubble are then still off the view and the bubble's side was picked against that view. Wait for the camera to hold still (< 1 px a frame) for
+    // 6 game frames (a real walking hero never outruns it), then for the bubble's own 120 ms side refresh to run on the settled view.
+    const cam = s.cameras.main, loop = s.game.loop;
+    let still = 0, lastX = NaN, lastY = NaN, lastF = -1;
+    for (let t = 0; t < 400 && still < 6; t++) {
+      await new Promise((r) => requestAnimationFrame(() => r()));
+      if (loop.frame === lastF) continue; lastF = loop.frame;
+      still = (Math.abs(cam.scrollX - lastX) < 1 && Math.abs(cam.scrollY - lastY) < 1) ? still + 1 : 0; lastX = cam.scrollX; lastY = cam.scrollY;
+    }
+    const t0 = s.time.now;
+    for (let t = 0; t < 100 && s.treatBubble && !((s.treatBubble.sideAt || 0) > t0); t++) await new Promise((r) => setTimeout(r, 50));
     return !!s.treatBubble;
-  });
+  }, !!fresh);
   const treat = (page) => page.evaluate(() => {
     const s = window.__g.scene.getScene('Town'); const b = s.treatBubble; const t = document.getElementById('achievement-toast');
     const vis = (e) => !!e && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
@@ -336,7 +351,7 @@ const chipState = (page, id) => page.evaluate((cid) => {
     const db = await offlineStub(ctx);
     await seedTown(ctx, { name: 'ADMINcs', species: 'cat', frame: 0, lastSeenVersion: VERSION, animalHello: ALL, resources: { flowers: 2, fruit: 2 } }, { v: 1, dismissed: true, reached: true });
     const { page, errors } = await openTown(ctx);
-    const got = await nearFox(page);
+    const got = await nearFox(page, true);
     let t = await treat(page);
     check(`[62 ${tag}] a liked fox near the hero shows ONE treat bubble next to it (above, or the first clear side when the HUD covers above)`, got && t.bubble && t.bubble.id === 'fox' && (t.bubble.above || t.bubble.side > 0) && t.bubble.vis && t.bubble.inView && t.count === 1 && /^fft_treat_(flower|fruit)$/.test(t.bubble.key), JSON.stringify(t)); // cycle 15 G: the final art (mm-town-fauna bakeTreat) replaced the treat-bubble-* placeholder
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/cyc14-systems-treat-bubble-${tag}.jpg`, type: 'jpeg', quality: 75 });
@@ -385,7 +400,7 @@ const chipState = (page, id) => page.evaluate((cid) => {
     const db = await offlineStub(ctx);
     await seedTown(ctx, { name: 'ADMINcs', species: 'cat', frame: 0, lastSeenVersion: VERSION, animalHello: [2 ** 30 - 2, 2 ** 27 - 1], resources: { flowers: 2 } }, { v: 1, dismissed: true, reached: true });
     const { page, errors } = await openTown(ctx);
-    const got = await nearFox(page);
+    const got = await nearFox(page, true);
     await page.waitForTimeout(1500);
     const t = await treat(page);
     check('[62 unmet] a fox not met before gets no bubble (only its hello heart)', !got && !t.bubble && t.count === 0, JSON.stringify(t));

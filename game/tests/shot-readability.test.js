@@ -26,6 +26,7 @@ async function open(browser, q, opts) {
 // Put one Sniper at (dx, dy) from the player with its cooldown ready, step the enemies, count the bolts it fired.
 const shooter = (page, dx, dy, type) => page.evaluate(([dx, dy, type]) => {
   const a = window.__mm.arena, p = a.player; a.paused = true; p.iframes = 1e9;
+  a._wake(); // ID-51: a hero idle for 5 game s (a slow box, or a test between steps) rests and enemies stand down: this probe is about a hero in play, so it plays (the real input path)
   a.enemies.forEach((e) => { e.active = false; }); a.eBullets.forEach((b) => { b.active = false; });
   if (a.world) a._camStep(-1);
   const e = a.spawnEnemy(type || 'aimed', p.x + dx, p.y + dy); e.cd = 0; e.spdMul = 0; e.ax = e.x; e.ay = e.y;
@@ -55,7 +56,7 @@ const shooter = (page, dx, dy, type) => page.evaluate(([dx, dy, type]) => {
   check('world: a Sniper just below the view (inside the half-diagonal) does not fire either', !offY.on && offY.n === 0 && offY.dist < Math.hypot(view.W, view.H) / 2, JSON.stringify(offY));
   check('world: far off-screen Snipers and Bursters hold their fire', far.n === 0 && ring.n === 0, JSON.stringify([far, ring]));
   const back = await W.page.evaluate(() => { // walks onto the screen: fires within 0.2 s of becoming visible
-    const a = window.__mm.arena, p = a.player; a.paused = true;
+    const a = window.__mm.arena, p = a.player; a.paused = true; a._wake(); // ID-51: see shooter()
     a.enemies.forEach((e) => { e.active = false; }); a.eBullets.forEach((b) => { b.active = false; }); a._camStep(-1);
     const e = a.spawnEnemy('aimed', p.x + a.W / 2 + 120, p.y); e.cd = 0; e.spdMul = 0;
     for (let i = 0; i < 30; i++) a._updateEnemies(1 / 60);

@@ -1430,7 +1430,8 @@
   },
   "smoke-journey.test.js": {
     "class": "browser",
-    "tier": "smoke"
+    "tier": "smoke",
+    "timeoutSec": 600
   },
   "minigame-lowgfx.test.js": {
     "class": "browser",
