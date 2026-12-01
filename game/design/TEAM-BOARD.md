@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R49 Punk cast WIP (PR #121)
+2026-11-30 Punk cast: 3 strips /15 frames @10 once; guitar-axe raised for two charge beats, then directional release and recovery. Reposed existing original attack art, effects separate, retained palette and weapon grip, mapped opaque muzzle per frame. Native source 4x grid, PNG CRC/roundtrip, 5 distinct frames per direction, one connected silhouette, bounds and baseline 231 pass. Preview-cast.png inspected. WIP: charge poses use pixel reposing rather than independently redrawn anatomy, release resembles attack; 15/21 strips, 66 frames, roll/death remain. Full repository audit/run-all unavailable (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase changes.
+
 ### R49 Punk hit WIP (PR #121)
 2026-11-30 Punk hit pass: 3 new strips /6 frames, 2 @8 once, native 64 /256 export, baseline 231. Directional recoil then partial recovery; row-dependent head/shoulder lean and mild squash of original idle art, retains equipment and palette, grounded feet. Local indexed PNG CRC/encode-decode roundtrip, source 4x grid, unique frames, 12px minimum clearance, baseline and single connected silhouette pass. Preview-hit.png shows idle/recoil/recovery. Visual inspection: hit is a deformation of existing provisional art, not new hand-animated anatomy; arms/weapon motion limited. 12/21 strips, 51 frames; cast/roll/death remain. Full audit/run-all not run (git DNS); do not wire/merge. No gameplay, INDEX, tests or Firebase edits.
 

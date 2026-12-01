@@ -1,5 +1,5 @@
 {
-  "name": "R49 punk idle, walk, attack and hit WIP",
+  "name": "R49 punk idle, walk, attack, hit and cast WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -295,6 +295,129 @@
       },
       "native_cell": 64,
       "source": "original_idle_pixel_pose_rework"
+    },
+    {
+      "id": "punk_cast_down",
+      "category": "character",
+      "class": "punk",
+      "action": "cast",
+      "dir": "down",
+      "path": "characters/punk/punk_cast_down.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 58,
+          "y": 210
+        },
+        {
+          "x": 38,
+          "y": 106
+        },
+        {
+          "x": 50,
+          "y": 98
+        },
+        {
+          "x": 190,
+          "y": 198
+        },
+        {
+          "x": 62,
+          "y": 214
+        }
+      ]
+    },
+    {
+      "id": "punk_cast_up",
+      "category": "character",
+      "class": "punk",
+      "action": "cast",
+      "dir": "up",
+      "path": "characters/punk/punk_cast_up.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 206,
+          "y": 202
+        },
+        {
+          "x": 210,
+          "y": 82
+        },
+        {
+          "x": 198,
+          "y": 74
+        },
+        {
+          "x": 206,
+          "y": 142
+        },
+        {
+          "x": 202,
+          "y": 210
+        }
+      ]
+    },
+    {
+      "id": "punk_cast_right",
+      "category": "character",
+      "class": "punk",
+      "action": "cast",
+      "dir": "right",
+      "path": "characters/punk/punk_cast_right.png",
+      "frames": 5,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_attack_pose_rework",
+      "muzzle": [
+        {
+          "x": 74,
+          "y": 210
+        },
+        {
+          "x": 70,
+          "y": 78
+        },
+        {
+          "x": 82,
+          "y": 70
+        },
+        {
+          "x": 222,
+          "y": 158
+        },
+        {
+          "x": 102,
+          "y": 210
+        }
+      ]
     }
   ]
 }
