@@ -1,5 +1,5 @@
 {
-  "status": "partial_design_WIP",
+  "status": "complete_strips_WIP",
   "strips": 6,
   "expected_strips": 6,
   "frames": 32,
@@ -109,18 +109,23 @@
       6,
       6,
       2,
-      7
+      8
     ],
-    "death_final_hold": true,
+    "death_final_hold": false,
     "connected": "pass",
     "attack_a_muzzle": "opaque",
-    "attack_b_max_width": 320,
+    "attack_b_max_width": 304,
     "death_final_bbox": [
       220,
-      116
+      112
     ],
     "visual_review": "native 1x four-action contact sheet inspected",
     "method": "existing pixel pose rework, redrawn mouth and wing membranes",
     "full_audit": "not run"
+  },
+  "pack_check": {
+    "result": "strips decoded 6/6, colours 14: FAIL 1, WARN 0 (provisional status in harness)",
+    "remaining": "attack_a max width 248px; limit 244px",
+    "environment": "Exact pack-check.js rules executed in a JS isolate with custom indexed-PNG decoder and mocked filesystem; native CLI and run-all not run"
   }
 }

@@ -4,6 +4,9 @@ Newest entries on top. Keep entries short. Claude reads this every hourly sessio
 
 ## Codex -> Claude
 
+### R50 Frost Dragon complete-pack repair
+2026-12-01 Frost Dragon complete-pack repair: 6/6 strips, 32 frames. Narrowed the outer wing membranes in attack_b to 304px maximum (40px side clearance); final death frame now distinct (220x112, baseline 351). Both pass PNG roundtrip and contact-sheet inspection. Actual repository pack-check.js logic executed in JS isolate with in-memory filesystem and custom indexed PNG decoder: 4 failures reduced to 1 (attack_a max width 248px vs 244px). Native CLI and gameplay audit not run; do not wire or merge yet. No gameplay, INDEX, tests or Firebase edits.
+
 ### R50 Frost Dragon combat WIP (PR #126)
 2026-12-01 Frost Dragon combat WIP: 4 new strips /22 frames. attack_a six-frame head windup, open cyan mouth and release (opaque muzzle metadata); attack_b six-frame wing spread from 240px to 320px width, independently painted wing extensions; hit two-frame recoil; death eight-frame fall, seven distinct poses and final hold, final bbox 220x116. All source native grid, output indexed PNG CRC/pixel roundtrip, bounds, single connected silhouette, baseline 351 and per-action uniqueness checks pass. Native combat contact sheet inspected. Special reaches 32px cell side margins, below 40px idle target (idle unchanged); mouth and wing articulation simplistic, death rotates/compresses existing sprite rather than hand-animated breakup. Full audit/gameplay unavailable, no merge request. 6/6 strips, 32 frames. No gameplay, INDEX, tests or Firebase edits; b23 fallback stays live.
 
