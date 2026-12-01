@@ -1070,6 +1070,14 @@ art). Branch names `codex/<id>-<label>`, one item per branch (bosses: one boss p
 - Interim option for the owner (NOT done, a design call): alias each missing class onto the nearest existing art class until delivery.
 - Branches: `codex/r49-hero-punk`, `codex/r49-hero-gravetender`, `codex/r49-hero-trickster`, `codex/r49-hero-shadowpaw`.
 
+- STATUS 2026-12-01 (owner decision: keep the orb until delivery, NO interim alias). The four `codex/r49-hero-*` branches are merged as inert design-stage drafts: each
+  has only 6 of 21 strips (`<class>_{idle,walk}_{down,up,right}`) and its CODEX-TO-CLAUDE.md says do not wire. Claude wires a class only when ALL 21 strips + manifest +
+  `validation-report.json` + an `INDEX.json` batch exist (guard test `game/tests/cyc27-art-heroes.test.js` fails if a partial pack gets wired or aliased).
+  STILL TO DELIVER per class (15 strips, 3 directions each): `<class>_attack_{down,up,right}` 5 @12, `<class>_cast_{down,up,right}` 5 @10, `<class>_roll_{down,up,right}` 6 @12 loop,
+  `<class>_hit_{down,up,right}` 2 @8, `<class>_death_{down,up,right}` 6 @8; 256 cell, anchor (128,231); palette from `portrait_<class>`. Idle heights today: punk 156, gravetender 148,
+  trickster 140 (short: match about 148), shadowpaw 144.
+  Then Claude adds `{id:'r49-hero-<c>', classes:['<c>']}` to PACKS in `game/shared/mm-art.js` and `punk:'punk', graveTender:'gravetender', trickster:'trickster', shadowPaw:'shadowpaw'` to CLASS_MAP.
+
 ### R50 Extra bosses v2 (replaces b23, supersedes R08) - grade D, 8 bosses (priority 2)
 - Today: all 8 are one body (square torso, round fists, 2-dot face), 308-320 px wide in a 384 cell, drawn about 1.5x the tier bosses; attack_b bbox equals idle (no pose change).
 - Ids (keep): `lich_king`, `frost_dragon`, `hydra`, `void_maw`, `treant_elder`, `sand_titan`, `clockwork_golem`, `shadow_hydra`. Do them in THIS order (spawn exposure:
