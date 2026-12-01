@@ -2948,5 +2948,9 @@
   "cyc27-blast-realm.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc27-dust.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

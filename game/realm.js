@@ -252,6 +252,15 @@ const RM_FORGE_ON = !rmFlagOff('gear') && (rmFlag('forge') === '1' || (RM_FORGE_
 // is summed by MMGearStack.stack and the weapon power affixes are soft-capped over the WHOLE build (knee = the old per-item caps), so a forged affix or
 // the Dread pair boost is no longer trimmed to 0. ?stack=0 (or ?gear=0, or no mm-gear-stack.js) = the old path exactly. No save field is involved.
 const RM_STACK_ON = RM_GEAR_ON && !rmFlagOff('stack') && typeof MMGearStack !== 'undefined' && !!MMGearStack && typeof MMGearStack.stack === 'function';
+// cycle 27 (owner: "dust is the real wall"): the dust faucet (MMGearForge.faucetDust: boss / chest / dungeon / Trial / quest / mob-mote dust, see
+// beta/cycle27-dust.md). ?dust=0 turns it all off = today's behaviour exactly (dust only from salvage). It needs the forge (forgeOn) anyway, so the
+// Town page (no forge module) and ?forge=0 / ?gear=0 never pay it.
+const RM_DUST_ON = !rmFlagOff('dust');
+// the UTC day of the faucet's daily soft caps; ?qdate=YYYY-MM-DD only under ?test=1 (the same pin the daily quests use)
+function rmDustDay() {
+  try { const m = /[?&]qdate=(\d{4}-\d{2}-\d{2})(&|$)/.exec(location.search); if (m && /[?&]test=1(&|$)/.test(location.search)) return m[1]; } catch (e) { /* no location: today */ }
+  return new Date().toISOString().slice(0, 10);
+}
 // cycle 26 S (owner: 'En large bag size'): items you can carry (extras are sold for shards on pickup). 60 with stacking on (the Mad Maze Realm);
 // ?stack=0 and the Town page (no mm-gear-stack.js) keep 24 exactly. Overflow past 24 is mirrored in `realmBag` (rmBagKeepOf) so an older 24-slot tab cannot lose it.
 const RM_BACKPACK = RM_STACK_ON ? 60 : RM_BACKPACK_OLD;
@@ -609,6 +618,7 @@ function rmCleanSave(s) {
   // gv / gp only when present (a save without them stays byte-identical); garbage becomes the defaults. gv is also set once any tiered item exists.
   if (s.gv === 1 || out.items.some((x) => x.t)) out.gv = 1;
   if (s.dust !== undefined) out.dust = rmCleanCount(s.dust); // GW forge dust: only when present (old saves stay byte-identical); corrupt -> 0
+  if (s.dd && typeof s.dd === 'object' && !Array.isArray(s.dd) && typeof s.dd.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.dd.d)) { const t = Math.min(rmCleanCount(s.dd.t), 999), g = Math.min(rmCleanCount(s.dd.g), 999); out.dd = { d: s.dd.d, t, g }; } // cycle 27: dust faucet daily counters (Trial runs / dungeon bosses paid today), additive, only when set
   if (s.gp !== undefined) { const gp = s.gp && typeof s.gp === 'object' && !Array.isArray(s.gp) ? s.gp : {}; out.gp = { b: Math.min(rmCleanCount(gp.b), 9999), d: Math.min(rmCleanCount(gp.d), 9999) }; }
   if (Array.isArray(s.gc)) { const g = RM_GC_IDS.filter((id) => s.gc.indexOf(id) >= 0); if (g.length) out.gc = g; } // cycle 25 D: the gear tips already shown (additive, only when set; unknown ids dropped)
   if (s.firstEndSeen === 1) out.firstEndSeen = 1; // cycle 10 S (ID-55): the first-session ending card was shown (additive, only when set; anything else = absent)
@@ -863,6 +873,7 @@ function rmMergeSave(mine, stored, opts) {
   }
   if (a.build1Ask || b.build1Ask) out.build1Ask = Math.max(a.build1Ask || 0, b.build1Ask || 0); // ID-64: the card's put-off count only grows
   if (a.dust !== undefined || b.dust !== undefined) { const ad = a.dust || 0; const bs = Number.isFinite(opts.baseDust) ? opts.baseDust : ad; const bd = b.dust !== undefined ? b.dust : (a.dust !== undefined ? bs : 0); out.dust = Math.max(0, bd + (ad - bs)); } // three-way like shards. SV1: a stored save WITHOUT the key was rewritten by a pre-535faf6 tab (a modern cleaner keeps `dust: 0`), so it says nothing about dust: read it as unchanged (the base), never as 0
+  if (a.dd || b.dd) { const x = a.dd, y = b.dd; out.dd = !y ? x : !x ? y : x.d > y.d ? x : y.d > x.d ? y : { d: x.d, t: Math.max(x.t, y.t), g: Math.max(x.g, y.g) }; } // cycle 27: the newer day wins, the same day keeps the larger counters (a tab can only have paid MORE)
   if (a.gp || b.gp) { const ga = a.gp || { b: 0, d: 0 }, gb = b.gp || { b: 0, d: 0 }; const bs = opts.baseGp; // storage's gp at this tab's last sync: three-way like shards, so an in-tab reset / increment survives while another tab's change is added
     out.gp = bs ? { b: Math.max(0, gb.b + (ga.b - bs.b)), d: Math.max(0, gb.d + (ga.d - bs.d)) } : { b: Math.max(ga.b, gb.b), d: Math.max(ga.d, gb.d) }; }
   return rmCleanSave(out);
@@ -917,7 +928,7 @@ class RealmArena {
     this._pipCache = undefined; this._heroScale = undefined; this._wsO = undefined; this._heroAtkSeen = undefined; this._rzAt = undefined; this._rzRaf = undefined; this.lastDmgSrc = undefined; this._wReach = undefined; this.deadT = undefined; this.dmgTxtSkipped = undefined;
     this._spG = undefined; this._spX = undefined; this._spY = undefined; this._spR = undefined; this._spOk = undefined; this._spOut = undefined; this._spD = undefined; this._spF = undefined; this.splashN = undefined; this.lastSplash = undefined; this._spFxO = undefined;
     this.splashArtN = undefined; this._spTxtT = undefined; this._spRings = undefined; this.splashRingN = undefined; this._spCache = undefined; this._gHurtT = undefined; this._cacheKAt = undefined; this._shopDom = undefined; this._shopMsg = undefined; this.lastLoss = undefined;
-    this._deathZone = undefined; this._fullToastAt = undefined; this.lastFullToast = undefined; this.lastFullSale = undefined; this._fShortTimer = undefined; this._tgCodes = undefined; this.panel = undefined; this._forgeUid = undefined; this._msOn = undefined; this._msSel = undefined; this._msAsk = undefined; this._focusReturn = undefined; this._curHid = undefined; this._lastRestored = undefined; this._gcSig = undefined; this._gcCtx = undefined; this._gcLive = undefined; this._uiCalm = undefined; this._armTs = undefined; this._forgeArmUntil = undefined;
+    this._deathZone = undefined; this._fullToastAt = undefined; this.lastFullToast = undefined; this.lastFullSale = undefined; this.lastDust = undefined; this._fShortTimer = undefined; this._tgCodes = undefined; this.panel = undefined; this._forgeUid = undefined; this._msOn = undefined; this._msSel = undefined; this._msAsk = undefined; this._focusReturn = undefined; this._curHid = undefined; this._lastRestored = undefined; this._gcSig = undefined; this._gcCtx = undefined; this._gcLive = undefined; this._uiCalm = undefined; this._armTs = undefined; this._forgeArmUntil = undefined;
     this._forgeSalYesUntil = undefined; this._forgeAsk = undefined; this._forgeChainAt = undefined; this._bpTabName = undefined; this._bpHoverUid = undefined; this._bpDeltaUid = undefined; this._bpStatsOpen = undefined; this._relicOpen = undefined; this._cmpOnUid = undefined; this._floorPatterns = undefined;
     this._fx = null; this._fxPool = null; this._fxDraws = 0; // optional one-shot effect art (setFxArt)
     this.heroProfile = null; // setHeroProfile
@@ -5434,6 +5445,33 @@ class RealmArena {
   // Off with ?gear=0, without mm-gear-forge.js or while the GW gate is closed (RM_FORGE_ON: on by default since P2; ?forge=0 closes it): no Forge section,
   // nothing creates `dust` / `f`, and the ones already saved are kept (a forged `f` still counts in the stats).
   forgeOn() { return RM_GEAR_ON && RM_FORGE_ON && typeof MMGearForge !== 'undefined' && !!MMGearForge && typeof MMGearForge.salvage === 'function' && !(this.team && this.team.isPvp); }
+  // ---------- cycle 27: the dust faucet ----------
+  // dustFaucetOn() -> the faucet pays here (forge on, ?dust=0 not given, a forge module that has the table).
+  dustFaucetOn() { return RM_DUST_ON && this.forgeOn() && typeof MMGearForge.faucetDust === 'function'; }
+  // grantDust(kind, i, o) -> the dust paid (0 = off / unknown kind). kind / i / o as MMGearForge.faucetDust. The daily soft caps live in the additive save key
+  // `dd` ({ d: UTC day, t: Trial runs paid, g: dungeon bosses paid }): 'dboss' counts itself here, a Trial run is counted by dustBump('trial') when it starts.
+  // The caller saves (a kill path uses saveSoon). A balance above RM_WALLET_MAX is clipped, with a note, by the next write (_walletClip).
+  grantDust(kind, i, o) {
+    if (!this.dustFaucetOn()) return 0;
+    const sv = this.save; if (!sv) return 0;
+    const day = rmDustDay(); const dd = sv.dd && sv.dd.d === day ? sv.dd : { d: day, t: 0, g: 0 };
+    const opts = Object.assign({}, o);
+    if (kind === 'dboss') opts.done = dd.g; else if ((kind === 'trialStep' || kind === 'trialDone') && !Number.isFinite(opts.done)) opts.done = dd.t;
+    let n = 0; try { n = MMGearForge.faucetDust(kind, i, opts); } catch (e) { n = 0; }
+    if (!(n > 0)) return 0;
+    sv.dust = (sv.dust || 0) + n;
+    if (kind === 'dboss') { dd.g = Math.min(999, dd.g + 1); sv.dd = dd; }
+    this.lastDust = { kind, n, done: opts.done };
+    if (this.player) this._floatText(this.player.x, this.player.y - 58, `+${n} ✨`, '#d9b8ff');
+    return n;
+  }
+  // dustDone(kind) -> how many 'trial' runs / 'dboss' clears were paid today (the Trial reads it at the start of a run, so leaving mid-run never resets it).
+  dustDone(kind) { const sv = this.save; const day = rmDustDay(); const dd = sv && sv.dd && sv.dd.d === day ? sv.dd : null; return dd ? (kind === 'trial' ? dd.t : dd.g) : 0; }
+  dustBump(kind) { // one Trial run started today (dd.t + 1)
+    const sv = this.save; if (!sv || kind !== 'trial' || !this.dustFaucetOn()) return;
+    const day = rmDustDay(); const dd = sv.dd && sv.dd.d === day ? sv.dd : { d: day, t: 0, g: 0 };
+    dd.t = Math.min(999, dd.t + 1); sv.dd = dd;
+  }
   // cycle 25: what replacing forged perk `index` throws away: { l, dust, shards } (its level and what levels 1 -> l cost at this item's tier and rarity),
   // or null when the perk is level 1 / not a levelled weapon perk. Replace never refunds levels (MMGearForge.replacePerk starts the new perk at Lv 1).
   forgeLevelLoss(uid, index) {
