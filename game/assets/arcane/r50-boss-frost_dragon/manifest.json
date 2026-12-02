@@ -1,0 +1,152 @@
+{
+  "name": "R50 Frost Dragon complete six-action provisional pack",
+  "frame_size": 384,
+  "assets": [
+    {
+      "id": "frost_dragon_idle_down",
+      "category": "boss",
+      "boss": "frost_dragon",
+      "class": "frost_dragon",
+      "action": "idle",
+      "dir": "down",
+      "path": "bosses/frost_dragon/frost_dragon_idle_down.png",
+      "frames": 4,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 6,
+      "loop": true,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_code_rasterized_concept"
+    },
+    {
+      "id": "frost_dragon_move_down",
+      "category": "boss",
+      "boss": "frost_dragon",
+      "class": "frost_dragon",
+      "action": "move",
+      "dir": "down",
+      "path": "bosses/frost_dragon/frost_dragon_move_down.png",
+      "frames": 6,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 10,
+      "loop": true,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_idle_art_with_articulated_foreleg_pose"
+    },
+    {
+      "id": "frost_dragon_attack_a_down",
+      "category": "boss",
+      "boss": "frost_dragon",
+      "class": "frost_dragon",
+      "action": "attack_a",
+      "dir": "down",
+      "path": "bosses/frost_dragon/frost_dragon_attack_a_down.png",
+      "frames": 6,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_idle_pose_rework",
+      "muzzle": [
+        {
+          "x": 174,
+          "y": 210
+        },
+        {
+          "x": 162,
+          "y": 198
+        },
+        {
+          "x": 150,
+          "y": 202
+        },
+        {
+          "x": 186,
+          "y": 234
+        },
+        {
+          "x": 182,
+          "y": 234
+        },
+        {
+          "x": 178,
+          "y": 214
+        }
+      ]
+    },
+    {
+      "id": "frost_dragon_attack_b_down",
+      "category": "boss",
+      "boss": "frost_dragon",
+      "class": "frost_dragon",
+      "action": "attack_b",
+      "dir": "down",
+      "path": "bosses/frost_dragon/frost_dragon_attack_b_down.png",
+      "frames": 6,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_idle_pose_rework"
+    },
+    {
+      "id": "frost_dragon_hit_down",
+      "category": "boss",
+      "boss": "frost_dragon",
+      "class": "frost_dragon",
+      "action": "hit",
+      "dir": "down",
+      "path": "bosses/frost_dragon/frost_dragon_hit_down.png",
+      "frames": 2,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 12,
+      "loop": false,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_idle_pose_rework"
+    },
+    {
+      "id": "frost_dragon_death_down",
+      "category": "boss",
+      "boss": "frost_dragon",
+      "class": "frost_dragon",
+      "action": "death",
+      "dir": "down",
+      "path": "bosses/frost_dragon/frost_dragon_death_down.png",
+      "frames": 8,
+      "frame_w": 384,
+      "frame_h": 384,
+      "fps": 10,
+      "loop": false,
+      "anchor": {
+        "x": 192,
+        "y": 350
+      },
+      "native_cell": 96,
+      "source": "original_idle_pose_rework"
+    }
+  ]
+}

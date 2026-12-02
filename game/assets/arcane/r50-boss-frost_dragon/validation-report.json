@@ -1,0 +1,132 @@
+{
+  "status": "provisional",
+  "strips": 6,
+  "expected_strips": 6,
+  "frames": 32,
+  "anchor": [
+    192,
+    350
+  ],
+  "idle_bbox_px": [
+    [
+      240,
+      224
+    ],
+    [
+      240,
+      228
+    ],
+    [
+      240,
+      232
+    ],
+    [
+      240,
+      228
+    ]
+  ],
+  "lowest_opaque_row": 351,
+  "native_cell": 96,
+  "export_cell": 384,
+  "source_unique": true,
+  "connected": true,
+  "hard_alpha": true,
+  "grid_4x": "by construction",
+  "png_crc_and_fixed_deflate_roundtrip": "pass",
+  "visual_review": "2x native contact sheet inspected; b07 Inferno Wyrm separately viewed",
+  "repository_audit": "not run",
+  "remote_decode": "pending",
+  "gameplay_review": "pending",
+  "move": {
+    "new_strips": 1,
+    "new_frames": 6,
+    "baseline": 351,
+    "anchor": [
+      192,
+      350
+    ],
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "six unique frames",
+    "single_component": "pass",
+    "bbox_px": [
+      [
+        240,
+        224
+      ],
+      [
+        240,
+        228
+      ],
+      [
+        240,
+        232
+      ],
+      [
+        240,
+        228
+      ],
+      [
+        240,
+        232
+      ],
+      [
+        240,
+        228
+      ]
+    ],
+    "left_foot_lowest_px": [
+      351,
+      351,
+      339,
+      331,
+      343,
+      351
+    ],
+    "right_foot_lowest_px": [
+      339,
+      347,
+      351,
+      351,
+      351,
+      331
+    ],
+    "visual_review": "2x native contact sheet inspected",
+    "method": "alternate distal foreleg shortening and lateral shift; reuse idle head/wing/tail movement",
+    "full_audit": "not run"
+  },
+  "combat": {
+    "new_strips": 4,
+    "new_frames": 22,
+    "baseline": 351,
+    "anchor": [
+      192,
+      350
+    ],
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "unique_frames": [
+      6,
+      6,
+      2,
+      8
+    ],
+    "death_final_hold": false,
+    "connected": "pass",
+    "attack_a_muzzle": "opaque",
+    "attack_b_max_width": 304,
+    "death_final_bbox": [
+      220,
+      112
+    ],
+    "visual_review": "native 1x four-action contact sheet inspected",
+    "method": "existing pixel pose rework, redrawn mouth and wing membranes",
+    "full_audit": "not run",
+    "attack_a_max_width": 244
+  },
+  "pack_check": {
+    "result": "pack-check game/assets/arcane/r50-boss-frost_dragon [boss frost_dragon] strips decoded 6/6, colours 14: FAIL 0, WARN 0",
+    "rows": [],
+    "environment": "Exact pack-check.js rules and lookCell executed in JS isolate with CRC-verified custom indexed PNG decoder and mocked filesystem; native CLI and run-all not run"
+  }
+}
