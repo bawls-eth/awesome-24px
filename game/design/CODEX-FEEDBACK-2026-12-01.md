@@ -226,3 +226,27 @@ node game/tools/art-audit/run.js
 # 3) in-place redraws: your new colours must be in the host batch palette.json (puffwool / pebble-tortle / frostfox)
 ```
 Report in the board entry the literal first line of each `pack-check` output (strips decoded n/21, colours, FAIL / WARN counts).
+
+## 9. Cycle 28 intake (2026-12-02): verdicts per pack (Claude art-integration)
+Tools: `pack-check.js`, `run.js` (0 blockers; the 2 needs-redo rows are the old b12r props, not yours), our own frame-by-frame contact sheets (`game/design/beta/img/cyc28-art-*.jpg`). Full numbers: `game/design/beta/cycle28-art.md`.
+
+| pack | verdict | what happens |
+|---|---|---|
+| `r50-boss-frost_dragon` | **ACCEPTED, WIRED** | pack-check FAIL 0 / WARN 0; INDEX batch added after b23 so it overrides only frost_dragon; hit radius re-measured 72 -> 52 (smaller body) |
+| `r49-hero-gravetender` | **HELD (not wired)**, 2 redo items | see below |
+| `r49-hero-punk`, `r49-hero-trickster`, `r49-hero-shadowpaw` | inert drafts merged, not wired | pack-check FAIL 7 / 8 / 3 (below) |
+| `r50-boss-lich_king` | not delivered complete | pack-check FAIL 1 (`lich_king_death_down`: 7 distinct poses of 8) |
+
+### gravetender (r49-hero-gravetender, tip 9544413): pack-check FAIL 0, WARN 1, but two defects found on the contact sheet
+1. **Back view is the front with the face filled in.** `gravetender_idle_up` is 66-67 % pixel-identical to `idle_down` in the same cell (72 % of shared pixels by the checker; required < 45 %, accepted heroes 5-29 %). `walk_up` 64 %. The hood back has a seam, but the pauldrons, belt, the yellow chest/belt buckle dot, lantern and shovel blade are the same pixels as the front (lantern and shovel only swapped sides). Redraw: the back of the hood/cape with a clear back silhouette, no chest buckle, a strap/bag across the back, different pauldron shading.
+2. **Weapon does not stay in one hand / one shape in the down view.** `gravetender_attack_down` frames 0,1,4 hold a shovel-flail on the viewer-left hand; frame 2 shows a low-left ring head with no shaft, frame 3 shows the weapon as a ring/crescent on the viewer-RIGHT hand. Same in `gravetender_cast_down` frame 3. `attack_up` / `attack_right` keep one side. Required: the same weapon (shaft + head) in the same hand in every attack and cast frame.
+Everything else passed: 21 strips, frames/fps/loop per spec, 256 cell, anchor (128,231), stand height 148/148/148 (idle 144-152 bob), hard alpha, walk legs alternate, roll tumbles in 6 distinct frames, death in 5 clear beats (stagger, fall, flop, slide, settled flat), hit 2 frames.
+
+### Drafts merged inert (the three newer -attack WIP branches)
+- punk: FAIL 7: death_{down,up,right} 5 distinct of 6 (need 6); idle_{down,up,right} stand height 156 (148 +-4); attack_down width +11 % (need >= +12 % or +8 % height). WARN: idle_up 77 % identical to front.
+- trickster: FAIL 8: death_* 5 of 6 distinct; idle_* height 140; **idle_up colour-identical on 97 % (a front copy)**; attack_right +4 % width. WARN palette 2/3.
+- shadowpaw: FAIL 3: death_* 5 of 6 distinct. WARN: idle_up 85 % identical, palette 2/3.
+- All three validation-report.json still say `partial_design_WIP`.
+
+### Guard test
+`game/tests/cyc27-art-heroes.test.js` counted only files, so the merged drafts (21 files each) flipped it into "must be wired". It now has an explicit HELD list: a held class must stay unwired, un-aliased and out of INDEX.json, and this section must name its pack. Remove a class from HELD the day its pack passes, and the full 'complete -> wired + listed' requirement applies again.

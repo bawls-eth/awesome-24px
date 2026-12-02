@@ -2925,6 +2925,10 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc28-art-frost-dragon.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
   "cyc27-hitbox-coverage.test.js": {
     "class": "browser",
     "tier": "full"

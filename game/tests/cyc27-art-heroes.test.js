@@ -11,6 +11,11 @@ function check(name, cond, extra = '') { console.log((cond ? 'PASS ' : 'FAIL ') 
 
 const CLASSES = { punk: 'punk', graveTender: 'gravetender', trickster: 'trickster', shadowPaw: 'shadowpaw' };
 const ACTIONS = ['idle', 'walk', 'attack', 'cast', 'roll', 'hit', 'death'], DIRS = ['down', 'up', 'right'];
+// Cycle 28: a pack with 21 files is not automatically accepted (the three '-attack' WIP merges also hold 21 files). A class is listed in HELD only while
+// game/design/CODEX-FEEDBACK-2026-12-01.md carries a dated cycle-28 hold for its pack (exact failures); a held class must stay unwired, un-aliased and out of
+// INDEX.json (inert draft). To wire a class, fix the pack, then delete it from HELD here: the full 'complete -> wired + listed' requirement applies again.
+const HELD = { punk: 1, graveTender: 1, trickster: 1, shadowPaw: 1 };
+const FEEDBACK = fs.readFileSync(path.join(__dirname, '..', 'design', 'CODEX-FEEDBACK-2026-12-01.md'), 'utf8');
 const index = JSON.parse(fs.readFileSync(path.join(ARC, 'INDEX.json'), 'utf8'));
 const indexText = JSON.stringify(index);
 
@@ -21,7 +26,10 @@ for (const mm of Object.keys(CLASSES)) {
   for (const a of ACTIONS) for (const d of DIRS) if (!have.includes(art + '_' + a + '_' + d + '.png')) missing.push(art + '_' + a + '_' + d);
   const complete = missing.length === 0;
   const mapped = MMArt.artClassFor(mm);
-  if (complete) {
+  if (HELD[mm]) {
+    check(mm + ': held back (cycle-28 hold documented for ' + pack + ') -> not wired, not aliased, not in INDEX.json', mapped === null && indexText.indexOf(pack) < 0, 'got ' + mapped);
+    check(mm + ': the hold is written in CODEX-FEEDBACK-2026-12-01.md (section "Cycle 28 intake" names ' + pack + ')', /Cycle 28 intake/.test(FEEDBACK) && FEEDBACK.slice(FEEDBACK.indexOf('Cycle 28 intake')).indexOf(pack) >= 0);
+  } else if (complete) {
     check(mm + ': pack complete -> CLASS_MAP maps it to its own art id', mapped === art, 'got ' + mapped);
     check(mm + ': pack complete -> listed in INDEX.json', indexText.indexOf(pack) >= 0);
   } else {

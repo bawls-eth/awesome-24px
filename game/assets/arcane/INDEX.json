@@ -951,6 +951,17 @@
       "source": "codex",
       "branch": "codex/t05-spike",
       "note": "Base 39 frames; palette variants pending; WIP audit not run"
+    },
+    {
+      "id": "r50-boss-frost_dragon",
+      "label": "Frost Dragon remake (boss, 6 strips, down only)",
+      "path": "assets/arcane/r50-boss-frost_dragon",
+      "manifest": "assets/arcane/r50-boss-frost_dragon/manifest.json",
+      "files": 6,
+      "status": "provisional",
+      "source": "codex",
+      "branch": "codex/r50-boss-frost_dragon",
+      "note": "Cycle 28 intake: pack-check FAIL 0 / WARN 0, all six strips idle/move/attack_a/attack_b/hit/death present. Listed AFTER b23-bosses-extra so it overrides ONLY frost_dragon (same strip names; ArtSet.merge is last-wins). Native audit pending."
     }
   ]
 }

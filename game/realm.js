@@ -30,12 +30,12 @@ const RM_DV_MIN = 0.5, RM_DV_FILL = 0.6, RM_DV_ZOOM_MAX = 2; // dungeon view (PL
 const RM_PLAYER = { speed: 235, r: 11, hp: 100, fireRate: 7.5, bulletSpeed: 580, bulletLife: 0.85, dmg: 1, iframes: 0.5 };
 // Cycle 27 fix B (B3-01, B3-02): bolt hit radius per art id, only for the 14 creatures and 12 bosses whose drawn body is far wider than the type's generic circle
 // (generic = 1.3 x type radius + 2: spiral 25, aimed 19, ring 22, boss 47). Each value is the radius that leaves <= 13 % of the drawn opaque pixels outside the
-// circle (game/tests/cyc27-hitbox-coverage.test.js measures it). Player bolts / AoE / lobs / bones only: the hero's hurt circle and every enemy-bullet rule are unchanged.
+// circle (game/tests/cyc27-hitbox-coverage.test.js measures it). Cycle 28: frost_dragon 72 -> 52, the r50 remake body is smaller (8.7k drawn px vs 14.1k; 52 leaves 10.9 % outside). Player bolts / AoE / lobs / bones only: the hero's hurt circle and every enemy-bullet rule are unchanged.
 const RM_HIT_R = Object.assign(Object.create(null), {
   wind_sprite: 59, harpy: 47, wraith_knight: 48, water_elemental: 37, thorn_vine: 41, fire_elemental: 34, giant_spider_queen: 37,
   puffcap: 26, crab_giant: 40, ghoul: 39, ogre: 39, stone_golem: 29, minotaur: 45, golem_lava: 42,
   bone_colossus: 54, inferno_wyrm: 59, crystal_titan: 56, mire_queen: 50,
-  lich_king: 73, hydra: 73, treant_elder: 74, sand_titan: 68, frost_dragon: 72, shadow_hydra: 77, clockwork_golem: 68, void_maw: 70
+  lich_king: 73, hydra: 73, treant_elder: 74, sand_titan: 68, frost_dragon: 52, shadow_hydra: 77, clockwork_golem: 68, void_maw: 70
 });
 const RM_ENEMIES = {
   spiral: { name: 'Whirler', hp: 16, r: 17, shards: 3, color: '#b36bff', speed: 22 },
