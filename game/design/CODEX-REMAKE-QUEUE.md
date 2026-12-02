@@ -1450,3 +1450,19 @@ T17 hawk v3 PARTIAL WIP on existing PR #79. Three strips, seven frames (six revi
 
 ## t17-hawk V4
 2026-11-29 hawk V4 targeted front-flight refinement: f1/f2 pixel-identical to V3, f3/f4 reshaped using tapered wings and separated primary tips. Same master owl reference and Town 2x2 alpha occupancy rule (>=2 opaque source pixels): f3 IoU 0.653 -> 0.460, f4 0.558 -> 0.461; both below 0.55. Original color ramp, IDs, cell, timing and anchor unchanged. Four native and baked frames distinct, no edge contact, 4x indexed export local pixel roundtrip passed. preview-hawk-v4.png rows V3, V4, owl at native size on grass. Caveat: f3 is a narrow raised-wing pose and f4 a lowered stroke; continuity and feather mass need live review. Full three-background comparison, repository art audit, tests and remote decode not run. WIP; no gameplay, INDEX, tests or Firebase edits.
+
+
+## R49 Gravetender roll WIP
+2026-11-30 Gravetender roll: 3 strips /18 frames, 6 @12 loop, 64 native /256 export. Tuck, rotate through inverted pose, uncoil, recover. Existing recoil art compressed/rotated on native grid; no independently drawn limb tuck, front/rear are screen-plane tumbles rather than true depth motion. Gear retained. Native source 4x grid, PNG CRC/roundtrip, six distinct frames, single connected silhouette, clearance and baseline 231 pass. Preview-roll.png inspected. 18/21 strips, 84 frames, death remains. Full repository audit/run-all not run (git DNS). Draft, do not wire/merge; no gameplay, INDEX, tests or Firebase edits.
+
+
+## R49 Gravetender death WIP
+2026-12-01 Gravetender death: 3 strips /18 frames, 6 @8 once, 64 native /256 export. Recoil, stagger, tip, land, settle and final prone hold; five distinct poses and intentional identical last frame. Existing original recoil pixels progressively rotated and compressed, not independently redrawn anatomy; equipment remains attached, front/rear are screen-plane falls. Native source 4x grid, PNG CRC/roundtrip, connectivity, clearance and baseline 231 pass. Preview-death.png inspected. 21/21 action strips, 102 frames; art remains provisional, reference comparison/full repository audit and gameplay review pending. Do not wire or merge; no gameplay, INDEX, tests or Firebase edits.
+
+
+## R49 Gravetender full-pack repair
+2026-12-01 Gravetender complete-pack repair: all 21 required strips /102 frames already present. Repaired three duplicate death holds with a distinct one-native-row settling pose, retaining low prone shape and baseline. All revised death strips source-grid and output CRC/pixel roundtrip, six unique frames and final connectivity pass; preview reviewed. Standing height 148 in all directions per earlier measurements. Full native pack-check blocked by DNS and connector call limit; no merge request yet. Next: run pack-check on whole pack, visual reference comparison; no game code, tests, INDEX or Firebase changes.
+
+
+## R49 Gravetender full-pack check
+2026-12-01 Gravetender complete pack: all 21/21 strips and 102 frames present. All decoded via two overlapping 12-strip invocations of repository pack-check.js with alternate PNG decoder: each reports nine expected omitted strips and no other failures; all 21 uniquely covered, 13 colors, 3/3 portrait colors, 148px standing. One shared WARN: back view 72% color-identical; visual inspection still required. Final death holds repaired. Claude can run native pack-check and review the entire pack now independently. Native CLI/full run-all unavailable; artwork provisional, no merge or gameplay changes. Owner requests batches of five complete packs, not individual actions; release each complete pack for review as it clears checks.

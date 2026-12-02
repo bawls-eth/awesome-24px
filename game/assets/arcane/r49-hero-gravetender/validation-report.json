@@ -1,8 +1,8 @@
 {
-  "status": "partial_design_WIP",
-  "strips": 15,
+  "status": "provisional",
+  "strips": 21,
   "expected_strips": 21,
-  "frames": 66,
+  "frames": 102,
   "frame0_heights": [
     148,
     148,
@@ -64,5 +64,95 @@
     "visual_review": "2x native contact sheet inspected",
     "method": "reposed existing attack art; raised charge and held beat, release, recovery",
     "full_audit": "not run"
+  },
+  "roll": {
+    "new_strips": 3,
+    "new_frames": 18,
+    "baseline": 231,
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "pass",
+    "connected": "pass",
+    "min_margin_px": 12,
+    "visual_review": "native 2x contact sheet inspected",
+    "method": "compressed and rotated original recoil pose",
+    "full_audit": "not run"
+  },
+  "death": {
+    "new_strips": 3,
+    "new_frames": 18,
+    "baseline": 231,
+    "crc_and_indexed_roundtrip": "pass",
+    "source_grid": "pass",
+    "distinct": "six unique frames; final one-native-row settling",
+    "connected": "pass",
+    "min_margin_px": 12,
+    "visual_review": "native 2x contact sheet inspected",
+    "method": "progressive rotation and compression of existing recoil pose",
+    "full_audit": "not run",
+    "settle_checks": [
+      {
+        "id": "gravetender_death_down",
+        "unique": 6,
+        "baseline": 231,
+        "final_bbox": [
+          132,
+          64
+        ]
+      },
+      {
+        "id": "gravetender_death_up",
+        "unique": 6,
+        "baseline": 231,
+        "final_bbox": [
+          132,
+          64
+        ]
+      },
+      {
+        "id": "gravetender_death_right",
+        "unique": 6,
+        "baseline": 231,
+        "final_bbox": [
+          132,
+          40
+        ]
+      }
+    ]
+  },
+  "standing_heights": {
+    "down": 148,
+    "up": 148,
+    "right": 148
+  },
+  "pack_check": {
+    "result": "21/21 unique strips decoded across two overlapping 12-strip adapted pack-check runs; no failures among checked strips; one shared warning (back view 72% identical); 13 colors; 3/3 dominant portrait colors matched",
+    "partitions": [
+      {
+        "actions": [
+          "idle",
+          "walk",
+          "attack",
+          "hit"
+        ],
+        "decoded": 12,
+        "expected_omissions": 9,
+        "other_failures": 0,
+        "warnings": 1
+      },
+      {
+        "actions": [
+          "idle",
+          "cast",
+          "roll",
+          "death"
+        ],
+        "decoded": 12,
+        "expected_omissions": 9,
+        "other_failures": 0,
+        "warnings": 1
+      }
+    ],
+    "environment": "Exact repository pack-check.js rules in JS isolate with in-memory filesystem and custom CRC-verifying PNG decoder; 3 idle strips checked in both runs; native CLI and run-all not run"
   }
 }
