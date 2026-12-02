@@ -44,7 +44,7 @@ const VIEWPORTS = [
   { id: '160x284', w: 160, h: 284, touch: true }
 ];
 // EXTRA_VPS=<id> adds an opt-in viewport from this list (none right now; park a new size here until its offenders are fixed).
-const EXTRA_VIEWPORTS = [];
+const EXTRA_VIEWPORTS = [{ id: '844x390', w: 844, h: 390, touch: true }, { id: '1280x720', w: 1280, h: 720, touch: false }]; // cycle 28 ui: landscape phone and laptop, opt-in
 EXTRA_VIEWPORTS.filter((v) => new Set((process.env.EXTRA_VPS || '').split(',')).has(v.id)).forEach((v) => VIEWPORTS.push(v));
 const PROFILE = { v: 1, heroes: [{ id: 'h1', name: 'Fern', cls: 'druid', level: 7, xp: 10, items: [] }], stash: [], fame: 0, mode: 'classic', hall: [] };
 const SEED = {
@@ -95,7 +95,7 @@ const AUDIT = () => {
     }
     return parts.join(' > ');
   };
-  const vw = innerWidth, vh = innerHeight;
+  const vw = innerWidth, vh = innerHeight, de0 = document.documentElement; // cycle 28 ui: the window is the whole page height (was top < 4000, which hid the Lantern's Stash slots lower down)
   const hidden = (e) => {
     for (let n = e; n && n.nodeType === 1; n = n.parentElement) {
       const cs = getComputedStyle(n);
@@ -104,7 +104,7 @@ const AUDIT = () => {
     }
     return false;
   };
-  const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !hidden(e) && r.right > 0 && r.bottom > 0 && r.left < vw + 400 && r.top < 4000; };
+  const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !hidden(e) && r.right > 0 && r.bottom > 0 && r.left < vw + 400 && r.top < Math.max(de0.scrollHeight, document.body ? document.body.scrollHeight : 0) + vh; };
   const FOCUSABLE = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[tabindex]:not([tabindex="-1"])';
   const inter = [...document.querySelectorAll(FOCUSABLE)].filter((e) => !e.disabled && shown(e));
   const isInlineLink = (e) => e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.parentElement && /^(P|LI|SPAN|DIV|SMALL)$/.test(e.parentElement.tagName) && [...e.parentElement.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim().length > 3);

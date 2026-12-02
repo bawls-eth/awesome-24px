@@ -451,6 +451,13 @@ body.mm-hud-big #rw-nexus .nx-talk, body.mm-hud-big #rw-nexus .nx-stall { font-s
 body.mm-hud-big #realm-leave-btn { font-size: calc(12px * var(--mm-hud-scale, 1)); }
 html body.mm-hud-big #realm-abilities .realm-ab .nm { font-size: min(16px, calc(12px * var(--mm-hud-scale, 1))); } /* also beats realm-8bit.css's fixed 12 px */
 body.mm-hud-big a#mm-daily-btn { font-size: calc(14px * var(--mm-hud-scale, 1)); }
+/* cycle 28 ui: the standing HUD glyphs (the menu / aim / map button icons, the ability icons and the focus button) stayed at 18-22 px at hudScale 1.5, so the
+   text-150 probe saw the dungeon page only x1.20 (hp / xp / level already scale through the zoom above). They grow with the setting now; the 44 px buttons
+   and their positions stay put (a 30 px glyph fits the 44 px circle), and the ability icon is capped so the cooldown number still reads over it. */
+html body.mm-hud-big #realm-menu-btn, html body.mm-hud-big #mm-map-btn { font-size: calc(20px * var(--mm-hud-scale, 1)); }
+html body.mm-hud-big #realm-aim-btn { font-size: calc(18px * var(--mm-hud-scale, 1)) !important; }
+html body.mm-hud-big #realm-abilities .realm-ab .ico { font-size: calc(22px * var(--mm-hud-scale, 1)); }
+html body.mm-hud-big #realm-play-focus { font-size: calc(13.3px * var(--mm-hud-scale, 1)); }
 /* PLAYTEST-REVIEW-3: the hero picker (a fresh visitor's first screen) no longer hides the shared Menu button: where the centred card would
    reach the button's corner (narrow screens), the card starts below the button row. */
 @media (max-width: 679px) {
