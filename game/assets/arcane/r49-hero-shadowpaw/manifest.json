@@ -1,5 +1,5 @@
 {
-  "name": "R49 shadowpaw idle, walk, attack, hit and cast WIP",
+  "name": "R49 shadowpaw seven-action WIP",
   "frame_size": 256,
   "assets": [
     {
@@ -418,6 +418,120 @@
           "y": 206
         }
       ]
+    },
+    {
+      "id": "shadowpaw_roll_down",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "roll",
+      "dir": "down",
+      "path": "characters/shadowpaw/shadowpaw_roll_down.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "shadowpaw_roll_up",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "roll",
+      "dir": "up",
+      "path": "characters/shadowpaw/shadowpaw_roll_up.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "shadowpaw_roll_right",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "roll",
+      "dir": "right",
+      "path": "characters/shadowpaw/shadowpaw_roll_right.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 12,
+      "loop": true,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "shadowpaw_death_down",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "death",
+      "dir": "down",
+      "path": "characters/shadowpaw/shadowpaw_death_down.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "shadowpaw_death_up",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "death",
+      "dir": "up",
+      "path": "characters/shadowpaw/shadowpaw_death_up.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
+    },
+    {
+      "id": "shadowpaw_death_right",
+      "category": "character",
+      "class": "shadowpaw",
+      "action": "death",
+      "dir": "right",
+      "path": "characters/shadowpaw/shadowpaw_death_right.png",
+      "frames": 6,
+      "frame_w": 256,
+      "frame_h": 256,
+      "fps": 8,
+      "loop": false,
+      "anchor": {
+        "x": 128,
+        "y": 231
+      },
+      "native_cell": 64,
+      "source": "original_hit_pose_rework"
     }
   ]
 }
