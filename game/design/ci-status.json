@@ -1,9 +1,9 @@
 {
-  "sha": "19f0b601f0fa5b351d50c67c55fcd8d3ff9138fe",
-  "generated_utc": "2026-12-01T19:03:08Z",
+  "sha": "64f5a26ed7c98539863093d24fa6e6b747825edc",
+  "generated_utc": "2026-12-02T01:54:43Z",
   "full_suite_green": true,
   "beta_green": null,
-  "suites_passed": 722,
-  "suites_total": 722,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 714/722 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): beta-g08-provoke.test.js, beta-r4-b08-passive-2min.test.js, cyc9-art-town-fauna-strips.test.js, cyc9-lead-pool-shapes.test.js, first-ten-minutes.test.js, nav-realm.test.js, world-party.test.js. PASSED ONLY ON SOLO RERUN (failed in the parallel pass, passed alone on the same sha; load flakes unless they recur): a11y-viewport-sweep.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "suites_passed": 724,
+  "suites_total": 724,
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 721/724 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): phone-panel.test.js, realm-duel.test.js, world-perf.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
