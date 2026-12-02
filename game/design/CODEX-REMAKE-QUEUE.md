@@ -1484,3 +1484,11 @@ T17 hawk v3 PARTIAL WIP on existing PR #79. Three strips, seven frames (six revi
 
 ## R50 Frost Dragon full-pack check
 2026-12-01 Frost Dragon complete pack: all 6/6 strips, 32 frames. Narrowed aimed attack outer wing to max 244px; muzzle remains opaque and unchanged. Earlier attack_b max 304px and unique death settle retained. Complete six-action contact sheet preview-complete.png inspected; all six strips decoded and checked with repository pack-check.js logic in JS isolate with original lookCell and alternate indexed PNG decoder: FAIL 0, WARN 0. Native CLI and run-all unavailable due to git DNS; artwork provisional, wings/neck and death anatomy could use visual polish. Claude can run native pack-check and review this independent complete pack now; do not bypass gameplay checks. No gameplay, INDEX, tests or Firebase edits.
+
+
+## R49 Punk roll WIP
+2026-11-30 Punk roll: 3 strips /18 frames, 6 @12 loop, 64 native /256 export. Tuck, rotate through inverted pose, uncoil, recover. Existing recoil art compressed/rotated on native grid; no independently drawn limb tuck, front/rear are screen-plane tumbles rather than true depth motion. Gear retained. Native source 4x grid, PNG CRC/roundtrip, six distinct frames, single connected silhouette, clearance and baseline 231 pass. Preview-roll.png inspected. 18/21 strips, 84 frames, death remains. Full repository audit/run-all not run (git DNS). Draft, do not wire/merge; no gameplay, INDEX, tests or Firebase edits.
+
+
+## R49 Punk death WIP
+2026-12-01 Punk death: 3 strips /18 frames, 6 @8 once, 64 native /256 export. Recoil, stagger, tip, land, settle and final prone hold; five distinct poses and intentional identical last frame. Existing original recoil pixels progressively rotated and compressed, not independently redrawn anatomy; equipment remains attached, front/rear are screen-plane falls. Native source 4x grid, PNG CRC/roundtrip, connectivity, clearance and baseline 231 pass. Preview-death.png inspected. 21/21 action strips, 102 frames; art remains provisional, reference comparison/full repository audit and gameplay review pending. Do not wire or merge; no gameplay, INDEX, tests or Firebase edits.
