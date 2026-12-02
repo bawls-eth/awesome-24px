@@ -31,7 +31,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:8
 legend{color:var(--gold);font-size:.9rem;padding:0 6px}
 .choice{display:flex;gap:10px;align-items:flex-start;min-height:48px;padding:6px 0}
 .choice input{width:24px;height:24px;flex:none;margin-top:2px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin-top:8px} /* cycle 28 ui: 4 fixed columns made the Stash slots 26 px wide at 195 px; auto-fill keeps every slot >= 48 px wide and wraps */
 .slot{min-height:56px;border:1px dashed var(--line);border-radius:10px;background:#150d29;color:var(--ink);font:inherit;font-size:.78rem;padding:4px;overflow-wrap:anywhere;cursor:pointer}
 .slot.full{border-style:solid;border-color:var(--gold)}
 .label{margin:8px 0 4px;color:var(--muted);font-size:.9rem}

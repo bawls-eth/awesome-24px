@@ -2933,6 +2933,10 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc28-ui.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
   "cyc27-fixc-ui.test.js": {
     "class": "browser",
     "tier": "full"
