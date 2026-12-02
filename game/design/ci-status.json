@@ -1,9 +1,9 @@
 {
-  "sha": "64f5a26ed7c98539863093d24fa6e6b747825edc",
-  "generated_utc": "2026-12-02T01:54:43Z",
+  "sha": "b9df6ee7ea5f9bee3eb68e9f097ad96df9499bc5",
+  "generated_utc": "2026-12-02T10:23:13Z",
   "full_suite_green": true,
   "beta_green": null,
   "suites_passed": 724,
   "suites_total": 724,
-  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 721/724 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): phone-panel.test.js, realm-duel.test.js, world-perf.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
+  "notes": "Full run on this exact sha, run as 4 parallel shards (--shard i/4 --lock-live): 717/724 on the first pass. PASSED ONLY ON THE ONE IN-SHARD RETRY (failed in the parallel pass, passed on a second run inside its shard; flakes to fix): art-six-heroes.test.js, cyc4-town-cull-alloc.test.js, deepdelve-bugbash.test.js, hero-pick.test.js, isles-tundra-mars.test.js, realm-lowgfx.test.js, world-perf.test.js. Stamped by tools/stamp.sh; the stamp commit changes only game/design/ci-status.json. Beta runs only on owner request."
 }
