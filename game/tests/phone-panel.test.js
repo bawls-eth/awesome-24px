@@ -1,6 +1,6 @@
 // Phone layout: the "In town" panel starts collapsed, expands/scrolls, never
 // overlaps the controls or chat bar, is remembered, and desktop is unchanged.
-const { launch, scene, check, done, expandPanel } = require('./helpers');
+const { launch, scene, check, done, expandPanel, townReady } = require('./helpers');
 
 const rect = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, vis: cs.display !== 'none' && cs.visibility !== 'hidden' }; }, sel);
 const overlap = (a, b) => a && b && a.vis && b.vis && a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
@@ -67,7 +67,7 @@ const SEL = { menu: '#mm-nav-btn', joystick: '#joystick', actions: '#action-butt
     await page.click('#panel-toggle'); await page.waitForTimeout(150); // expand + remember
     await page.reload();
     await page.fill('#name-input', 'ADMINtest'); await page.click('.species-tab'); await page.waitForTimeout(150); await page.click('.avatar-choice'); await page.click('#join-btn');
-    await page.waitForSelector('#player-list-panel'); await page.waitForTimeout(1500);
+    await page.waitForSelector('#player-list-panel'); await townReady(page); await page.waitForTimeout(1500); // the panel is static HTML: wait for the Town scene's create() (craftedGoods) before touching it
     const remembered = await page.evaluate(() => !document.getElementById('player-list-panel').classList.contains('collapsed'));
     check(`${tag}: reload keeps the expanded choice`, remembered === true);
 

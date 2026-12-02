@@ -24,6 +24,10 @@ const start = (role) => `(function(s){const link={onMessage:null,send:(m)=>windo
   const A = await launch({ width: 1000, height: 700 }, seed);
   const B = await launch({ width: 1000, height: 700 }, seed);
   for (const [f, t] of [[A, B], [B, A]]) await f.page.exposeFunction('__relaySend', (s) => { t.page.evaluate((m) => window.__relayIn && window.__relayIn(m), s).catch(() => {}); });
+  // The protected countdown (2.4 s of GAME time) only begins once the guest has arrived at the host. Capture its state in the very
+  // frame the host first sees the guest ready, inside the page, instead of reading it after a wall-clock sleep: on a loaded box the
+  // entering of both realms plus the sleep outlasts the countdown and the old read saw {"ph":1,"prot":false} (the fight already live).
+  await A.page.evaluate(() => { window.__early = null; const f = () => { const s = window.__g.scene.getScene('Town'); const t = s.realm && s.realm.team; if (t && t.guests && t.guests[1] && t.guests[1].ready && !window.__early) window.__early = { ph: t.duel.ph, prot: s.realm.player.iframes > 0 }; if (!window.__early) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await A.page.evaluate(start('host')); await B.page.evaluate(start('guest'));
   await sleep(1500);
 
@@ -33,7 +37,8 @@ const start = (role) => `(function(s){const link={onMessage:null,send:(m)=>windo
   check('duel: the guest is moved to the far corner and the HUD shows the score and round', g0.px > 600 && h0.px < 400 && /R1/.test(g0.label) && /0–0/.test(h0.label), JSON.stringify([h0, g0]));
 
   // protected countdown, then FIGHT
-  const early = await scene(A.page, (s) => { const t = s.realm.team; const b = s.realm.firePlayerBullet; return { ph: t.duel.ph, prot: s.realm.player.iframes > 0 }; });
+  await A.page.waitForFunction(() => !!window.__early, null, { timeout: 30000 });
+  const early = await A.page.evaluate(() => window.__early);
   check('duel: rounds start with a protected countdown', early.ph === 0 && early.prot, JSON.stringify(early));
   await sleep(2600);
   let f1 = await info(A.page);
@@ -50,7 +55,7 @@ const start = (role) => `(function(s){const link={onMessage:null,send:(m)=>windo
   check('duel: a host bolt does exactly 8 damage to the guest, and the guest sees its own HP drop', hp1 === 92 && gHp === 92, JSON.stringify([hit, hp1, gHp]));
 
   // the guest's bolts hurt the host (guest fires via the real input path)
-  await scene(B.page, (s) => { const r = s.realm; r.player.x = s.realm.W * 0.7; r.player.y = s.realm.H / 2; r.keys = {}; r.mouse.seen = true; r.mouse.x = r.player.x - 100; r.mouse.y = r.player.y; r.mouse.down = true; });
+  await scene(B.page, (s) => { const r = s.realm; r.player.x = s.realm.W * 0.7; r.player.y = s.realm.H / 2; r.keys = {}; r.mouse.seen = true; r.mouse.x = r.player.x - 100; r.mouse.y = r.player.y; r.mouse.down = true; let n = 0; const o = r.firePlayerBulletFrom.bind(r); r.firePlayerBulletFrom = (...a) => { if (++n >= 3) r.mouse.down = false; return o(...a); }; }); // the guest releases after 3 of ITS OWN bolts (bounded in game time): a wall-clock release landed late on a loaded box, the host took 13 hits and died
   await scene(A.page, (s) => { const r = s.realm; r.player.x = r.W * 0.7 - 250; r.player.y = r.H / 2; r.player.iframes = 0; });
   await sleep(900);
   let hpHost = await scene(A.page, (s) => Math.round(s.realm.player.hp));

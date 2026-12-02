@@ -33,6 +33,10 @@ const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 
     await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('pixeltown-save-v1', s); }, JSON.stringify(SAVE));
     await page.goto(WORLD, { waitUntil: 'domcontentloaded', timeout: LS.budget(30000) });
     await page.waitForFunction(() => window.__mm && window.__mm.world && window.__mm.arena.active && window.__mm.arena.state === 'play', null, { timeout: LS.budget(30000) });
+    // mad-maze.js installs the bag-art `arena.dropBag` wrapper (an own property) when its 8 PNGs finish loading, after first play frame. On a
+    // loaded box that landed after the baseline below and was reported as a field added late (`late: dropBag`). That one deliberate,
+    // asynchronous install is part of start-up, so the baseline is taken once it has settled; any other late field still fails.
+    await page.waitForFunction(() => window.__bagArt && window.__bagArt.stat.loaded === 7, null, { timeout: LS.budget(30000) }).catch(() => {});
     await page.evaluate(() => {
       const a = window.__mm.arena; window.__keys0 = Object.keys(a);
       a.player.iframes = 1e9; a._hitPlayer = () => {}; a.mouse.seen = true; a.mouse.down = true; a.mouse.x = a.W * 0.7; a.mouse.y = a.H * 0.4;

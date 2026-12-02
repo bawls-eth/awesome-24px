@@ -47,9 +47,19 @@ async function open(browser, opts, seed, o) {
   page.on('console', (m) => { if (m.type() === 'error') rec.errors.push('console: ' + m.text()); });
   page.on('request', (r) => { if (!r.url().startsWith(ORIGIN) && !/^(data|blob):/.test(r.url())) rec.off.push(r.url()); });
   page.on('websocket', (ws) => rec.sockets.push(ws.url()));
+  // Evidence for a 'networkidle timed out' failure: which requests were still pending (no response / not finished) when the wait gave up.
+  const pending = new Map(); const t0 = Date.now();
+  page.on('request', (r) => pending.set(r, { url: r.url(), at: Date.now() - t0 }));
+  page.on('requestfinished', (r) => pending.delete(r));
+  page.on('requestfailed', (r) => pending.delete(r));
   await page.goto(PAGE + (o.q || ''));
   await page.waitForFunction(() => window.__isles && window.__isles.world, null, { timeout: 20000 });
-  await page.waitForLoadState('networkidle', { timeout: require('./lib/load-scale').budget(30000) }); // budget scales with box load (1x idle, cap 6x)
+  try { await page.waitForLoadState('networkidle', { timeout: require('./lib/load-scale').budget(30000) }); } // budget scales with box load (1x idle, cap 6x)
+  catch (e) {
+    const open = [...pending.values()].map((p) => `${p.url.slice(0, 140)} (started +${p.at} ms)`);
+    console.error(`NETWORKIDLE TIMEOUT [${o.label || '?'}] after ${Date.now() - t0} ms; ${open.length} request(s) with no response/finish: ${JSON.stringify(open)}; ${rec.off.length} off-origin: ${JSON.stringify(rec.off.slice(0, 5))}`);
+    throw e;
+  }
   const t = { ctx, page, db, rec, label: o.label || '?' }; all.push(t); return t;
 }
 const ev = (t, fn, arg) => t.page.evaluate(fn, arg);

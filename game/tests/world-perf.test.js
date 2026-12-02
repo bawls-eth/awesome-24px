@@ -9,6 +9,7 @@
 // Run: BASE=http://localhost:8583/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-perf.test.js
 const { chromium } = require('playwright');
 const { check, done, blockDb } = require('./helpers');
+const LS = require('./lib/load-scale');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&seed=12345';
 const SAVE = { realm: { level: 4, xp: 0, shards: 50, bestWave: 2, items: [{ n: 1, id: 'sparkwand', r: 0 }], nextUid: 2, eq: { weapon: 1 } } };
@@ -77,7 +78,7 @@ const LONG_LIMIT_FRAC = 0.5;
   const alive = await page.evaluate(() => { const a = window.__mm.arena; return { enemies: a.enemies.filter((e) => e.active).length, state: a.state }; });
   check('the world kept running under load (state play, enemies still alive)', alive.state === 'play' && alive.enemies >= 30, JSON.stringify(alive));
   check('enough frames were sampled', frames.length >= 8, String(frames.length));
-  check(`no frame longer than ${MAX_FRAME_MS} ms`, worst <= MAX_FRAME_MS, worst.toFixed(0));
+  check(`no frame longer than ${LS.budget(MAX_FRAME_MS)} ms (stall gate: wall time, scaled by the load factor ${LS.factor()}; 1x idle)`, worst <= LS.budget(MAX_FRAME_MS), worst.toFixed(0));
   check(`median frame under ${MEDIAN_LIMIT_MS} ms (generous bound; recorded baseline ${BASELINE_MEDIAN_MS} ms)`, median <= MEDIAN_LIMIT_MS, median.toFixed(1));
   check(`long frames are under ${LONG_LIMIT_FRAC * 100}% of all frames`, longs / frames.length <= LONG_LIMIT_FRAC, `${longs}/${frames.length}`);
   const noScroll = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -130,13 +131,26 @@ const LONG_LIMIT_FRAC = 0.5;
     const fr = d.slice(2).sort((x, y) => x - y), su = P.up.slice().sort((x, y) => x - y), sd = P.dr.slice().sort((x, y) => x - y);
     const q = (s, k) => s[Math.min(s.length - 1, Math.floor(s.length * k))];
     const mean = (s) => s.reduce((x, y) => x + y, 0) / Math.max(1, s.length);
-    const r = { gearOff, setup, frames: fr.length, median: q(fr, 0.5), p95: q(fr, 0.95), upMed: q(su, 0.5), upP95: q(su, 0.95), drMed: q(sd, 0.5), drP95: q(sd, 0.95), workMean: mean(P.up) + mean(P.dr), maxLive: P.maxLive, maxPool: P.maxPool, splashes: P.splashes, alive: P.alive, errs, db: db2.count() };
+    const r = { gearOff, raw: fr, upRaw: su, drRaw: sd, workRaw: P.up.map((x, i) => x + (P.dr[i] || 0)), setup, frames: fr.length, median: q(fr, 0.5), p95: q(fr, 0.95), upMed: q(su, 0.5), upP95: q(su, 0.95), drMed: q(sd, 0.5), drP95: q(sd, 0.95), workMean: mean(P.up) + mean(P.dr), maxLive: P.maxLive, maxPool: P.maxPool, splashes: P.splashes, alive: P.alive, errs, db: db2.count() };
     await c2.close();
     return r;
   }
-  const off = await splashRun(true);
-  const gon = await splashRun(false);
-  const fx = (v) => v.toFixed(1);
+  const fx = (v) => v.toFixed(1); const fx0 = fx;
+  // Order: off, on, on, off (ABBA) and the frames of the two runs of a condition are POOLED. The compared quantity is a median of
+  // vsync-quantised frame deltas (16.7 / 33.3 ms buckets), so when load drifts between two sequential runs the same game code lands in
+  // different buckets (seen: gear-off 33.2 ms vs gear-on 16.7 ms with identical work). ABBA cancels a linear drift; the gate itself
+  // (<= 1.10x) is unchanged and a real gear regression shows in both of its runs.
+  const rOff1 = await splashRun(true), rOn1 = await splashRun(false), rOn2 = await splashRun(false), rOff2 = await splashRun(true);
+  const pool = (a, b) => {
+    const q = (x, k) => { const t = x.slice().sort((m, n) => m - n); return t[Math.min(t.length - 1, Math.floor(t.length * k))]; };
+    const fr = a.raw.concat(b.raw), up = a.upRaw.concat(b.upRaw), dr = a.drRaw.concat(b.drRaw), w = a.workRaw.concat(b.workRaw);
+    return Object.assign({}, a, { frames: fr.length, median: q(fr, 0.5), p95: q(fr, 0.95), upMed: q(up, 0.5), upP95: q(up, 0.95), drMed: q(dr, 0.5), drP95: q(dr, 0.95), workMean: w.reduce((x, y) => x + y, 0) / Math.max(1, w.length),
+      maxLive: Math.max(a.maxLive, b.maxLive), maxPool: Math.max(a.maxPool, b.maxPool), splashes: Math.min(a.splashes, b.splashes), alive: Math.min(a.alive, b.alive), errs: a.errs.concat(b.errs), db: a.db + b.db,
+      setup: a.setup.on && b.setup.on ? a.setup : Object.assign({}, a.setup, { on: false }), perRun: [a.median, b.median] });
+  };
+  const off = pool(rOff1, rOff2), gon = pool(rOn1, rOn2);
+  off.splashes = Math.max(rOff1.splashes, rOff2.splashes); // "none with ?gear=0" must hold in BOTH off runs
+  console.log(`world-perf per-run frame medians (off, on, on, off): ${[rOff1, rOn1, rOn2, rOff2].map((r) => fx0(r.median)).join(' / ')} ms`);
   for (const r of [off, gon]) console.log(`world-perf ${r.gearOff ? 'gear-off' : 'gear-on '}: frames=${r.frames} median=${fx(r.median)}ms p95=${fx(r.p95)}ms | update med ${fx(r.upMed)} p95 ${fx(r.upP95)} ms, draw med ${fx(r.drMed)} p95 ${fx(r.drP95)} ms | splashes=${r.splashes} texts live max=${r.maxLive} pool=${r.maxPool} | ${JSON.stringify(r.setup)}`);
   const ratio = gon.median / off.median, workRatio = (gon.upMed + gon.drMed) / Math.max(0.1, off.upMed + off.drMed);
   const first = gon.upMed > off.upMed * GEAR_RATIO ? 'update' : gon.drMed > off.drMed * GEAR_RATIO ? 'draw' : (gon.upMed - off.upMed >= gon.drMed - off.drMed ? 'update' : 'draw');
