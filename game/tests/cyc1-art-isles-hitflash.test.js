@@ -6,6 +6,7 @@
 // No Firebase (blockDb), offline, nothing written to any DB.
 const { chromium } = require('playwright');
 const { check, done, blockDb } = require('./helpers');
+const LS = require('./lib/load-scale');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const isles = (q) => ORIGIN + '/game/games/isles/index.html?test=1&tutorial=0&howto=0' + q;
 
@@ -15,10 +16,10 @@ async function sample(browser, isle, species, q) {
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(isles('&isle=' + isle + (q || '')));
-  await page.waitForFunction(() => window.__isles && window.__isles.world, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__isles && window.__isles.world, null, { timeout: LS.budget(30000) });
   await page.evaluate(() => Promise.resolve(window.__isles.isleArt && window.__isles.isleArt()));
   await page.evaluate(() => Promise.resolve(window.__isles.stripsReady()));
-  await page.waitForTimeout(800);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))); // a few real frames after the art is ready (was a blind 800 ms sleep)
   const r = await page.evaluate((sp) => {
     const I = window.__isles; I.god(true); I.pause(true);
     const h = I.hero(), tx = Math.floor(h.x / I.tile), ty = Math.floor(h.y / I.tile);
@@ -47,7 +48,7 @@ async function sample(browser, isle, species, q) {
   check('tundra: no circle on a creature that has art', code.drawn.indexOf('plain') >= 0 || d(code, 'circle') === 0, JSON.stringify(code.after));
   check('white copies are built once per source, then cached', png.after.built > 0 && png.after.built <= d(png, 'sil') + 64, JSON.stringify(png.after));
   const per = (png.after.ms + code.after.ms) / Math.max(1, png.after.sil + code.after.sil);
-  check('per-frame cost of the silhouette flash < 1 ms per flashing creature (first-hit build included)', per < 1, per.toFixed(3) + ' ms');
+  check(`per-frame cost of the silhouette flash < ${LS.budget(1)} ms per flashing creature (first-hit build included; 1 ms when the box is idle, scaled by load-scale.js when it is busy)`, per < LS.budget(1), per.toFixed(3) + ' ms');
   check('?hitflash=0: the old circle, no silhouette', !off.after.on && d(off, 'circle') > 0 && off.after.sil === 0, JSON.stringify(off.after));
   check('no page errors', !png.errors.length && !code.errors.length && !off.errors.length, png.errors.concat(code.errors, off.errors).join(' | '));
   check('Firebase never reached', png.db === 0 && code.db === 0 && off.db === 0);

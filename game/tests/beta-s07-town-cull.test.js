@@ -11,14 +11,29 @@ const { check, done, offlineStub } = require('./helpers');
 const BASE = process.env.BASE || 'http://localhost:8440/game/index.html';
 
 const inViewCulled = (page) => page.evaluate(() => {
-  const t = window.__g.scene.getScene('Town'); const cam = t.cameras.main; const v = cam.worldView; const bad = [];
+  const t = window.__g.scene.getScene('Town'); const cam = t.cameras.main; const v = cam.worldView; const bad = []; let seen = 0;
   t.sys.displayList.list.forEach((o) => {
-    if (!(o.cameraFilter & cam.id) || !o.getBounds) return;
+    if (!o.getBounds) return;
     const b = o.getBounds();
-    if (b.right >= v.x && b.left <= v.right && b.bottom >= v.y && b.top <= v.bottom) bad.push(o.type + ':' + (o.texture ? o.texture.key : '') + '@' + Math.round(o.x) + ',' + Math.round(o.y));
+    const inView = b.right >= v.x && b.left <= v.right && b.bottom >= v.y && b.top <= v.bottom;
+    if (!inView) return;
+    if (!(o.cameraFilter & cam.id)) seen++; // a bit set = culled by the camera filter
+    else bad.push(o.type + ':' + (o.texture ? o.texture.key : '') + '@' + Math.round(o.x) + ',' + Math.round(o.y));
   });
+  window.__inViewDrawn = seen; // how many objects the check really looked at (a view with nothing in it would pass vacuously)
   return bad;
 });
+// readiness (no sleeps): the camera has reached (x, y), its view has been identical for 12 consecutive frames AND the cull has made 12 passes since
+// (the cull documents that a box it measured on an earlier pass is re-measured within 8 passes; measured at game frame 20 after joining, ~40 objects
+// overlapping the view were still culled until pass 9, and the old fixed 1.5 s sleep covered that only when the box was fast: a loaded box runs few
+// frames per second). Until then the state is the cull's convergence, not the steady state the checks measure.
+const waitSettledAt = (page, x, y) => page.waitForFunction(([px, py]) => {
+  const t = window.__g.scene.getScene('Town'); const v = t.cameras.main.worldView; const key = [v.x, v.y, v.width, v.height].map((n) => Math.round(n * 10)).join(',');
+  const st = window.__camStable || (window.__camStable = { key: '', n: 0, frame: -1 });
+  const f = t.game.getFrame ? t.game.getFrame() : t.game.loop.frame;
+  if (f !== st.frame) { st.frame = f; if (key === st.key) st.n++; else { st.key = key; st.n = 0; st.pass0 = t._cullPass; } }
+  return st.n >= 12 && ((t._cullPass - st.pass0) & 0x3ffffff) >= 12 && !!t._cullAt && px >= v.x && px <= v.right && py >= v.y && py <= v.bottom && Math.abs(t._cullAt.x - v.x) + Math.abs(t._cullAt.y - v.y) < 48;
+}, [x, y], { timeout: 30000, polling: 'raf' });
 
 (async () => {
   const browser = await chromium.launch();
@@ -38,11 +53,16 @@ const inViewCulled = (page) => page.evaluate(() => {
   await page.waitForSelector('#join-offline-btn:not(.hidden)', { timeout: 20000 });
   await page.tap('#join-offline-btn');
   await page.waitForFunction(() => window.__g && window.__g.scene.getScene('Town') && window.__g.scene.getScene('Town').localBody, null, { timeout: 30000 });
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => { const t = window.__g.scene.getScene('Town'); return t._cullAt && t._culled > 0 && t._cullPass >= 3; }, null, { timeout: 30000 }); // the cull has really run, a few passes
+  // the camera has finished following the hero to its spawn and the cull has run for exactly that view (under load the camera is still on its way: a view that moved after the last pass is not what [1] measures)
+  const sp = await page.evaluate(() => { const b = window.__g.scene.getScene('Town').localBody; return [b.x, b.y]; });
+  await waitSettledAt(page, sp[0], sp[1]);
 
   const st = await page.evaluate(() => { const t = window.__g.scene.getScene('Town'); return { culled: t._culled, total: t.sys.displayList.list.length }; });
   check('[1] most world objects are culled at spawn', st.culled > st.total * 0.4, JSON.stringify(st));
-  check('[1] nothing overlapping the camera view is culled', (await inViewCulled(page)).length === 0, (await inViewCulled(page)).slice(0, 5).join(' '));
+  const bad1 = await inViewCulled(page); const seen1 = await page.evaluate(() => window.__inViewDrawn);
+  check('[1] nothing overlapping the camera view is culled', bad1.length === 0, bad1.slice(0, 5).join(' '));
+  check('[1] ... and the check is real: many objects overlap the view and are drawn', seen1 >= 10, String(seen1));
   // [2] cycle 4 (L): this check compared two strings of `visible` flags BY LIST INDEX, read 300 ms apart with the game running. It was
   // red about one run in three, with or without the cull switch, because the GAME changes the list in those 300 ms: the firefly
   // sparkle pool (ffSparkles, Star, depth 99994) shows and hides stars, a pond ripple (Arc, depth -1) is added on a timer (every
@@ -91,9 +111,9 @@ const inViewCulled = (page) => page.evaluate(() => {
   // walk far: teleport the player across the island, the camera follows; within a few frames the new view is complete
   for (const [x, y] of [[300, 300], [1800, 1000], [900, 1500]]) {
     await page.evaluate(([px, py]) => { const t = window.__g.scene.getScene('Town'); t.localBody.setPosition(px, py); }, [x, y]);
-    await page.waitForTimeout(400);
-    const bad = await inViewCulled(page);
-    check(`[3] after moving to ${x},${y} nothing in view is culled`, bad.length === 0, bad.slice(0, 5).join(' '));
+    await waitSettledAt(page, x, y);
+    const bad = await inViewCulled(page); const seen = await page.evaluate(() => window.__inViewDrawn);
+    check(`[3] after moving to ${x},${y} nothing in view is culled (${seen} drawn objects overlap the view)`, bad.length === 0 && seen >= 10, bad.slice(0, 5).join(' ') + ' seen=' + seen);
   }
   // [2] again, over the three walks: hundreds of objects were newly culled and un-culled there; still no `visible` write from the cull
   const walked = await page.evaluate(() => { const l = window.__visLog; l.undo.forEach((f) => f()); return { changes: l.changes, fromCull: l.fromCull.slice(0, 6), n: l.fromCull.length, who: l.who }; });
