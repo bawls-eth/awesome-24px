@@ -114,7 +114,12 @@ const hasFlock = argv.includes('--lock-live') && spawnSync('flock', ['--version'
     // per-test budget: 170 s by default; a long test (e.g. the 16-page x 7-viewport a11y sweep) can declare "timeoutSec" (max 1200) in test-tiers.json
     const own = Number((table[f] || {}).timeoutSec); const budget = Number.isFinite(own) && own > 170 ? Math.min(own, 1200) * 1000 : 170000;
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, budget + (live && hasFlock ? 600000 : 0));
-    child.on('close', (status) => { clearTimeout(timer); resolve({ f, status: timedOut ? null : status, stdout, stderr, secs: (Date.now() - start) / 1000 }); });
+    child.on('close', (status) => {
+      clearTimeout(timer);
+      // a suite that exits 0 after printing a "FAIL ..." check line hid a failure (swallowed assertion, exit code lost): that is a failure, never a pass
+      if (!timedOut && status === 0 && /^FAIL[ :-]/m.test(stdout)) { status = 1; stderr = 'exited 0 but printed a FAIL line (a hidden failure): ' + stdout.split('\n').find((l) => /^FAIL[ :-]/.test(l)).slice(0, 200) + '\n' + stderr; }
+      resolve({ f, status: timedOut ? null : status, stdout, stderr, secs: (Date.now() - start) / 1000 });
+    });
   });
   const report = (r) => {
     const ok = r.status === 0;

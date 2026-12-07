@@ -2,6 +2,7 @@
 //   python3 -m http.server 8440 &   NODE_PATH=$(npm root -g) node game/tests/workbench.test.js
 // Bots are named ADMIN* and the tests never chat. They do join the live town
 // (presence only) but never write anything else to Firebase.
+require('./lib/artifact-guard'); // tests never dirty tracked evidence files (WRITE_ARTIFACTS=1 / WRITE_METRICS=1 to refresh them on purpose)
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8440/game/index.html';
 

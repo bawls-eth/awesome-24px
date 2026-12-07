@@ -4,6 +4,7 @@
 // Run: BASE=http://localhost:8440/game/index.html node game/tests/beta-g08-provoke.test.js
 const { chromium } = require('playwright');
 const { check, done, blockDb } = require('./helpers');
+const LS = require('./lib/load-scale');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&offline=1&seed=12345&qdate=2030-05-01';
 const A = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm.arena, window.__mm.world, ${JSON.stringify(arg === undefined ? null : arg)})`);
@@ -18,8 +19,8 @@ const A = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm.arena
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     await page.goto(ORIGIN + '/game/games/mad-maze/lantern.css');
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('mm-aim-assist', '0'); localStorage.setItem('pixeltown-save-v1', JSON.stringify({ realm: { level: 8, xp: 0, shards: 5, bestWave: 1, items: [], nextUid: 1, eq: {} } })); });
-    await page.goto(WORLD);
-    await page.waitForFunction(() => window.__mm && window.__mm.world && window.__mm.arena.active && window.__mm.arena.state === 'play', null, { timeout: 30000 });
+    await page.goto(WORLD, { timeout: LS.budget(30000) }); // 4 parallel shards slow the first world load: the default 30 s goto budget is scaled by the box load
+    await page.waitForFunction(() => window.__mm && window.__mm.world && window.__mm.arena.active && window.__mm.arena.state === 'play', null, { timeout: LS.budget(30000) });
     // freeze the page loop, place two Whirlers 400 px above the view; only one is hit; step the arena by hand for 2 s
     const r = await A(page, (a) => {
       a.player.iframes = 1e9; a._hitPlayer = () => {}; a.paused = true;

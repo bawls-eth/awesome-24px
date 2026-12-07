@@ -2960,5 +2960,9 @@
   "cyc27-dust.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "test-artifact-guard.test.js": {
+    "class": "node",
+    "tier": "smoke"
   }
 }

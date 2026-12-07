@@ -34,16 +34,18 @@ async function open(browser, q, ctxOpts) {
 const ev = (p, fn, arg) => p.evaluate(fn, arg);
 
 // Walk to the boss (clearing the rooms on the way), kill it, return what dropped. `gp` presets arena.save.gp.
+// real frames instead of wall-clock sleeps: a loaded box runs fewer frames per second, so the game gets the same number of ticks to land drops
+const frames = (pg, n) => pg.evaluate((k) => new Promise((res) => { let i = 0; const f = () => (++i >= k ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 async function runToBoss(browser, q, gp) {
   const r = await open(browser, q); const p = r.page;
   if (gp) await ev(p, (g) => { window.__mm.arena.save.gp = g; window.__mm.dungeon.gp(); }, gp); // gp() syncs the pity mirror before room clears re-save the arena
   const walked = await ev(p, () => window.__walk(window.__mm.dungeon.graph.bossRoomId));
-  await p.waitForTimeout(200);
+  await frames(p, 6);
   for (let i = 0; i < 40; i++) {
     const dead = await ev(p, () => { const d = window.__mm.dungeon; if (d.state.boss.dead) return true; const e = d.boss(); if (e) window.__mm.arena._hitEnemy(e, 200); return false; });
     if (dead) break; await p.waitForTimeout(350);
   }
-  await p.waitForTimeout(300);
+  await frames(p, 18); // the boss-death drops land over the next few frames
   const data = await ev(p, () => {
     const d = window.__mm.dungeon; const a = window.__mm.arena;
     return {
@@ -101,10 +103,10 @@ async function runToBoss(browser, q, gp) {
       const tid = g.rooms.find((x) => x.type === 'treasure'); if (!tid) return { none: true };
       d.state.pickKey(); d.state.pickKey(); const w = window.__walk(tid.id, true); const cp = d.chestPos(); a.player.x = cp.x; a.player.y = cp.y; return { w, tid: tid.id };
     });
-    await p.waitForTimeout(500);
+    await p.waitForFunction(() => { const d = window.__mm.dungeon; const t = d.graph.rooms.find((x) => x.type === 'treasure'); return !t || d.state.room(t.id).chestOpen; }, null, { timeout: 8000 }).catch(() => {}); // the chest opens on a real frame
     const bossWalk = await ev(p, () => window.__walk(window.__mm.dungeon.graph.bossRoomId, true));
     for (let i = 0; i < 40; i++) { const dead = await ev(p, () => { const d = window.__mm.dungeon; if (d.state.boss.dead) return true; const e = d.boss(); if (e) window.__mm.arena._hitEnemy(e, 200); return false; }); if (dead) break; await p.waitForTimeout(350); }
-    await p.waitForTimeout(300);
+    await frames(p, 18);
     const out = await ev(p, () => { const d = window.__mm.dungeon; const a = window.__mm.arena; return { info: null, granted: d.granted.map((x) => [x.id, x.rarity, x.name]), bags: a.bags.filter((b) => b.active).map((b) => [b.id, b.r]), picks: d.pickStats().total, got: d.pickStats().got, gear: d.gear.length, chests: d.state.room(d.graph.rooms.find((x) => x.type === 'treasure').id).chestOpen }; });
     out.info = info; out.errors = p.errors; await r.ctx.close(); return out;
   }
@@ -134,7 +136,7 @@ async function runToBoss(browser, q, gp) {
   const pr = await open(browser, 'biome=warren&seed=11&gear=1', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ev(pr.page, () => window.__walk(window.__mm.dungeon.graph.bossRoomId));
   for (let i = 0; i < 40; i++) { const dead = await ev(pr.page, () => { const d = window.__mm.dungeon; if (d.state.boss.dead) return true; const e = d.boss(); if (e) window.__mm.arena._hitEnemy(e, 200); return false; }); if (dead) break; await pr.page.waitForTimeout(350); }
-  await pr.page.waitForTimeout(300);
+  await frames(pr.page, 18);
   await ev(pr.page, () => { const d = window.__mm.dungeon; const q = d.portalPos(); const ar = window.__mm.arena; ar.player.x = q.x; ar.player.y = q.y; });
   await pr.page.waitForTimeout(600);
   const phone = await ev(pr.page, () => { const el = document.getElementById('mm-summary'); const card = el.querySelector('.mm-sum-card'); const r = card.getBoundingClientRect(); const btns = Array.from(el.querySelectorAll('.mm-btn')).map((b) => Math.round(b.getBoundingClientRect().height)); return { sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, right: Math.round(r.right), btns, gear: el.querySelectorAll('.mm-sum-gear').length }; });

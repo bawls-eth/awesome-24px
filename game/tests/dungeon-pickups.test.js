@@ -2,6 +2,7 @@
 // Serve the repo root, then:  BASE=http://localhost:8664/game/index.html NODE_PATH=$(npm root -g) node game/tests/dungeon-pickups.test.js
 const { chromium } = require('playwright');
 const { check, done } = require('./helpers');
+const LS = require('./lib/load-scale');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = (q) => `${ORIGIN}/game/games/mad-maze/index.html?mode=dungeon&test=1&${q}`;
 const PK = require('../shared/mm-pickups.js');
@@ -32,24 +33,26 @@ const clearFirst = (p) => ev(p, () => {
   const r = await open(browser, 'biome=bramble&seed=5&lv=2&difficulty=off'); const p = r.page;
   const st0 = await ev(p, () => window.__mm.dungeon.pickStats());
   check('magnet radius equals the world rule (MMPickups.MAGNET_RADIUS_WORLD = 120 px), pickups on', st0.magnet === PK.MAGNET_RADIUS_WORLD && st0.magnet === 120 && st0.on, JSON.stringify(st0));
+  const shards00 = await ev(p, () => window.__mm.arena.save.shards); // before any room is cleared
   const c1 = await clearFirst(p);
   const types = Array.from(new Set(c1.picks.map((q) => q[0])));
   check('clearing a room drops coins and XP orbs (and only world-legal types: coin / xp / heart / life potion; no focus without arena.restoreFocus)', !c1.err && c1.picks.length >= 6 && types.includes('coin') && types.includes('xp') && types.every((t) => ['coin', 'xp', 'heart', 'potion'].includes(t)), JSON.stringify(c1));
+  // (when the hero's own frames already magnetised every coin before this step ran - `none` - the payout is measured against the shard count from before the first clear; before, it was compared with a count read AFTER the payout, which can never rise)
   // the world magnet: a coin 100 px away (beyond the old 64 px, inside 120 px) is pulled in and paid out
   const mag = await ev(p, () => {
     const d = window.__mm.dungeon; const a = window.__mm.arena; a.player.x = 300; a.player.y = 300; const s0 = a.save.shards;
     const coin = d.pickups().find((q) => q.type === 'coin'); return { s0, n0: d.pickups().length, dist: coin ? Math.hypot(coin.x - 300, coin.y - 300) : -1 };
   });
-  await p.waitForTimeout(250);
   // move the hero so the nearest coin sits ~100 px away, then let the magnet pull it
   const pulled = await ev(p, () => {
     const d = window.__mm.dungeon; const a = window.__mm.arena; const coin = d.pickups().find((q) => q.type === 'coin');
     if (!coin) return { none: true, got: d.pickStats().got, shards: a.save.shards };
     a.player.x = coin.x - 100; a.player.y = coin.y; return { x: coin.x, y: coin.y, s0: a.save.shards, got0: d.pickStats().got.coin };
   });
-  await p.waitForTimeout(700);
+  // the magnet pulls over real frames: wait until the coin is paid out (was a blind 700 ms sleep that a loaded box could outlast); a miss still fails the check below
+  if (!pulled.none) await p.waitForFunction((g0) => window.__mm.dungeon.pickStats().got.coin > g0, pulled.got0 || 0, { timeout: LS.budget(8000) }).catch(() => {});
   const after = await ev(p, () => { const d = window.__mm.dungeon; const a = window.__mm.arena; return { got: d.pickStats().got, shards: a.save.shards, live: d.pickups().length }; });
-  check('a coin 100 px away is magnetised and collected (shards rise)', (pulled.none ? after.got.coin >= 1 : after.got.coin > (pulled.got0 || 0)) && after.shards > (pulled.s0 || mag.s0), JSON.stringify({ mag, pulled, after }));
+  check('a coin 100 px away is magnetised and collected (shards rise)', (pulled.none ? after.got.coin >= 1 : after.got.coin > (pulled.got0 || 0)) && after.shards > (pulled.none ? shards00 : pulled.s0), JSON.stringify({ shards00, mag, pulled, after }));
   errs.push(...p.errors); await r.ctx.close();
 
   // seeds give the same drops
@@ -73,7 +76,7 @@ const clearFirst = (p) => ev(p, () => {
       const before = d.pickStats().total; const cp = d.chestPos(); a.player.x = cp.x; a.player.y = cp.y;
       return { room: d.room, tid, before };
     });
-    await q.waitForTimeout(500);
+    await q.waitForFunction(() => { const d = window.__mm.dungeon; return d.state.room(d.room).chestOpen; }, null, { timeout: LS.budget(8000) }).catch(() => {}); // the hero opens it on a real frame (was a blind 500 ms sleep)
     const post = await ev(q, () => { const d = window.__mm.dungeon; return { total: d.pickStats().total, chest: d.state.room(d.room).chestOpen }; });
     check('opening a chest drops pickups too', res.room === res.tid && post.chest && post.total > res.before, JSON.stringify({ res, post }));
     errs.push(...q.errors); await c.ctx.close(); }
