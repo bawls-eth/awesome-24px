@@ -3695,7 +3695,9 @@ class RealmArena {
     this._firing = firing;
     p.fireCd -= dt;
     if (firing && p.fireCd <= 0 && this.state !== 'dead') {
-      p.fireCd = 1 / (this.stats.rate * (this.overdriveT > 0 ? 2 : 1) * this._wpnRate());
+      // cycle29 A7: carry the overshoot of the frame the shot landed in (at most one frame, so idle time never banks a burst): the real rate no longer
+      // depends on the display's frame time (it was 6.7 shots/s at 60 Hz, 6.0 at 30 fps, 7.1 at 120 Hz for a stat of 7.5).
+      p.fireCd = Math.max(p.fireCd, -dt) + 1 / (this.stats.rate * (this.overdriveT > 0 ? 2 : 1) * this._wpnRate());
       this._firePlayerVolley(p.aim);
       this._heroAtkAt = performance.now() / 1000;
       this._snd('shot');

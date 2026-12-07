@@ -325,7 +325,7 @@
       const p = arena.player; const d = Math.hypot(p.x - e.x, p.y - e.y) - 12;
       arena._burst(e.x, e.y, '#ff4a4a', 14, 170); arena._snd('hit');
       const dmg = MMSplash.slamDmg(e.dmgMul || 1, Math.max(0, d), MMSplash.slamR(2));
-      if (dmg > 0) { slamHits++; arena._hitPlayer(arena._guarded(dmg)); }
+      if (dmg > 0 && !(p.iframes > 0)) { slamHits++; arena._hitPlayer(arena._guarded(dmg)); } // cycle29 A7: dash / hurt i-frames protect against the slam like against a bolt
     }
     const api = { fellText: B.fell, floorWant, floorClamped, mut: MUT ? { ids: MUT.ids.slice(), label: MUT.label, text: MUT.text, fx: Object.assign({}, MUT.fx) } : null, floor, baseSeed, deep: deepInfo, pickups: () => drops.map((q) => ({ type: q.type, x: q.x, y: q.y, value: q.value, tier: q.tier })), pickStats: () => ({ live: drops.length, total: pickTotal, got: Object.assign({}, pickGot), magnet: MAGNET_R, on: pickOn }), lair, seed, biome, bossBolt, bossSig, sigCount: () => sigN, layoutVersion: layoutV, narrow: narrowOn, graph: dungeon, state, arena, granted, grantItem, get gearOn() { return gearOn; }, get gear() { return gearGot; }, gp: () => gpNow() };
     // Lantern stash payout (MMStash): every kept find of this run is paid into the stash when the summary shows (win or fall)
