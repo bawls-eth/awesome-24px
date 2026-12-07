@@ -27,7 +27,7 @@ const ROOT = path.join(__dirname, '..');
 const realmSrc = fs.readFileSync(path.join(ROOT, 'realm.js'), 'utf8');
 const cut = realmSrc.indexOf('\nclass RealmArena');
 if (cut < 0) throw new Error('realm.js: class RealmArena not found');
-const sandbox = { MMGear: require('../shared/mm-gear.js'), MMGearAffix: require('../shared/mm-gear-affix.js'), console };
+const sandbox = { MMGear: require('../shared/mm-gear.js'), MMGearAffix: require('../shared/mm-gear-affix.js'), MMXpCurve: require('../shared/mm-xp-curve.js'), console }; // cycle 29 A3: the Realm page loads the shared xp curve, so the sandbox does too (rmXpNeeded must not fall back)
 vm.createContext(sandbox);
 // Both sources run inside one function scope with the builtins as locals (a vm global lookup per Math / Number call is ~10x slower).
 const WRAP = '(function () { const Math = globalThis.Math, Number = globalThis.Number, Object = globalThis.Object, Array = globalThis.Array, Set = globalThis.Set, '

@@ -3017,5 +3017,9 @@
   "cyc29-a2-dungeon-floor-scale.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc29-a3-xp-curve.test.js": {
+    "class": "node",
+    "tier": "smoke"
   }
 }

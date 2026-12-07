@@ -141,7 +141,8 @@ const RM_ABILITIES = [
   { id: 'shield', key: 'r', icon: '🛡️', name: 'Shield', level: 5, cd: 14 },
   { id: 'overdrive', key: 'f', icon: '🔥', name: 'Overdrive', level: 7, cd: 20 },
 ];
-function rmXpNeeded(level) { return 30 + 20 * (level - 1); }
+// cycle 29 A3: the curve lives in shared/mm-xp-curve.js (one source with MMProfile.realmNeed); the inline line is only the fallback for a page without the module (Lv 1..9 identical)
+function rmXpNeeded(level) { return typeof MMXpCurve !== 'undefined' && MMXpCurve && MMXpCurve.need ? MMXpCurve.need(level) : 30 + 20 * (level - 1); }
 const RM_LV_FLOOR_S = 15; // ID-68: seconds of world play (arena clock) before the first-level floor applies
 const RM_SIG_KINDS = ['dash-volley', 'drain-orb', 'oath-shield', 'rage-slam', 'thorn-bloom', 'bone-guard', 'volley']; // class signature kinds (setHeroSignature)
 const RM_WAVE_PAUSE = 2.4; // seconds between waves (shows the banner)
