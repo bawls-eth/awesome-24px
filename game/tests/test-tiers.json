@@ -2812,6 +2812,10 @@
     "class": "node",
     "tier": "smoke"
   },
+  "cyc29-a11-modes.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
   "cyc26-modes.test.js": {
     "class": "browser",
     "tier": "full"
