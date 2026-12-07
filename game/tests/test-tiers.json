@@ -2972,5 +2972,9 @@
   "test-artifact-guard.test.js": {
     "class": "node",
     "tier": "smoke"
+  },
+  "cyc29-a16-backpack-render.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
