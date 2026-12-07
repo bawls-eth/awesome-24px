@@ -109,6 +109,7 @@
       if (a && b) { for (let i = 0; i < a.length; i++) a[i] |= b[i]; c.discovered = F.encode(a); } else if (a && !b) c.discovered = st.discovered;
     }
     if (st.stats && c.stats) Object.keys(st.stats).forEach((k) => { c.stats[k] = Math.max(c.stats[k] || 0, st.stats[k] || 0); });
+    if (st.quests && c.quests && st.quests.date === c.quests.date && st.quests.q && c.quests.q) Object.keys(st.quests.q).forEach((k) => { if (st.quests.q[k] && st.quests.q[k].claimed && c.quests.q[k]) c.quests.q[k] = Object.assign({}, c.quests.q[k], { done: true, claimed: true }); }); // cycle 29 A6: a claimed daily quest stays claimed (a stale tab never un-claims it)
     if (st.chests) { const u = (c.chests || []).slice(); st.chests.forEach((id) => { if (u.indexOf(id) < 0 && u.length < 64) u.push(id); }); c.chests = u; }
     if (st.shrineAt) { const m = Object.assign({}, st.shrineAt, c.shrineAt || {}); Object.keys(st.shrineAt).forEach((k) => { m[k] = Math.max(m[k] || 0, st.shrineAt[k]); }); c.shrineAt = m; }
     c.evT = Math.max(c.evT || 0, st.evT || 0);
@@ -1815,6 +1816,8 @@
     }
     function openChest(i) {
       const q = SITES && SITES.camps[i]; if (!q || chestOpen.has(q.id)) return { ok: false };
+      // cycle 29 A6: a second tab that opened this chest meanwhile (its id is in storage) already got the loot and the dust: adopt it, pay nothing
+      try { const sc = readSave().chests; if (sc && sc.indexOf(q.id) >= 0) { chestOpen.add(q.id); return { ok: false }; } } catch (err) { /* storage unreadable: the in-tab guard stands */ }
       chestOpen.add(q.id); chestAnimT.set(q.id, arena.clock); save.chests = Array.from(chestOpen); writeSave(save); miniKey = '';
       const info = { zone: q.zone, tier: q.zone, src: 'chest', tag: 'chest:' + q.id };
       try { if (arena.grantDust) arena.grantDust('chest', q.zone); } catch (err) { /* cosmetic income */ } // cycle 27 dust faucet: one-time per camp (chestOpen), saved by giveBag's onSave
@@ -2900,6 +2903,8 @@
       cue.classList.toggle('hidden', !below);
     }
     function nxClaim(id) {
+      // cycle 29 A6: a quest another tab already claimed (storage says so) pays nothing here: adopt its claimed flag before claiming
+      try { const sq = readSave().quests; if (sq && sq.date === questDate() && sq.q && sq.q[id] && sq.q[id].claimed && save.quests && save.quests.q && save.quests.q[id]) save.quests.q[id] = Object.assign({}, save.quests.q[id], { done: true, claimed: true }); } catch (err) { /* in-tab guard stands */ }
       const out = MMQuests.claim(save.quests, id, questDate()); save.quests = out.state;
       if (out.reward) {
         try { if (arena.grantDust) arena.grantDust('quest', 0); } catch (err) { /* cosmetic income */ } // cycle 27 dust faucet: a claimed daily quest (saved just below)

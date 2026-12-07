@@ -123,7 +123,7 @@ const SAVE = 'pixeltown-save-v1';
   })());
 
   // B6 the Trial of Six for real: 6 steps + completion, pays 560, the run is counted at start
-  const tr = await p.evaluate(() => { const a = window.__mm.arena, w = window.__mm.world; a.save.level = 30; a.save.dust = 0; a.save.dd = { d: '2031-03-03', t: 0, g: 0 }; const r = w.rush.start(); return { r, on: w.rush.state().on, t: a.dustDone('trial') }; });
+  const tr = await p.evaluate(() => { const a = window.__mm.arena, w = window.__mm.world; a.save.level = 30; a.save.dust = 0; a.save.dd = { d: '2031-03-03', t: 0, g: 0 }; try { const sv = JSON.parse(localStorage.getItem('pixeltown-save-v1')); if (sv && sv.realm) { delete sv.realm.dd; localStorage.setItem('pixeltown-save-v1', JSON.stringify(sv)); } } catch (e) { /* cycle 29 A6: a counter reset must reset storage too (the faucet takes the larger of this tab and storage) */ } const r = w.rush.start(); return { r, on: w.rush.state().on, t: a.dustDone('trial') }; });
   let trialOk = tr.on === true;
   let steps = 0;
   if (trialOk) {

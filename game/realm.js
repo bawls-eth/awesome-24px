@@ -619,7 +619,7 @@ function rmCleanSave(s) {
   // gv / gp only when present (a save without them stays byte-identical); garbage becomes the defaults. gv is also set once any tiered item exists.
   if (s.gv === 1 || out.items.some((x) => x.t)) out.gv = 1;
   if (s.dust !== undefined) out.dust = rmCleanCount(s.dust); // GW forge dust: only when present (old saves stay byte-identical); corrupt -> 0
-  if (s.dd && typeof s.dd === 'object' && !Array.isArray(s.dd) && typeof s.dd.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.dd.d)) { const t = Math.min(rmCleanCount(s.dd.t), 999), g = Math.min(rmCleanCount(s.dd.g), 999); out.dd = { d: s.dd.d, t, g }; } // cycle 27: dust faucet daily counters (Trial runs / dungeon bosses paid today), additive, only when set
+  if (s.dd && typeof s.dd === 'object' && !Array.isArray(s.dd) && typeof s.dd.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.dd.d)) { const t = Math.min(rmCleanCount(s.dd.t), 999), g = Math.min(rmCleanCount(s.dd.g), 999), b = Math.min(rmCleanCount(s.dd.b), 999); out.dd = { d: s.dd.d, t, g }; if (b) out.dd.b = b; /* cycle 29 A6: b = altar bosses paid today (additive, only when set) */ } // cycle 27: dust faucet daily counters (Trial runs / dungeon bosses paid today), additive, only when set
   if (s.gp !== undefined) { const gp = s.gp && typeof s.gp === 'object' && !Array.isArray(s.gp) ? s.gp : {}; out.gp = { b: Math.min(rmCleanCount(gp.b), 9999), d: Math.min(rmCleanCount(gp.d), 9999) }; }
   if (Array.isArray(s.gc)) { const g = RM_GC_IDS.filter((id) => s.gc.indexOf(id) >= 0); if (g.length) out.gc = g; } // cycle 25 D: the gear tips already shown (additive, only when set; unknown ids dropped)
   if (s.firstEndSeen === 1) out.firstEndSeen = 1; // cycle 10 S (ID-55): the first-session ending card was shown (additive, only when set; anything else = absent)
@@ -874,7 +874,7 @@ function rmMergeSave(mine, stored, opts) {
   }
   if (a.build1Ask || b.build1Ask) out.build1Ask = Math.max(a.build1Ask || 0, b.build1Ask || 0); // ID-64: the card's put-off count only grows
   if (a.dust !== undefined || b.dust !== undefined) { const ad = a.dust || 0; const bs = Number.isFinite(opts.baseDust) ? opts.baseDust : ad; const bd = b.dust !== undefined ? b.dust : (a.dust !== undefined ? bs : 0); out.dust = Math.max(0, bd + (ad - bs)); } // three-way like shards. SV1: a stored save WITHOUT the key was rewritten by a pre-535faf6 tab (a modern cleaner keeps `dust: 0`), so it says nothing about dust: read it as unchanged (the base), never as 0
-  if (a.dd || b.dd) { const x = a.dd, y = b.dd; out.dd = !y ? x : !x ? y : x.d > y.d ? x : y.d > x.d ? y : { d: x.d, t: Math.max(x.t, y.t), g: Math.max(x.g, y.g) }; } // cycle 27: the newer day wins, the same day keeps the larger counters (a tab can only have paid MORE)
+  if (a.dd || b.dd) { const x = a.dd, y = b.dd; out.dd = !y ? x : !x ? y : x.d > y.d ? x : y.d > x.d ? y : (() => { const m = { d: x.d, t: Math.max(x.t, y.t), g: Math.max(x.g, y.g) }; const bb = Math.max(x.b || 0, y.b || 0); if (bb) m.b = bb; return m; })(); } // cycle 27: the newer day wins, the same day keeps the larger counters (a tab can only have paid MORE)
   if (a.gp || b.gp) { const ga = a.gp || { b: 0, d: 0 }, gb = b.gp || { b: 0, d: 0 }; const bs = opts.baseGp; // storage's gp at this tab's last sync: three-way like shards, so an in-tab reset / increment survives while another tab's change is added
     out.gp = bs ? { b: Math.max(0, gb.b + (ga.b - bs.b)), d: Math.max(0, gb.d + (ga.d - bs.d)) } : { b: Math.max(ga.b, gb.b), d: Math.max(ga.d, gb.d) }; }
   return rmCleanSave(out);
@@ -5461,25 +5461,36 @@ class RealmArena {
   // grantDust(kind, i, o) -> the dust paid (0 = off / unknown kind). kind / i / o as MMGearForge.faucetDust. The daily soft caps live in the additive save key
   // `dd` ({ d: UTC day, t: Trial runs paid, g: dungeon bosses paid }): 'dboss' counts itself here, a Trial run is counted by dustBump('trial') when it starts.
   // The caller saves (a kill path uses saveSoon). A balance above RM_WALLET_MAX is clipped, with a note, by the next write (_walletClip).
+  // cycle 29 A6: the day's counters, never reset by a clock that goes back or by a stale tab. _ddNow() returns the counters for the LATER of today and any
+  // stored day (a clock set back keeps the later day's counters, it does not open a fresh day), and takes the larger counters of this tab and storage (a
+  // second tab that has not saved yet cannot pay the first run / boss of the day again). Storage is read only for the daily-capped kinds (rare, never per mob).
+  _ddNow(readStore) {
+    const sv = this.save; if (!sv) return { d: rmDustDay(), t: 0, g: 0, b: 0 };
+    let dd = sv.dd && typeof sv.dd === 'object' ? sv.dd : null; const today = rmDustDay();
+    if (readStore) { let st = null; try { const r = rmReadStoredRealm(); st = r && r.dd && typeof r.dd.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.dd.d) ? { d: r.dd.d, t: rmCleanCount(r.dd.t), g: rmCleanCount(r.dd.g), b: rmCleanCount(r.dd.b) } : null; } catch (e) { st = null; } if (st) dd = !dd || st.d > dd.d ? st : dd.d > st.d ? dd : { d: dd.d, t: Math.max(dd.t, st.t), g: Math.max(dd.g, st.g), b: Math.max(dd.b || 0, st.b || 0) }; }
+    if (!dd || dd.d < today) dd = { d: today, t: 0, g: 0, b: 0 }; else dd = { d: dd.d, t: dd.t | 0, g: dd.g | 0, b: dd.b | 0 }; // a stored day LATER than today (clock set back) stays
+    return dd;
+  }
   grantDust(kind, i, o) {
     if (!this.dustFaucetOn()) return 0;
     const sv = this.save; if (!sv) return 0;
-    const day = rmDustDay(); const dd = sv.dd && sv.dd.d === day ? sv.dd : { d: day, t: 0, g: 0 };
+    const dd = this._ddNow(kind === 'dboss' || kind === 'boss' || kind === 'trialStep' || kind === 'trialDone');
     const opts = Object.assign({}, o);
-    if (kind === 'dboss') opts.done = dd.g; else if ((kind === 'trialStep' || kind === 'trialDone') && !Number.isFinite(opts.done)) opts.done = dd.t;
+    if (kind === 'dboss') opts.done = dd.g; else if (kind === 'boss') opts.done = dd.b; else if ((kind === 'trialStep' || kind === 'trialDone') && !Number.isFinite(opts.done)) opts.done = dd.t;
     let n = 0; try { n = MMGearForge.faucetDust(kind, i, opts); } catch (e) { n = 0; }
     if (!(n > 0)) return 0;
     sv.dust = (sv.dust || 0) + n;
     if (kind === 'dboss') { dd.g = Math.min(999, dd.g + 1); sv.dd = dd; }
+    else if (kind === 'boss') { dd.b = Math.min(999, dd.b + 1); sv.dd = dd; }
     this.lastDust = { kind, n, done: opts.done };
     if (this.player) this._floatText(this.player.x, this.player.y - 58, `+${n} ✨`, '#d9b8ff');
     return n;
   }
   // dustDone(kind) -> how many 'trial' runs / 'dboss' clears were paid today (the Trial reads it at the start of a run, so leaving mid-run never resets it).
-  dustDone(kind) { const sv = this.save; const day = rmDustDay(); const dd = sv && sv.dd && sv.dd.d === day ? sv.dd : null; return dd ? (kind === 'trial' ? dd.t : dd.g) : 0; }
+  dustDone(kind) { if (!this.save) return 0; const dd = this._ddNow(true); return kind === 'trial' ? dd.t : kind === 'boss' ? dd.b : dd.g; }
   dustBump(kind) { // one Trial run started today (dd.t + 1)
     const sv = this.save; if (!sv || kind !== 'trial' || !this.dustFaucetOn()) return;
-    const day = rmDustDay(); const dd = sv.dd && sv.dd.d === day ? sv.dd : { d: day, t: 0, g: 0 };
+    const dd = this._ddNow(true);
     dd.t = Math.min(999, dd.t + 1); sv.dd = dd;
   }
   // cycle 25: what replacing forged perk `index` throws away: { l, dust, shards } (its level and what levels 1 -> l cost at this item's tier and rarity),

@@ -2997,5 +2997,9 @@
   "cyc29-a8-pixel-css.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc29-a6-dust-farm.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
