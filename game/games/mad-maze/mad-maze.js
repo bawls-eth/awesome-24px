@@ -170,6 +170,18 @@
     document.body.appendChild(el);
   })();
 
+  // cycle29-A11: the Lantern's Start link carries ?hero=<id>, but only its click handler stored it as the active hero; a middle-click, a new
+  // tab or a copied link opened the page with the previous hero. An id that names an owned hero now becomes the active hero (same key and
+  // shape the Lantern writes; unknown ids are ignored, nothing else is touched).
+  (function adoptHeroParam() {
+    try {
+      const id = params.get('hero'); if (!id || !window.MMProfile) return;
+      const prof = MMProfile.clean(localStorage.getItem(MMProfile.KEY));
+      if (!prof.heroes.some((x) => x.id === id)) return;
+      if (MMProfile.cleanActive(localStorage.getItem(MMProfile.ACTIVE_KEY)).heroId !== id) localStorage.setItem(MMProfile.ACTIVE_KEY, JSON.stringify(MMProfile.cleanActive({ v: 1, heroId: id })));
+    } catch (e) { /* storage blocked: the page plays as before */ }
+  })();
+
   // Hero art: the active hero (pixeltown-mm-active-v1, cleaned) picks its class animations; any other class keeps the sprite.
   function activeHeroClass() {
     try {
