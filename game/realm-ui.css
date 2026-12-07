@@ -139,7 +139,7 @@ body.touch-device #realm-stick-aim { right: calc(20px + var(--sr)); }
 .hp-hero.on { border-color: #7ee787; background: rgba(126, 231, 135, 0.14); }
 .hp-hero.locked { opacity: 0.45; filter: grayscale(0.6); }
 .hp-swatch { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #1a1030; font: 800 22px system-ui, sans-serif; }
-.hp-art { width: 64px; height: 64px; }
+.hp-art { width: 64px; height: 64px; image-rendering: pixelated; } /* cycle 29 A8: a 64 px canvas shown at 64 CSS px is upscaled on a 2x screen / zoom: nearest neighbour, not blur */
 .hp-portrait { width: 64px; height: 64px; image-rendering: pixelated; }
 .hp-portrait-stats { display: block; margin: 0 auto 4px; }
 .hp-art[hidden], .hp-swatch[hidden], .hp-portrait[hidden] { display: none; }

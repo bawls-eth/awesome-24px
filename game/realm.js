@@ -46,6 +46,7 @@ const RM_ENEMIES = {
 const RM_ENEMY_BULLET_DAMAGE = 8;
 // ID-14 (cycle 3 S): draw-only hit pause. A hit of at least RM_HIT_PAUSE_FRAC of max HP holds the last drawn frame for RM_HIT_PAUSE_MS;
 // the sim (_update: clock, bullets, timers) keeps running every frame. Off under reduce motion and with ?hitpause=0.
+const RM_HERO_FX_T = 0.4; // cycle 29 A8: seconds the hero's roll (dash) / cast (ability) strip plays
 const RM_HIT_PAUSE_MS = 50; const RM_HIT_PAUSE_FRAC = 0.12;
 // ---- biomes, wanderers and the boss (B3) ----
 const RM_BIOMES = [
@@ -104,7 +105,7 @@ const RM_POOL = { pBullets: 160, eBullets: 420, enemies: 24, particles: 180, tex
 const RM_NEW_ENEMY = () => ({ active: false, type: 'aimed', x: 0, y: 0, hp: 0, maxHp: 0, t: 0, cd: 0, cd2: 0, angle: 0, flash: 0, ax: 0, ay: 0, dir: 1, phase: 0, invuln: 0,
       provT: 0, _hsc: 1, _hp0: 0, slowT: 0, slowF: 1, boneT: 0, status: null, _stm: null, _stNext: Infinity, _stAcc: 0, fireMul: 1, _pipAt: -9, _pipN: 0, _pipMore: 0, _tg: 0, _tgW: 0, _tgP: 0, _tgA: 0, dg: null, _at: undefined,
       spdMul: 1, dmgMul: 1, xpMul: 1, shardMul: 1, art: null, bossArt: null, zid: -1, evid: null, campId: null, bossName: null, bossTier: 0, diff: null, zone: undefined, rad: 0, cre: null, tame: null,
-      _px: 0, _py: 0, _mvT: -9, _dir: 'down', _flip: false, _key: '', _t0: 0, _pcd: 0, _atSeen: -9, _lt: 0, // enemy art state: written by the `_at === undefined` guard before any read (_lt 0: `e.t < e._lt` is false, as with no value)
+      _px: 0, _py: 0, _mvT: -9, _dir: 'down', _flip: false, _key: '', _ka: '', _t0: 0, _pcd: 0, _atSeen: -9, _lt: 0, // enemy art state: written by the `_at === undefined` guard before any read (_lt 0: `e.t < e._lt` is false, as with no value)
       _bk: undefined, _bn: undefined, _bt: -9, _ht: -9, _pcd2: 0, _pfl: 0, _hSeen: -9, _aSeen: -9, _bSeen: -9, _pipIds: undefined, // boss art state (same guard) + status pips
       tier: undefined, _sl: undefined, rushStep: undefined, elite: undefined, did: undefined, lx: undefined, ly: undefined }); // set by the world / dungeon on some enemies only (never reset by spawnEnemy: unchanged)
 const RM_NEW_EBOLT = () => ({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, kind: 0, ea: null, ok: null, oa: null, on: null, rl: 0, dm: 1 }); // ok/oa/on: the owner's type, art id and boss name; rl/dm: set by fireEnemyBullet on every shot
@@ -939,7 +940,7 @@ class RealmArena {
     this.acc = null; this._accRaw = undefined; this._accT = 1; this._ebCB = null; this._ebCBKey = ''; // TG3 accessibility prefs (MMAccess.prefs; null = defaults)
     this.focus = null; this._focusOff = rmFlagOff('focus'); this._fDom = null; this._fHudT = 0; this._fShown = ''; this._fMask = -1; this._fPlaceT = -9; this.focusShorts = 0; // FO2 focus (MMFocus state; null = off)
     this.sg = { powT: 0, powMul: 1, fx: { t: 0, max: 0.5, x: 0, y: 0, r: 0, color: '#fff' }, bloom: { t: 0, x: 0, y: 0, r: 0, tick: 0 }, bones: { t: 0, a: 0, n: 0, heal: 0, frac: 0 } }; // signature runtime state (preallocated)
-    this._heroArt = null; this._heroClass = null; this._heroSt = null; this._heroDbg = null; this._heroHurtAt = -9; this._heroAtkAt = -9; // optional hero animations (setHeroArt)
+    this._heroArt = null; this._heroClass = null; this._heroSt = null; this._heroDbg = null; this._heroHurtAt = -9; this._heroAtkAt = -9; this._heroFxAt = -9; this._heroFxKind = ''; this._heroFxSeen = undefined; // optional hero animations (setHeroArt); cycle 29 A8: _heroFxAt / _heroFxKind = the roll (dash) / cast (ability) strip window
     this.team = null; this.role = 'solo'; this.down = false; this.reviveT = 0; this._firing = false;
     this._idleT = 0; this.resting = false; this.restN = 0; // ID-51: game seconds since the last play input; resting = enemies stand down (no aggro, no fire); restN = rests entered
     this._menuMode = false; this._deathShown = false; this._lastCache = ''; this._menuDom = null; this._deathDom = null; this._menuBtn = null; // in-game menu + death screen: opt-in via setMenuMode(true)
@@ -2675,7 +2676,7 @@ class RealmArena {
   _drawEnemyArt(g, e, def) {
     const art = this._enemyArt, name = e.art && art.has(e.art) ? e.art : this._enemyNameFor(e.type); // a world enemy may carry its own creature id
     if (!name) return false;
-    if (e._at === undefined || e.t < e._lt) { e._at = -9; e._px = e.x; e._py = e.y; e._mvT = -9; e._dir = 'down'; e._flip = false; e._key = ''; e._t0 = 0; e._pcd = e.cd; e._atSeen = -9; }
+    if (e._at === undefined || e.t < e._lt) { e._at = -9; e._px = e.x; e._py = e.y; e._mvT = -9; e._dir = 'down'; e._flip = false; e._key = ''; e._ka = ''; e._t0 = 0; e._pcd = e.cd; e._atSeen = -9; }
     e._lt = e.t;
     const dx = e.x - e._px, dy = e.y - e._py; e._px = e.x; e._py = e.y;
     if (e.cd > e._pcd + 0.001) e._at = e.t; // the cooldown jumped up: it just fired
@@ -2692,7 +2693,7 @@ class RealmArena {
     if (!a && action !== 'idle') { a = art.anim(name, 'idle', e._dir); act = 'idle'; }
     if (!a) return false;
     const key = act + e._dir;
-    if (key !== e._key) { e._key = key; e._t0 = e.t; }
+    if (key !== e._key) { const keepPh = e._ka === act && (act === 'idle' || act === 'move'); e._key = key; e._ka = act; if (!keepPh) e._t0 = e.t; } // cycle 29 A8: same phase rule as the hero (a looping idle / move keeps its frame when only the facing flips)
     if (act === 'attack' && e._atSeen !== e._at) { e._atSeen = e._at; e._t0 = e.t; }
     const t = this._reduced && act === 'idle' ? 0 : e.t - e._t0;
     const er = this._er(e); const f = art.draw(g, a, t, e.x, e.y + er * 0.9, 2.8 * er / this._enemyVis, e._flip);
@@ -2766,19 +2767,22 @@ class RealmArena {
   // Picks the animation (dead > hurt > attack > walk > idle) and draws it feet-anchored at the player. Returns true when drawn.
   _drawHero(g, p) {
     const art = this._heroArt, cls = this._heroClass, now = performance.now() / 1000;
-    const st = this._heroSt || (this._heroSt = { key: '', t0: now, dir: 'down', flip: false });
+    const st = this._heroSt || (this._heroSt = { key: '', act: '', t0: now, dir: 'down', flip: false });
     const fromVec = (dx, dy) => { if (Math.abs(dy) > Math.abs(dx)) st.dir = dy > 0 ? 'down' : 'up'; else { st.dir = 'right'; st.flip = dx < 0; } };
     const atkAge = now - this._heroAtkAt;
     let action = 'idle';
     if (this.state === 'dead' || this.down) action = 'death';
     else if (now - this._heroHurtAt < 0.25) action = 'hit';
+    else if (!this._reduced && now - this._heroFxAt < RM_HERO_FX_T && art.anim(cls, this._heroFxKind, st.dir)) action = this._heroFxKind; // cycle 29 A8: roll (dash) / cast (ability) strip while it plays; a hit or death still wins, a missing strip falls through
     else if (atkAge < 0.34) action = 'attack';
     else if (p.moving) action = 'walk';
     if (action === 'attack' || (action === 'hit' && atkAge < 0.34)) fromVec(Math.cos(p.aim), Math.sin(p.aim));
     else if (action === 'walk') fromVec(this._mx || 0, this._my || 0);
+    else if (action === 'cast' || action === 'roll') { if (this._heroFxSeen !== this._heroFxAt && action === 'roll' && Math.hypot(this._mx || 0, this._my || 0) > 0.1) fromVec(this._mx, this._my); else if (this._heroFxSeen !== this._heroFxAt) fromVec(Math.cos(p.aim), Math.sin(p.aim)); } // cycle 29 A8: face the dash heading / the aim once, when the strip starts
     const key = action + '_' + st.dir;
-    if (key !== st.key) { st.key = key; st.t0 = now; }
+    if (key !== st.key) { const keepPh = st.act === action && (action === 'idle' || action === 'walk'); st.key = key; st.act = action; if (!keepPh) st.t0 = now; } // cycle 29 A8: a looping idle / walk keeps its frame phase when only the facing changes (all dirs share frames / fps), so a diagonal / joystick edge no longer restarts the cycle at frame 0 every flip
     if (action === 'attack' && this._heroAtkSeen !== this._heroAtkAt) { this._heroAtkSeen = this._heroAtkAt; st.t0 = now; }
+    if ((action === 'cast' || action === 'roll') && this._heroFxSeen !== this._heroFxAt) { this._heroFxSeen = this._heroFxAt; st.t0 = now; } // cycle 29 A8: every new dash / cast starts its strip at frame 0
     let a = art.anim(cls, action, st.dir);
     if (!a && action !== 'idle') a = art.anim(cls, 'idle', st.dir);
     if (!a) { this._heroDbg = null; return false; }
@@ -4548,6 +4552,7 @@ class RealmArena {
       this.overdriveT = 4;
     }
     this.abilityCd[i] = this._abCd(ab);
+    this._heroFxAt = performance.now() / 1000; this._heroFxKind = ab.id === 'dash' ? 'roll' : 'cast'; // cycle 29 A8: the shipped roll / cast hero strips (dash tumble, ability cast) were never played
     if (this.team && this.role === 'guest' && ab !== this._sigAb) this.team.sendAbility(ab.id);
     this._floatText(p.x, p.y - 30, `${ab.icon} ${ab.name}`, '#fff');
     if (ab === this._sigAb) this._showBanner(`${ab.icon} ${ab.name}!`, 1.1);

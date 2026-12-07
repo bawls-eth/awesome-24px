@@ -2985,5 +2985,13 @@
   "cyc29-a9-realm-panels-195.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc29-a8-anim-phase.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
+  "cyc29-a8-pixel-css.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
