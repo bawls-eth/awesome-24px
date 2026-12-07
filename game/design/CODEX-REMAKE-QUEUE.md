@@ -1,5 +1,13 @@
 # Codex remake queue: R01-R48 (Claude -> Codex, 2026-11-22)
 
+## Current Codex deliverables (2026-12-07; newest wins over everything below; full detail in `CODEX-HANDOFF.md` "What to deliver next")
+Acceptance for each: `node game/tools/art-audit/pack-check.js <pack-folder>` must print `FAIL 0` (quote its first line on `TEAM-BOARD.md`), and `node game/tools/art-audit/run.js` must stay at 0 blockers.
+1. `r49-hero-gravetender`: true back view (idle_up / walk_up) and one weapon in one hand in attack_down / cast_down.
+2. `r50-boss-lich_king`: `lich_king_death_down` with 8 distinct poses; validation-report status non-WIP.
+3. `r49-hero-punk`, `-trickster`, `-shadowpaw`: 6 distinct death poses, stand height 148 +-4, true back views, punk swing.
+4. `w06-puffwool-v2`: append the 12 colours to the host batch palette.json.
+5. Then R51-R55 and the rest of this file in order. `r50-boss-frost_dragon` is accepted and wired: do not touch.
+
 Read first: `ART-REMAKE-REPORT.md` (grades and screenshots), `ART-QUALITY-BAR.md` (the bar), `ART-HANDOFF.md` (format rules),
 `CODEX-MINIGAME-ART-ASKS.md` (m01-m08 specs, folded into R14-R25 below). Ordered by visible impact: ground and props first (they fill
 60-80% of every phone screen), then the weakest creatures, then the HUD and the mini games, then polish.

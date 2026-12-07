@@ -39,11 +39,13 @@
     const c = opts(o); const names = c.rarities; const top = names[names.length - 1];
     const U = Stack && Stack.UNCAPPED_HARD ? Stack.UNCAPPED_HARD : { keen: 1, resist: 0.4, pierce: 3 };
     return Object.freeze([
-      { id: 'slots', head: 'Slots', text: 'You wear ' + c.slots + ' pieces: weapon, armour, charm and ring. Every piece adds up.' },
+      { id: 'slots', head: 'Slots', text: 'You wear ' + c.slots + ' pieces: weapon, armour, charm and ring. Every piece adds up. Each hero remembers its own gear.' },
       { id: 'rarity', head: 'Rarity and tier', text: 'Rarity runs ' + names.join(', ') + '. Tier runs T1 to T' + Gear.MAX_T + ': a higher tier is a stronger base.' },
       { id: 'combine', head: 'Combine', text: 'Combine ' + c.combineCount + ' items of one type, any rarity or tier. The best one survives and moves up a rarity, up to ' + top + '.' },
-      { id: 'forge', head: 'Forge perks', text: 'The forge adds up to ' + Forge.MAX_PERKS + ' perks to one item (dust and shards). Replace swaps one perk and keeps the rest.' },
+      { id: 'forge', head: 'Forge perks', text: 'The forge adds up to ' + Forge.MAX_PERKS + ' perks to one item (dust and shards). Replace swaps one perk and keeps the rest. Blast makes shots splash onto nearby enemies.' },
       { id: 'levels', head: 'Perk levels', text: 'Perks level up to Lv ' + Forge.MAX_LEVEL + '. Each level costs ' + ratio(Forge.LEVEL_COST_RATIO) + 'x the last and adds a little less. Armour perks level too: weapon perks add damage, armour perks add defence.' },
+      { id: 'bag', head: 'Backpack', text: 'Matching items stack. Tap ♻ Salvage on a row, or Select several to salvage many at once. A worn piece is never salvaged.' },
+      { id: 'dust', head: 'Dust', text: 'Dust comes from salvage, bosses, chests, dungeons, quests and the Trial. Perks and levels cost dust.' },
       { id: 'limits', head: 'No damage cap', text: 'Weapon damage has no cap. Still limited: the cost of levels, crit ' + pct(U.keen) + ', resist ' + pct(U.resist) + ' per status, pierce ' + U.pierce + ', and fire rate above ' + c.rateCap + ' shots/s turns into damage.' }
     ]);
   }

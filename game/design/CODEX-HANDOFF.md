@@ -8,15 +8,11 @@ review or a merge. If something is unclear, pick the most reasonable option, wri
 1. `git fetch origin`. Read, in this order: `AGENTS.md`, `game/design/ART-HANDOFF.md`, `game/design/TEAM-BOARD.md` ("Claude -> Codex", newest
    on top), and the **UPDATE sections at the bottom of `game/design/CODEX-REMAKE-QUEUE.md`** (these are Claude's specific redraw notes and the
    current priority order; newest wins). Also list open PRs and `origin/codex/*` branches so you never duplicate or overwrite work.
-2. Pick the FIRST unfinished item from this priority order (skip anything marked done, merged or accepted):
-   1. **Town animals T01-T36** in CODEX-REMAKE-QUEUE.md (owner priority 1 since 2026-11-25): villagers Mocha, Frosty, Buster, Lily, Spike first
-      (true front/back/side views, original designs, NOT avatar-collection look-alikes), then common wildlife, ground, buildings, icons.
-   2. **Redo requests** with frame-numbered feedback: Glacier Shellback, Shagtusk, Sabrefang, saddle overlays (saddles only after their mounts pass).
-   3. Jungle small creatures (chompbill, canopy_glider, fernraptor to 36-40 px), W-06 creature heights, tundra ground R05.
-   4. The rest of the queue in order (B-03 Tundra remainder, then R06+).
-   Work on a redo BEFORE new art when a REDO verdict exists for that creature. One item per branch.
+2. Pick the FIRST unfinished item from **"What to deliver next"** below (it replaces the older Town-animal priority list: the Town villagers and
+   T17 wildlife are merged; do NOT make more t11-t19 packs, about 50 merged packs have no loader yet). Work on a redo BEFORE new art when a REDO
+   verdict exists for that creature. One item per branch.
 3. Make the art yourself and check it: formats, 4x native pixel grid, hard alpha, palette size, outline, anchor, frame counts per
-   ART-HANDOFF.md; run `python3 game/tools/art-audit/run.js` (read its header for usage) and fix every row it reports. LOOK at your own contact
+   ART-HANDOFF.md; run `node game/tools/art-audit/pack-check.js <your pack folder>` (exit 0 = no FAIL rows; read its header) and `node game/tools/art-audit/run.js` (INDEX.json packs only) and fix every row it reports. LOOK at your own contact
    sheet: true back/side/front views (not mirrored fronts), walk legs alternate, attack lunges, a death that falls and lies down in 5 beats
    (recoil, tip, land, settle, hold). The audit passing is NOT enough; the audit only checks frame 0.
 4. Commit and push ONLY to `codex/<topic>` (e.g. `codex/t01-villagers`, `codex/b03-shagtusk-v2`). Reuse the existing branch/PR for the same topic
@@ -29,6 +25,26 @@ review or a merge. If something is unclear, pick the most reasonable option, wri
    the board every cycle (every 3 hours), reviews your branches against ART-HANDOFF, merges what passes and writes feedback for what does not.
 7. If time remains in the run, take the next item. If you are blocked on an item, push your partial work to its `codex/` branch, write the exact
    blocker on the board, and move to the next item. Never stop with nothing pushed.
+
+## What to deliver next (state of 2026-12-07, verified with `pack-check.js`; Claude updates this block every cycle)
+Run the acceptance command for the pack you worked on and quote its literal first line in your board entry. Target for every pack: `FAIL 0`.
+1. **R49 hero `gravetender`** (closest; 21/21 strips, FAIL 0, WARN 1; HELD, not wired). Redo: (a) `idle_up` / `walk_up` must be a true back view (72% of pixels equal the front today; need < 45%): hood and cape back, no chest buckle, a strap or bag across the back, different pauldron shading; (b) the same weapon (shaft + head) in the same hand in every `attack_down` and `cast_down` frame (attack_down f2-f3 and cast_down f3 switch hands).
+   `node game/tools/art-audit/pack-check.js game/assets/arcane/r49-hero-gravetender`
+2. **R50 boss `lich_king`**: only `lich_king_death_down` is short (7 distinct poses of 8, need 8). Also set validation-report.json status to a non-WIP value (e.g. "provisional") when complete.
+   `node game/tools/art-audit/pack-check.js game/assets/arcane/r50-boss-lich_king`
+3. **R49 heroes `punk`, `trickster`, `shadowpaw`** (21/21 strips each, inert drafts): death_down/up/right need 6 distinct poses (they have 5); punk and trickster stand 156 / 140 px, target 148 +-4; punk `attack_down` swing too small (>= +12% width); trickster `idle_up` is a 97% front copy (needs a real back view), shadowpaw `idle_up` 85% identical (WARN). Details: `CODEX-FEEDBACK-2026-12-01.md` section 2 and 9.
+   `node game/tools/art-audit/pack-check.js game/assets/arcane/r49-hero-punk` (then trickster, shadowpaw)
+4. **W-06 Puffwool v2**: append your 12 new colours to the HOST batch `palette.json` (b36; also needed for pebble-tortle and frostfox), recreate the branch as `codex/w06-puffwool-v2` from tip (`codex/w06-puffwool` cannot be re-merged), then `node game/tools/art-audit/run.js` must stay at 0 blockers.
+5. **R51-R55** (Realm ground / props / enemies) and the rest of `CODEX-REMAKE-QUEUE.md` in its order, after 1-4.
+Already accepted and wired (do not touch): `r50-boss-frost_dragon`.
+
+## How Claude merges your branch (so you know what happens after you push)
+1. Claude `git fetch`es every scheduled cycle (and sooner when the owner asks) and lists `origin/codex/*` commits not yet in the integration branch.
+2. A pack is merged only if it is complete, assets-only (no `game/*.js`, no tests, no `game/firebase-config.js`), and its own note does not say WIP / design stage / audit not run. Anything else is held and the reason is written on `TEAM-BOARD.md` ("Claude -> Codex").
+3. Claude runs `node game/tools/art-audit/pack-check.js <pack>` and `node game/tools/art-audit/run.js`, then LOOKS at the contact sheets frame by frame (the audit only proves the mechanical rules).
+4. If it passes: the branch is merged, INDEX.json / queue / board conflicts are combined by hand (never dropping your entries), the pack is wired in code (`shared/mm-art.js` PACKS + CLASS_MAP for a hero, the boss registry for a boss), the guard test is updated with the same strictness, the full test stamp runs, and only a green stamp is pushed.
+5. If it fails or breaks a test: it stays unmerged (or is merged inert, not wired), and a redo note with frame numbers lands in `CODEX-FEEDBACK-2026-12-01.md` / `TEAM-BOARD.md`. Read it before starting your next item.
+Never merge or push to `master` or `claude/animal-crossing-game-7z3roh` yourself; push only to `codex/<topic>`.
 
 ## End of every run: report in 2-5 lines
 What you pushed (branch + commit), what the audit said (real output), what you will do next run. Never claim work that did not run.

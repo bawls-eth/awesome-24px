@@ -6,7 +6,7 @@
 //  3. First-ten-minutes comes first: while the realm tutorial is unfinished or the ID-55 card is still due, a trio shows NO tip (blocked, not shown).
 //  4. The Dash card (Lv 5) and a gear tip are never up together, and the Dash card still opens at its quiet moment.
 //  5. The first forge shows the forge tip once inside the forge box ('Add up to 3 perks, then Level up a perk to grow it.'); never again; Got it works.
-//  6. The Gear guide in the ☰ Menu: a 44 px button, six rows equal to MMGearCoach.guide, reads without sideways scroll, Esc / Back return, 'Show the gear tips again' clears gc.
+//  6. The Gear guide in the ☰ Menu: a 44 px button, eight rows equal to MMGearCoach.guide, reads without sideways scroll, Esc / Back return, 'Show the gear tips again' clears gc.
 //  7. A real Combine of the trio really moves the survivor up one rarity (the tip does not lie).
 // Offline: blockDb + every WebSocket closed, db.attempts() === 0; no page errors.
 // Run: BASE=http://localhost:9120/game/index.html NODE_PATH=$(npm root -g) node game/tests/cyc25-coach-gear.test.js   (SHOT_DIR=dir for screenshots)
@@ -175,7 +175,7 @@ const measureCard = (page) => page.evaluate(() => {
       return { rows, want, fsMin: Math.min.apply(null, rows.map((r) => r.fs)), cardInside: cr.left >= 0 && cr.right <= innerWidth + 0.5, docW: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth, bs,
         mainHidden: document.querySelector('#realm-pause .rm-main').classList.contains('hidden'), scrolls: card.scrollHeight > card.clientHeight, ovf: getComputedStyle(card).overflowY, tipsAgainDisabled: g.querySelector('button[data-m="tips-again"]').disabled };
     });
-    check(`${tag} 6: the guide shows the six rows, equal to MMGearCoach.guide (slots, rarity, combine, forge, levels, no cap)`, gm.rows.length === 6 && JSON.stringify(gm.rows.map((r) => [r.id, r.text])) === JSON.stringify(gm.want.map((r) => [r.id, r.text])) && gm.mainHidden, JSON.stringify(gm).slice(0, 300));
+    check(`${tag} 6: the guide shows the eight rows, equal to MMGearCoach.guide (slots, rarity, combine, forge, levels, backpack, dust, no cap)`, gm.rows.length === 8 && JSON.stringify(gm.rows.map((r) => [r.id, r.text])) === JSON.stringify(gm.want.map((r) => [r.id, r.text])) && gm.mainHidden, JSON.stringify(gm).slice(0, 300));
     check(`${tag} 6: the guide text is >= 12 px, buttons >= 44 px, no sideways scroll, the card scrolls if long`, gm.fsMin >= 12 && gm.bs.every((h) => h >= 44) && gm.docW <= gm.vw && gm.cardInside && (!gm.scrolls || /auto|scroll/.test(gm.ovf)), JSON.stringify({ fsMin: gm.fsMin, bs: gm.bs, docW: gm.docW, vw: gm.vw, scrolls: gm.scrolls, ovf: gm.ovf }));
     check(`${tag} 6: "Show the gear tips again" is enabled once tips were seen`, gm.tipsAgainDisabled === false);
     if (SHOT) await GD.page.screenshot({ path: `${SHOT}/cyc25-coach-shot-guide-${vp.width}.jpg`, type: 'jpeg', quality: 70 });

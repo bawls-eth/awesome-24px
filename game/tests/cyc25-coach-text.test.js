@@ -50,6 +50,12 @@ check('guide slots uses the number of equip slots', guide.slots.indexOf('wear ' 
 check('guide limits: crit / resist / pierce come from MMGearStack.UNCAPPED_HARD, fire rate from RM_RATE_CAP',
   guide.limits.indexOf('crit ' + Math.round(Stack.UNCAPPED_HARD.keen * 100) + '%') > 0 && guide.limits.indexOf('resist ' + Math.round(Stack.UNCAPPED_HARD.resist * 100) + '%') > 0
   && guide.limits.indexOf('pierce ' + Stack.UNCAPPED_HARD.pierce) > 0 && guide.limits.indexOf('above ' + RM.rate + ' shots/s') > 0, guide.limits);
+// cycle 29 A20: the guide also teaches the cycle 25-28 features (strings only; the UI labels they name are pinned in cyc27-quick-salvage / cyc27-multi-salvage)
+check('guide has the eight rows in order', J(Coach.guide().map((r) => r.id)) === J(['slots', 'rarity', 'combine', 'forge', 'levels', 'bag', 'dust', 'limits']), J(Coach.guide().map((r) => r.id)));
+check('guide slots says each hero remembers its own gear (eqByHero)', /Each hero remembers its own gear/.test(guide.slots), guide.slots);
+check('guide forge names Blast splash', /Blast makes shots splash/.test(guide.forge), guide.forge);
+check('guide bag names quick salvage, multi-select salvage and that worn pieces are safe', /Salvage on a row/.test(guide.bag) && /Select several/.test(guide.bag) && /worn piece is never salvaged/.test(guide.bag), guide.bag);
+check('guide dust names the dust sources (salvage, bosses, chests, dungeons, quests, Trial)', ['salvage', 'bosses', 'chests', 'dungeons', 'quests', 'Trial'].every((w) => guide.dust.indexOf(w) > 0), guide.dust);
 check('guide limits says there is no damage cap (stacking uncapped: true)', /has no cap/.test(guide.limits) && Stack.stack([{ keen: 0.5 }, { keen: 0.5 }], { uncapped: true }).power.uncapped === true);
 // change the constants -> the text follows (never a literal)
 { const o = { combineCount: 5, rarities: ['A', 'B', 'C'], slots: 6, rateCap: 33 };
