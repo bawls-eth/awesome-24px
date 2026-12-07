@@ -260,7 +260,7 @@
     dchest: Object.freeze([8, 12, 18]),              // dungeon chest, by floor 1..3
     trialStep: 70, trialDone: 140,                   // Trial of Six: per boss (6) and the completion bonus
     quest: 15,                                       // a claimed daily quest
-    LAIR_MUL: 1.5, FULL_DAILY: Object.freeze({ trial: 1, dboss: 4 }), REST_SHARE: 0.25,
+    LAIR_MUL: 1.5, FULL_DAILY: Object.freeze({ trial: 1, dboss: 4, boss: 12 }), REST_SHARE: 0.25,
   });
   const clampI = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
   // faucetDust(kind, i, o) -> integer dust for one play event. kind: mob | elite | boss | chest | dboss | dchest | trialStep | trialDone | quest.
@@ -272,7 +272,7 @@
     else if (kind === 'dboss' || kind === 'dchest') { v = F[kind][clampI(i, 1, 3) - 1]; if (kind === 'dboss' && o && o.lair === true) v = Math.round(v * F.LAIR_MUL); }
     else if (kind === 'trialStep' || kind === 'trialDone' || kind === 'quest') v = F[kind];
     else return 0;
-    const daily = kind === 'dboss' ? 'dboss' : kind === 'trialStep' || kind === 'trialDone' ? 'trial' : '';
+    const daily = kind === 'dboss' ? 'dboss' : kind === 'boss' ? 'boss' : kind === 'trialStep' || kind === 'trialDone' ? 'trial' : '';
     if (daily && o && Number.isFinite(o.done) && o.done >= F.FULL_DAILY[daily]) v = Math.max(1, Math.floor(v * F.REST_SHARE));
     return v;
   }
