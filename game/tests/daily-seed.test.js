@@ -1,13 +1,14 @@
 // Daily seed: ?daily=1 world/dungeon use the UTC-date seed; ?seed= wins; ?today= only with test=1; Daily button + badge; phone.
 // Run: BASE=http://localhost:8523/game/index.html NODE_PATH=$(npm root -g) node game/tests/daily-seed.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const D = require('../shared/mm-daily.js');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 
 async function open(browser, url, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: 'town' }));
   const page = await ctx.newPage();
   const errors = [];

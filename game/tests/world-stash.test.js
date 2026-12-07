@@ -4,7 +4,7 @@
 // fame, the Lantern settling on open with a Recent finds list, older saves (pixeltown-save-v1 / -mm-v1 / -realm-v1) loading unchanged,
 // and the classic arena staying out of it. Run: BASE=http://localhost:8512/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-stash.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 const WORLD = PAGE + '?mode=world&test=1&seed=12345';
@@ -17,6 +17,7 @@ const OLD_REALM = { v: 1, seed: '12345', version: 1, pos: null, stats: { kills: 
 
 async function context(browser, seed, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   const page = await ctx.newPage();

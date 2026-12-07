@@ -1,7 +1,7 @@
 // Realm hero picker + stats panel.
 // Run: BASE=http://localhost:8528/game/index.html NODE_PATH=$(npm root -g) node game/tests/hero-pick.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&offline=1&heropick=1';
 const MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
@@ -11,6 +11,7 @@ const HEROES = [hero('h-ranger', 'Aya', 'ranger', 3), hero('h-paladin', 'Bram', 
 
 async function open(browser, heroes, opts, query) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

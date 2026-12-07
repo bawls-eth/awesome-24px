@@ -1,12 +1,13 @@
 // Boss art in the Mad Maze arena (setBossArt + MMArt.BOSS_MAP / bossArtFor). Serve the repo root first:  python3 -m http.server 8440 &
 // Run: NODE_PATH=$(npm root -g) node game/tests/boss-art.test.js   (own origin only, no Firebase)
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 
 async function open(browser, opts, url) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], bad = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -141,6 +142,7 @@ async function suite(label, opts) {
   await Z.ctx.close();
 
   const B = await browser.newContext(opts); const bp = await B.newPage(); const be = [];
+  await blockDb(B);
   bp.on('pageerror', (e) => be.push(e.message));
   await bp.route('**/assets/arcane/**', (r) => r.abort());
   await bp.goto(MAZE); await bp.waitForFunction(() => window.__mm && window.__mm.arena); await bp.waitForTimeout(800);
@@ -153,7 +155,7 @@ async function suite(label, opts) {
   await suite('desktop', { viewport: { width: 1000, height: 700 } });
   await suite('phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const browser = await chromium.launch();
-  const text = async (u) => { const c = await browser.newContext(); const p = await c.newPage(); const r = await p.goto(ORIGIN + u); const t = await r.text(); await c.close(); return t; };
+  const text = async (u) => { const c = await browser.newContext(); await blockDb(c); const p = await c.newPage(); const r = await p.goto(ORIGIN + u); const t = await r.text(); await c.close(); return t; };
   const [main, index, realm] = [await text('/game/main.js'), await text('/game/index.html'), await text('/game/realm.js')];
   check('town (Realm Gate) never attaches boss art', !/setBossArt|loadBosses|bossArtFor/.test(main) && !/mm-art/.test(index));
   check('realm.js defaults to no boss art (procedural)', /this\._bossArt = null/.test(realm));

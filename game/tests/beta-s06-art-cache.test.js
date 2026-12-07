@@ -7,13 +7,14 @@
 //  3. Art still resolves: hero / enemy / item art sets load (art state not loading, hero art ready).
 //  4. A 404 manifest then a retry: the second call fetches again (no cached null).
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&seed=12345';
 const CACHE_LINE = 'if (jsonCache[key]) return jsonCache[key];';
 
 async function coldStart(browser, uncached) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   if (uncached) {

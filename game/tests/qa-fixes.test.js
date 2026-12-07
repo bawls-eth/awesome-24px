@@ -3,13 +3,14 @@
 // Run: BASE=http://localhost:8460/game/index.html NODE_PATH=$(npm root -g) node game/tests/qa-fixes.test.js
 // No Firebase, no external network (the town page is stubbed out).
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8460/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const G = (p) => ORIGIN + '/game/' + p;
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 async function open(browser, url, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

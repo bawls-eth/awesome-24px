@@ -4,12 +4,13 @@
 // Old build: the outline / slime programs were compiled on first draw (count grew) and the programs() hook did not exist.
 // No network beyond the page (three.js CDN as the page loads it). Run: BASE=http://localhost:8440/game/index.html node game/tests/beta-r4-deepdelve-prewarm.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/.*$/, '');
 const frames = (p, n) => p.evaluate((k) => new Promise((res) => { let i = 0; const f = () => (++i >= k ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 800, height: 600 } });
+  await blockDb(ctx);
   await ctx.route(/firebaseio|firebasedatabase|gstatic\.com\/firebasejs/, (r) => r.abort());
   const p = await ctx.newPage();
   const errors = [];

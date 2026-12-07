@@ -5,7 +5,7 @@
 // Run: BASE=http://localhost:9721/game/index.html NODE_PATH=$(npm root -g) node game/tests/isles-frame-some.test.js
 // Standalone page, no Firebase; every WebSocket is closed and any request that leaves the origin fails the test.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/isles/index.html?test=1&seed=123';
 const FRAMES = 120;
@@ -13,6 +13,7 @@ const FRAMES = 120;
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await blockDb(ctx);
   await ctx.routeWebSocket(/.*/, (ws) => ws.close());
   const page = await ctx.newPage(); const errors = [], off = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

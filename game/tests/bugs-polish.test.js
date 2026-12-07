@@ -2,6 +2,7 @@
 // Run: BASE=http://localhost:8456/game/index.html NODE_PATH=$(npm root -g) node game/tests/bugs-polish.test.js
 // Set SHOTS=<dir> for desktop/phone screenshots. No network beyond the local server.
 const { chromium } = require('playwright');
+const { blockDb } = require('./helpers');
 let failed = 0;
 function check(name, cond, extra = '') { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' ' + extra)); if (!cond) failed++; }
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
@@ -9,6 +10,7 @@ const URL = ORIGIN + '/game/games/festival/bugs.html?test=1';
 
 async function open(browser, opts) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], reqs = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

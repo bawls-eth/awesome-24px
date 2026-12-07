@@ -2,7 +2,7 @@
 // Serve the repo root first:  python3 -m http.server 8452 &
 // Run: BASE=http://localhost:8452/game/index.html NODE_PATH=$(npm root -g) node game/tests/item-icons.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const LS = require('./lib/load-scale');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
@@ -10,6 +10,7 @@ const IDS = ['sparkwand', 'quickwand', 'heartcharm', 'swiftcharm', 'luckring', '
 
 async function open(browser, url, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], bad = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -87,6 +88,7 @@ const icons = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(
   check('?itemart=0 no errors', Z.errors.length === 0 && Z.bad.length === 0, JSON.stringify([Z.errors, Z.bad]));
   await Z.ctx.close();
   const U = await browser.newContext(); const up = await U.newPage();
+  await blockDb(U);
   await up.goto(ORIGIN + '/game/games/mad-maze/lantern.css'); await up.addScriptTag({ url: '/game/shared/mm-art.js' });
   const api = await up.evaluate(async () => {
     const o = {};

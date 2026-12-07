@@ -1,12 +1,13 @@
 // Realm wiring of the shared modules: spatial hash, gamepad, aim assist, sfx, reduce-motion.
 // Runs on the standalone Mad Maze page (same realm.js, no Firebase). Serve the repo root first.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 
 async function open(browser, opts, reduced) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

@@ -5,13 +5,14 @@
 // Counts, not times, so the machine load does not matter; the one timing check is load-scaled (lib/load-scale.js).
 // No network: the town exit is stubbed, Firebase hosts aborted. Run: BASE=http://localhost:8440/game/index.html node game/tests/beta-r4-realm-rotate.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const LS = require('./lib/load-scale');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/.*$/, '');
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ctx.route(/firebaseio|firebasedatabase|gstatic\.com\/firebasejs/, (r) => r.abort());
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: 'town' }));
   const p = await ctx.newPage();
   const errors = [];

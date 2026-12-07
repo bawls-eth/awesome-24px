@@ -2,13 +2,14 @@
 // Run: BASE=http://localhost:8448/game/index.html NODE_PATH=$(npm root -g) node game/tests/hub-page.test.js
 // Set SHOTS=<dir> to also write desktop/phone screenshots. No Firebase, no external network.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = ORIGIN + '/game/hub/index.html?map=1'; // HS1: the map is behind the Map toggle (?map=1); the default view is the home screen
 const TOWN = JSON.stringify({ name: 'Mossy', species: 'coolcats', frame: 2, coins: 77 });
 
 async function open(browser, opts, seed) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = []; const reqs = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

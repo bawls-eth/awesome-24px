@@ -1,13 +1,14 @@
 // Narrow Realm-style dungeon rooms (?mode=dungeon&lv=2&biome=crypt, ?narrow=0 restores the old pool). No Firebase, own origin only.
 // Serve the repo root, then:  BASE=http://localhost:8542/game/index.html NODE_PATH=$(npm root -g) node game/tests/dungeon-narrow.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 const URL = (q) => `${PAGE}?mode=dungeon&test=1&${q}`;
 
 async function open(browser, q, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1100, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push('pageerror: ' + e.message));

@@ -2,7 +2,7 @@
 // Runs on the standalone Mad Maze page (no Firebase). Serve the repo root first, then:
 //   BASE=http://localhost:8443/game/index.html NODE_PATH=$(npm root -g) node game/tests/realm-core.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const KEY = 'pixeltown-save-v1';
@@ -20,6 +20,7 @@ const arenaOf = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
 
   // ---------- A. cross-tab merge ----------
   const p1 = await open(ctx);

@@ -2,7 +2,7 @@
 // `shrineAt`), camp chests that open once (saved as `chests`) with a patrol spawned when near, NPC greeters, minimap dots, ?sites=0.
 // Run: BASE=http://localhost:8527/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-sites.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 const WORLD = PAGE + '?mode=world&test=1&seed=12345';
@@ -12,6 +12,7 @@ const W = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm.arena
 
 async function open(browser, url, vp) {
   const ctx = await browser.newContext(vp || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   const page = await ctx.newPage(); const errors = [];

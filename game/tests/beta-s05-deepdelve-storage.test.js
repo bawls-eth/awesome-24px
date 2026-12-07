@@ -6,13 +6,14 @@
 //  3. Mining one block works (inventory +1 in memory) and the "cannot be saved" note is visible.
 //  4. Normal context: no note, and the run record still persists across a reload.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = (q) => ORIGIN + '/game/games/deepdelve/index.html' + (q || '');
 const NOTE = 'cannot be saved';
 
 async function open(browser, blocked, q) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   if (blocked) {
     await ctx.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } });

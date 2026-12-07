@@ -2,7 +2,7 @@
 // and the daily quest board (progress from kills / boss kills / portals, claim, additive save under `quests`).
 // Run: BASE=http://localhost:8592/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-nexus.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 // PLAYTEST-REVIEW-2 #5: the walkable plaza is now the default Nexus (tested in world-nexus-walk.test.js). This file keeps testing the
 // button screen, which `?nexuswalk=0` still restores, with every check unchanged.
@@ -12,6 +12,7 @@ const RKEY = 'pixeltown-realm-v1';
 
 async function open(browser, url, viewport, pre) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>town' }));
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

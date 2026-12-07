@@ -1,13 +1,14 @@
 // Lakeside Angler bait economy (fish market, bait types, caps). Serve the repo root: python3 -m http.server 8514 &
 // Run: BASE=http://localhost:8514/game/index.html NODE_PATH=$(npm root -g) node game/tests/angler-economy.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = (q) => ORIGIN + '/game/games/angler/index.html?test=1' + (q || '');
 const KEY = 'pixeltown-angler-v1';
 
 async function open(browser, q, opts, init) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

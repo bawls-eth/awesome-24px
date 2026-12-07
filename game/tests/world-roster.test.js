@@ -1,7 +1,7 @@
 // b24 enemies-wave-2 roster: the 12 new creatures in the world zones (+ rare godland elite), dungeon-biome extras, ?roster=classic, art, stats.
 // Run: BASE=http://localhost:8611/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-roster.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const O = require('../shared/mm-overworld.js');
 const BIO = require('../shared/mm-biomes.js');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
@@ -43,6 +43,7 @@ check('BIOMES.creatures preloads the extras', BIO.creatures('crypt').indexOf('gh
 
 async function open(browser, url, vp) {
   const ctx = await browser.newContext(vp || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   const page = await ctx.newPage(); const errors = [];

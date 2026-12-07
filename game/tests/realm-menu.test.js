@@ -3,13 +3,14 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const SAVE = { realm: { level: 3, xp: 4, shards: 123, bestWave: 2, deaths: 0, items: [{ n: 1, id: 'sparkwand', r: 1 }, { n: 2, id: 'heartcharm', r: 0 }], nextUid: 3, eq: { weapon: 1 } } };
 
 async function open(browser, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' })); // the exit target: no network
   // NAV-AUDIT #12: with no previous place, Leave goes to the World map (not the Town join form); stub it too
   await ctx.route('**/game/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
@@ -150,7 +151,7 @@ const vis = (page, sel) => page.evaluate((s) => { const e = document.querySelect
   check('town gate (main.js) does not opt in to the menu mode', main.indexOf('setMenuMode') < 0);
 
   // ---------- dungeon mode keeps its own death flow, Restart off ----------
-  const D = await browser.newContext({ viewport: { width: 1000, height: 700 } }); const dp = await D.newPage();
+  const D = await browser.newContext({ viewport: { width: 1000, height: 700 } }); await blockDb(D); const dp = await D.newPage();
   const derr = []; dp.on('pageerror', (e) => derr.push(e.message));
   await dp.goto(MAZE + '&mode=dungeon&seed=7'); await dp.waitForFunction(() => window.__mm && window.__mm.arena);
   await dp.waitForTimeout(500);

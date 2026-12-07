@@ -2,6 +2,7 @@
 // Run: NODE_PATH=$(npm root -g) BASE=http://localhost:8461/game/index.html node game/tests/jam-page.test.js
 // Set SHOTS=<dir> to also write desktop/phone screenshots. No network beyond the local server; no Firebase.
 const { chromium } = require('playwright');
+const { blockDb } = require('./helpers');
 let failed = 0;
 function check(name, cond, extra = '') { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' ' + extra)); if (!cond) failed++; }
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
@@ -14,6 +15,7 @@ const CHART = { version: 1, difficulty: 'easy', bpm: 100, count: 5, lengthMs: 90
 
 async function open(browser, opts, init, url) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], reqs = [], bad = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -364,6 +366,7 @@ const startChart = (p) => p.evaluate((c) => { window.__jam.start('warm-embers', 
   // ---- real-time mode (no ?test): the page runs on its own clock and exposes no hook ----
   const rt = await (async () => {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    await blockDb(ctx);
     const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.addInitScript((k) => { try { localStorage.setItem(k, JSON.stringify({ v: 1, hint: true })); } catch (e) { /* ignore */ } }, KEY);

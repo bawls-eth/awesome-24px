@@ -1,7 +1,7 @@
 // Class stats in the standalone Mad Maze arena (arenaProfile + setHeroProfile).
 // Run: BASE=http://localhost:8453/game/index.html NODE_PATH=$(npm root -g) node game/tests/class-stats-arena.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
@@ -11,6 +11,7 @@ const CLS = ['ranger', 'paladin', 'rogue'];
 
 async function open(browser, cls, query, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -55,6 +56,7 @@ const stats = (page) => page.evaluate(() => { const a = window.__mm.arena; const
 
   // Town Realm Gate arena never gets a profile: main.js does not call the hook.
   const ctx = await browser.newContext(); const pg = await ctx.newPage();
+  await blockDb(ctx);
   const res = await pg.request.get(ORIGIN + '/game/main.js'); const src = await res.text();
   check('town (main.js) never calls setHeroProfile', res.ok() && src.indexOf('setHeroProfile') < 0);
   await ctx.close();

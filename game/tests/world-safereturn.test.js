@@ -4,7 +4,7 @@
 // Deterministic (fixed seed, a saved event clock), phone 390x844, no console errors.
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-safereturn.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const O = require('../shared/mm-overworld.js');
 const Z = require('../shared/mm-zones.js');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
@@ -14,6 +14,7 @@ const SAVE = { realm: { level: 3, xp: 0, shards: 0, bestWave: 0, items: [], next
 
 async function open(browser, q, realmSave, untilEvId) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await blockDb(ctx);
   await ctx.routeWebSocket(/.*/, (ws) => ws.close());
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   const page = await ctx.newPage();

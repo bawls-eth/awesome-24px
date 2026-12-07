@@ -1,6 +1,7 @@
 // Stalk Market offline neighbours. Serve the repo root first:  python3 -m http.server 8516 &
 // Run: BASE=http://localhost:8516/game/index.html node game/tests/stalk-neighbours.test.js
 const { chromium } = require('playwright');
+const { blockDb } = require('./helpers');
 let failed = 0;
 function check(name, cond, extra = '') { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' ' + extra)); if (!cond) failed++; }
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
@@ -10,6 +11,7 @@ const M = require('../shared/mm-stalk-market.js');
 
 async function open(browser, opts, query, init) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], reqs = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

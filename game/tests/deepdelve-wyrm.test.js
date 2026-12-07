@@ -3,7 +3,7 @@
 // THREE_JS=<file> serves three.js locally instead of the CDN. No Firebase.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = (q) => ORIGIN + '/game/games/deepdelve/index.html?test=1' + (q || '');
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
@@ -23,7 +23,7 @@ async function openIn(ctx, q) {
   await page.waitForFunction(() => window.__dd && window.__dd.ready);
   const o = { ctx, page, errors }; all.push(o); return o;
 }
-async function open(browser, q, opts) { return openIn(await browser.newContext(opts || DESKTOP), q); }
+async function open(browser, q, opts) { const c = await browser.newContext(opts || DESKTOP); await blockDb(c); return openIn(c, q); }
 // Puts the player in the middle of the cavern floor and wakes the boss.
 const enter = () => {
   const d = window.__dd, w = d.wyrm, s = w.state.site, M = w.MMDDWyrm;
@@ -171,6 +171,7 @@ const enter = () => {
 
   // 9. corrupt wyrm save data falls back to defaults
   const bad = await browser.newContext(DESKTOP);
+  await blockDb(bad);
   const badPage = await bad.newPage(); await route(badPage);
   await badPage.addInitScript(() => { });
   const BP = await openIn(bad, '&seed=9&wyrm=1');

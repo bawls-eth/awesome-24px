@@ -1,7 +1,7 @@
 // GF2: daily gift card on the hub. Serve the repo root:  python3 -m http.server 8666 &
 // Run: BASE=http://localhost:8666/game/index.html NODE_PATH=$(npm root -g) node game/tests/hub-gift.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const TOWN = { name: 'Mossy', species: 'coolcats', frame: 2, coins: 77, realm: { shards: 100, level: 3 } };
 const GK = 'pixeltown-gift-v1', SK = 'pixeltown-save-v1', MK = 'pixeltown-mm-v1';
@@ -9,6 +9,7 @@ const G = require('../shared/mm-gift.js');
 
 async function open(browser, { seed, date, viewport, ctx: reuse } = {}) {
   const ctx = reuse || await browser.newContext({ viewport: viewport || { width: 1000, height: 760 } });
+  if (!reuse) await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

@@ -1,13 +1,14 @@
 // Layout-version-2 variety on the Mad Maze Warren page. No Firebase, no external network.
 // Serve the repo root, then:  BASE=http://localhost:8456/game/index.html NODE_PATH=$(npm root -g) node game/tests/mad-maze-dungeon-variety.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 const URL = (seed, lv) => `${PAGE}?mode=dungeon&seed=${seed}${lv ? '&lv=' + lv : ''}&test=1`;
 
 async function open(browser, seed, lv) {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push('pageerror: ' + e.message));

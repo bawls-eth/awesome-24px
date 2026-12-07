@@ -2,7 +2,7 @@
 // ability buttons with a hard ink ring, square top buttons, a framed banner, the pixel font, no blur. Sizes, ids and behaviour unchanged.
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/realm-hud-8bit.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const SAVE = { realm: { level: 7, xp: 4, shards: 50, bestWave: 2, deaths: 0, items: [], nextUid: 1, eq: {} } };
@@ -11,6 +11,7 @@ const SAVE = { realm: { level: 7, xp: 4, shards: 50, bestWave: 2, deaths: 0, ite
   const browser = await chromium.launch();
   for (const [label, vp, opts] of [['desktop', { width: 1280, height: 800 }, {}], ['390x844', { width: 390, height: 844 }, { hasTouch: true, isMobile: true }]]) {
     const ctx = await browser.newContext(Object.assign({ viewport: vp }, opts));
+    await blockDb(ctx);
     await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
     await ctx.route('**/game/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
     const page = await ctx.newPage();

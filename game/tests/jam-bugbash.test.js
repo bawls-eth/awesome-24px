@@ -1,6 +1,7 @@
 // Campfire Jam bug bash: <= 40 words before Play, landscape fits without scrolling, tier curve is monotonic.
 // Run: python3 -m http.server 8440 &  then  NODE_PATH=$(npm root -g) node game/tests/jam-bugbash.test.js
 const { chromium } = require('playwright');
+const { blockDb } = require('./helpers');
 const path = require('path');
 let failed = 0;
 function check(name, cond, extra = '') { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' ' + extra)); if (!cond) failed++; }
@@ -19,6 +20,7 @@ for (const s of G.SONGS) {
   const browser = await chromium.launch();
   for (const [name, vp] of [['phone', { width: 390, height: 844 }], ['landscape', { width: 844, height: 390 }]]) {
     const ctx = await browser.newContext({ viewport: vp, hasTouch: true, isMobile: true });
+    await blockDb(ctx);
     const p = await ctx.newPage();
     const errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
@@ -37,6 +39,7 @@ for (const s of G.SONGS) {
   {
     // universal controls + chip cues, test-mode page; 150% text must not overflow sideways
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    await blockDb(ctx);
     await ctx.addInitScript(() => { try { localStorage.setItem('pixeltown-access-v1', JSON.stringify({ v: 1, textScale: 1.5, lowGfx: true })); } catch (e) { /* ignore */ } });
     const p = await ctx.newPage();
     const errors = [];

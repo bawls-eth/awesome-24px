@@ -3,6 +3,7 @@
 // detach is balanced, no AudioContext exists before a user gesture, MMStore survives a throwing localStorage.
 // Needs the static server: BASE=http://localhost:8440/game/index.html node game/tests/shared-bugbash-browser.test.js
 const { chromium } = require('playwright');
+const { blockDb } = require('./helpers');
 const BASE = process.env.BASE || 'http://localhost:8440/game/index.html';
 const ROOT = BASE.replace(/index\.html.*$/, '');
 let failed = 0;
@@ -16,6 +17,7 @@ const CORE = ['rng.js', 'store.js', 'mm-hash.js', 'mm-8bit.js', 'mm-input.js', '
     // 1) double load + listener accounting + autoplay
     {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await blockDb(page.context());
       const errors = [];
       page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
       page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
@@ -70,6 +72,7 @@ const CORE = ['rng.js', 'store.js', 'mm-hash.js', 'mm-8bit.js', 'mm-input.js', '
     // 2) storage that throws (Safari private mode / blocked cookies) and quota exceeded
     {
       const page = await browser.newPage();
+      await blockDb(page.context());
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.addInitScript(() => {

@@ -1,7 +1,7 @@
 // Deepdelve bug bash: Esc/P menu, Settings entry, key hygiene (modifiers, blur), touch wording, hostile saved position.
 // Run: BASE=http://localhost:8440/game/index.html node game/tests/deepdelve-bugbash.test.js (serve the repo root)
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = (q) => ORIGIN + '/game/games/deepdelve/index.html?test=1' + (q || '');
 const DESKTOP = { viewport: { width: 1000, height: 700 } };
@@ -9,6 +9,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 
 async function open(browser, q, opts, pre) {
   const ctx = await browser.newContext(opts || DESKTOP);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

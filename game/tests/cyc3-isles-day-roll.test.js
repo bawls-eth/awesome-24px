@@ -6,7 +6,7 @@
 // request (counted).
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/cyc3-isles-day-roll.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/isles/index.html?test=1&isle=jungle&seed=7';
 const ev = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__isles, ${JSON.stringify(arg === undefined ? null : arg)})`);
@@ -18,6 +18,7 @@ const LATE = Date.UTC(2026, 11, 10, 23, 59, 30);
   const browser = await chromium.launch();
   for (const tz of ['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, timezoneId: tz });
+    await blockDb(ctx);
     await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: 'town' }));
     const page = await ctx.newPage(); const errors = []; let dbReq = 0;
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

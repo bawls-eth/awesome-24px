@@ -2,7 +2,7 @@
 // (seeded positions unchanged), the dim code drawing stays the fallback, and ?props=classic or ?art=0 turn the swap off.
 // Run: BASE=http://localhost:8641/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-props-b26.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&seed=12345';
 const SHOT = process.env.SHOTS || '';
@@ -10,6 +10,7 @@ const W = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm.arena
 const frames = (page, n) => page.evaluate((k) => new Promise((res) => { let i = 0; const f = () => (++i >= k ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 async function open(browser, url, waitArt) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   const page = await ctx.newPage(); const errors = [];

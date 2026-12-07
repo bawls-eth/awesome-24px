@@ -3,13 +3,14 @@
 // through the camera; the right stick aims by direction; player / bullets use world bounds; enemies still target the player; phone 390x844.
 // Run: BASE=http://localhost:8501/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-camera.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const SAVE = { realm: { level: 3, xp: 0, shards: 10, bestWave: 1, items: [], nextUid: 1, eq: {} } };
 
 async function open(browser, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

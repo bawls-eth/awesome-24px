@@ -3,7 +3,7 @@
 // Set SHOTS=<dir> to also write desktop/phone screenshots. No Firebase, no external network.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL_ = ORIGIN + '/game/games/mad-maze/lantern.html?test=1';
 const MM = 'pixeltown-mm-v1', SAVE = 'pixeltown-save-v1';
@@ -12,6 +12,7 @@ const hero = (o) => Object.assign({ id: 'h1', name: 'Tester', cls: 'ranger', lev
 
 async function open(browser, { mm, save, viewport } = {}) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1000, height: 800 }, acceptDownloads: true });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], reqs = [], dialogs = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

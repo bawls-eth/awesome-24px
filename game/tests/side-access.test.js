@@ -3,7 +3,7 @@
 // THREE_JS=<file> serves three.js locally for the Deep Delve page. No Firebase; storage only is read by the pages.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const SA = require('../shared/mm-side-access.js');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const KEY = 'pixeltown-access-v1';
@@ -35,6 +35,7 @@ check('compute: junk values fall back', JSON.stringify(SA.compute({ hudScale: 9,
 
 async function open(browser, url, cond, raw, viewport) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1000, height: 760 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

@@ -5,7 +5,7 @@
 // Run: BASE=http://localhost:9721/game/index.html NODE_PATH=$(npm root -g) node game/tests/angler-tournament-midnight.test.js
 // Standalone page, no Firebase, no external network.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = ORIGIN + '/game/games/angler/index.html?test=1&seed=mid&day=real'; // day=real is not a number, so the page uses the device date
 const KEY = 'pixeltown-angler-v1';
@@ -25,6 +25,7 @@ const castOnce = (page) => page.evaluate(() => {
   const browser = await chromium.launch();
   for (const tz of ['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, timezoneId: tz });
+    await blockDb(ctx);
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -75,6 +76,7 @@ const castOnce = (page) => page.evaluate(() => {
   // the last cast is thrown before midnight and lands after it
   {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, timezoneId: 'Asia/Tokyo' });
+    await blockDb(ctx);
     const page = await ctx.newPage();
     await page.goto(ORIGIN + '/game/games/angler/index.html?test=1');
     const late = await page.evaluate(() => new Date(2026, 11, 31, 23, 59, 50).getTime());

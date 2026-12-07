@@ -1569,6 +1569,10 @@
     "class": "node",
     "tier": "smoke"
   },
+  "db-safety-audit.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
   "net-hostile-presence.test.js": {
     "class": "browser",
     "tier": "full"

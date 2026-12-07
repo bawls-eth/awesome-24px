@@ -2,12 +2,13 @@
 // Run: NODE_PATH=$(npm root -g) node game/tests/mad-maze-shell.test.js   (no Firebase, no external network)
 // Set SHOTS=<dir> to also write desktop/phone screenshots.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, ''); // follows run-all's throwaway server
 const BASE = process.env.MM_BASE || ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 
 async function open(browser, opts, seed) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = []; const reqs = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

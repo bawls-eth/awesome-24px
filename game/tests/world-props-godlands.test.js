@@ -2,13 +2,14 @@
 // and dim (max channel <= 128 = under 60% of the bright player bolt), and ?props=classic restores the old pool.
 // Run: BASE=http://localhost:8632/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-props-godlands.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&seed=12345';
 const waitPlay = (page) => page.waitForFunction(() => window.__mm && window.__mm.arena.active && window.__mm.arena.state === 'play', null, { timeout: 15000 });
 const W = (page, fn) => page.evaluate(`(${fn.toString()})(window.__mm.arena, window.__mm.world)`);
 async function open(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   const page = await ctx.newPage(); const errors = [];

@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const SAVE = 'pixeltown-save-v1', MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
@@ -23,6 +23,7 @@ const NEW = { shards: 50, bestWave: 0, kills: 0, deaths: 0, kb: { spiral: 0, aim
 async function open(browser, opts) {
   const o = opts || {};
   const ctx = await browser.newContext(o.ctx || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   if (o.noGear) await ctx.route('**/shared/mm-gear*.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: '/* a page without the gear modules (an old deploy) */' }));

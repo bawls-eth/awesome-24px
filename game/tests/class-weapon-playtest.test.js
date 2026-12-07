@@ -2,7 +2,7 @@
 // kill a group of enemies, open the hero panel. 0 console errors; the median frame stays well under a generous bound (recorded, not tuned).
 // Run: BASE=http://localhost:8651/game/index.html NODE_PATH=$(npm root -g) node game/tests/class-weapon-playtest.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1&mode=world&seed=12345';
 const MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1', SAVE = 'pixeltown-save-v1';
@@ -15,6 +15,7 @@ const prof = (heroes) => ({ v: 1, heroes, stash: new Array(16).fill(null), fame:
   const errs = [];
   for (const [cls, style] of CLASSES) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await blockDb(ctx);
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(cls + ' pageerror: ' + e.message));
