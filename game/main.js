@@ -266,10 +266,11 @@ let TURNIP_UNSAVED = null;
 // lands now also flushes the refused resources right after (one synchronous step, no await between the two setItem calls).
 // The star wallet (saveStars) and the museum (saveFossils) are the same kind of merged writer, so a refused one is flushed the same way.
 let RES_FLUSH = null, STARS_FLUSH = null, FOSS_FLUSH = null, RES_FLUSHING = false;
+let FFLOG_FLUSH = null; // cycle 29 A13: a wild-ledger (ffDiscovered) write storage refused, retried with the others
 function flushResAfterWrite() {
-  if (RES_FLUSHING || (!RES_FLUSH && !STARS_FLUSH && !FOSS_FLUSH)) return;
+  if (RES_FLUSHING || (!RES_FLUSH && !STARS_FLUSH && !FOSS_FLUSH && !FFLOG_FLUSH)) return;
   RES_FLUSHING = true;
-  try { if (RES_FLUSH) RES_FLUSH(); if (STARS_FLUSH) STARS_FLUSH(); if (FOSS_FLUSH) FOSS_FLUSH(); } catch (e) { /* stays pending */ } finally { RES_FLUSHING = false; }
+  try { if (RES_FLUSH) RES_FLUSH(); if (STARS_FLUSH) STARS_FLUSH(); if (FOSS_FLUSH) FOSS_FLUSH(); if (FFLOG_FLUSH) FFLOG_FLUSH(); } catch (e) { /* stays pending */ } finally { RES_FLUSHING = false; }
 }
 // Cycle 16 S: the pay-once claim keys fishlog, home, weedsPulled and birthdays were whole-key writes, so a second (stale) tab wrote its
 // older copy over a claim the first tab had just stored, and the same weed / milestone / birthday gift / home bonus paid again. Every
@@ -5439,6 +5440,10 @@ class TownScene extends Phaser.Scene {
       if (SAVE_OK && Array.isArray(s.fossilsHeld)) this.fossilsHeld = s.fossilsHeld.slice(0, FOSSIL_BAG_CAP);
       this.updateFossilHUD();
     }
+    if (this.ffDiscovered) { // cycle 29 A13: the wild ledger follows storage too (a species another tab logged counts here; unsaved ones of this tab stay)
+      const keep = SAVE_OK ? [] : [...this.ffDiscovered];
+      this.ffDiscovered.clear(); (Array.isArray(s.ffDiscovered) ? s.ffDiscovered : []).forEach((id) => { if (typeof id === 'string') this.ffDiscovered.add(id); }); keep.forEach((id) => this.ffDiscovered.add(id));
+    }
     this.updateInventoryHUD();
     if (achChanged) this.renderAchievementsPanel();
   }
@@ -8074,7 +8079,12 @@ class TownScene extends Phaser.Scene {
   }
 
   saveFloraFaunaLog() {
-    writeSave({ ffDiscovered: [...this.ffDiscovered] });
+    // cycle 29 A13: the museum's wild ledger is a set; the plain whole-key write let a second (stale) Town tab overwrite what the first tab
+    // had just logged (the species came back undiscovered and paid its +1 star again). Union with storage, like the fossil donations.
+    FFLOG_FLUSH = null; // set again below when this write is refused
+    const p = writeSaveMerged((stored) => ({ ffDiscovered: townUnion(stored.ffDiscovered, [...this.ffDiscovered]) }));
+    if (!p) { FFLOG_FLUSH = () => this.saveFloraFaunaLog(); return; }
+    p.ffDiscovered.forEach((id) => this.ffDiscovered.add(id));
   }
 
   // Uses each specimen's *current* position (animals move), and prefers a

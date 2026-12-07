@@ -3009,5 +3009,9 @@
   "cyc29-a7-combat-feel.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc29-a13-town-ledger-two-tabs.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
