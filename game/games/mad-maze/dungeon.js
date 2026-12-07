@@ -267,7 +267,25 @@
     const DIFF = window.MMDifficulty && !MMDifficulty.isOff(typeof location !== 'undefined' ? location.search : '') ? MMDifficulty : null;
     let dMode = 'classic'; try { if (window.MMProfile) dMode = MMProfile.clean(localStorage.getItem(MMProfile.KEY)).mode; } catch (e) { dMode = 'classic'; }
     const maxDepth = Math.max(1, ...Object.keys(depth).map((k) => depth[k]));
-    const scaleOf0 = (id, boss) => (DIFF ? DIFF.dungeonScale(biome, Math.max(1, depth[id] || 1), maxDepth, !!boss, { mode: dMode }) : { hp: 1, dmg: 1, spd: 1, count: 1, fire: 1 });
+    // cycle 29 A2 (proposal C): floor multiplier on top of MMDifficulty.dungeonScale (floors 1..3 used to have identical enemies) and the easy-room ramp fades
+    // out for a levelled hero (Lv 5 -> 1.0 at Lv 20: hero Lv <= 5 sees today's numbers). Re-clamped to MMDifficulty CLAMP; ?difficulty=off stays 1x.
+    const FLOOR_FX = { hp: [1, 1.6, 2.4], dmg: [1, 1.4, 1.9], count: [1, 1.2, 1.35], fire: [1, 1.1, 1.2] };
+    const heroLvNow = () => { const v = arena && arena.save ? Number(arena.save.level) : 1; return Number.isFinite(v) ? Math.max(1, Math.min(99, v)) : 1; };
+    const easyBlend = Math.max(0, Math.min(1, (heroLvNow() - 5) / 15));
+    const scaleOf0 = (id, boss) => {
+      if (!DIFF) return { hp: 1, dmg: 1, spd: 1, count: 1, fire: 1 };
+      const base = DIFF.dungeonScale(biome, Math.max(1, depth[id] || 1), maxDepth, !!boss, { mode: dMode });
+      const TB = DIFF.TABLES; const di = Math.max(1, depth[id] || 1);
+      if (!TB || !TB.CLAMP || !TB.ROOM_EASY || !DIFF.KEYS) return base;
+      const out = Object.assign({}, base);
+      DIFF.KEYS.forEach((k) => {
+        let v = base[k];
+        if (di <= TB.EASY_ROOMS && easyBlend > 0 && !boss) { const e = TB.ROOM_EASY[k][di - 1]; if (e > 0) v *= 1 + (1 / e - 1) * easyBlend; }
+        if (FLOOR_FX[k]) v *= FLOOR_FX[k][Math.max(0, Math.min(2, floor - 1))];
+        out[k] = Math.round(Math.max(TB.CLAMP[k][0], Math.min(TB.CLAMP[k][1], v)) * 1000) / 1000;
+      });
+      return out;
+    };
     const scaleOf = (id, boss) => (MUT && DIFF ? EG.applyMutators(scaleOf0(id, boss), MUT) : scaleOf0(id, boss));
     const SC = !!(DIFF || MUT); // a scale is applied at spawn time
 
