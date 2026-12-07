@@ -21,7 +21,8 @@ const MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1', SAVE = 'pixelto
 const hero = (id, cls, level, extra) => Object.assign({ id, name: cls, cls, level, xp: 0, fame: 0, bonus: 0, mode: 'classic', items: [] }, extra || {});
 const prof = (heroes) => ({ v: 1, heroes, stash: new Array(16).fill(null), fame: 0, mode: 'classic', hall: [], migratedFrom: null });
 const realm = (o) => Object.assign({ shards: 0, dust: 0, bestWave: 0, kills: 0, deaths: 0, level: 1, xp: 0, items: [], nextUid: 1, eq: {} }, o || {});
-const need = (lv) => 30 + 20 * (lv - 1);
+// cycle 29 A3: the curve is 30 + 20 (L - 1) up to Lv 9, then round(190 x 1.25^(L - 9)) (pinned here explicitly, not read from the module)
+const need = (lv) => (lv <= 9 ? 30 + 20 * (lv - 1) : Math.round(190 * Math.pow(1.25, lv - 9)));
 const toLevel = (lv) => { let s = 0; for (let L = 1; L < lv; L++) s += need(L); return s; };
 
 function pure() {

@@ -2960,5 +2960,9 @@
   "cyc27-dust.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc29-a3-xp-curve.test.js": {
+    "class": "node",
+    "tier": "smoke"
   }
 }

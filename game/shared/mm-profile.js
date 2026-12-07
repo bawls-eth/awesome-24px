@@ -234,7 +234,9 @@
   }
 
   // cyc26-fix1 (B1): hero levelling from Realm play. The Realm's xp curve (realm.js rmXpNeeded) unless the caller passes its own.
-  const realmNeed = (lv) => 30 + 20 * (lv - 1);
+  // cycle 29 A3: the one curve is shared/mm-xp-curve.js (MMXpCurve: a browser global loaded first, require()d in node). The fallback is the pre-curve line.
+  let XC = null; try { XC = typeof module === 'object' && module.exports ? require('./mm-xp-curve.js') : null; } catch (e) { XC = null; }
+  const realmNeed = (lv) => { const c = XC || (typeof MMXpCurve !== 'undefined' ? MMXpCurve : null); return c && c.need ? c.need(lv) : 30 + 20 * (lv - 1); };
   // Adds n Realm xp to one hero: its level rises on the Realm curve (rx = xp towards the next level), capped at MAX_LEVEL. Never lowers.
   // Returns { profile, hero, before, after } (hero null when the id is unknown). Pure: the caller re-reads storage first and writes the result.
   function realmXp(profile, heroId, n, need) {
@@ -301,6 +303,6 @@
     empty: empty, clean: clean, importLegacy: importLegacy, setMode: setMode,
     fall: fall, rekindle: rekindle, rekindleCheck: (profile, src) => rekindleCheck(clean(profile), src), retire: retire,
     legacyHasProgress: legacyHasProgress, legacyOffer: legacyOffer, realmLevel: realmLevel, realmHeroId: realmHeroId,
-    realmXp: realmXp, soleHeroCatchUp: soleHeroCatchUp, keepLevels: keepLevels
+    realmNeed: realmNeed, realmXp: realmXp, soleHeroCatchUp: soleHeroCatchUp, keepLevels: keepLevels
   };
 }));
