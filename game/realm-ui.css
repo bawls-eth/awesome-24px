@@ -665,3 +665,7 @@ body.touch-device #realm-bp-list li:not(.cmp-on):hover .rm-cmp, body.touch-devic
   html body #mm-settings .mm-set-row { grid-template-columns: minmax(0, 1fr); }
   html body #mm-settings .mm-set-row .rm-tog { overflow-wrap: anywhere; }
 }
+/* cycle 29 A10: reduce motion reaches the Realm HUD too: no pop-in on the banner, no width tween on the HP / boss / XP bars (OS setting or the in-game switch). */
+@media (prefers-reduced-motion: reduce) { body #realm-banner.pop { animation: none; } body #realm-hp-fill, body #realm-boss-fill, body #realm-xp-fill { transition: none; } }
+html[data-reduce-motion="1"] body #realm-banner.pop { animation: none; }
+html[data-reduce-motion="1"] body #realm-hp-fill, html[data-reduce-motion="1"] body #realm-boss-fill, html[data-reduce-motion="1"] body #realm-xp-fill { transition: none; }

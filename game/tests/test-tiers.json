@@ -3025,5 +3025,9 @@
   "cyc29-a3-xp-curve.test.js": {
     "class": "node",
     "tier": "smoke"
+  },
+  "cyc29-a10-keypad-access.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }

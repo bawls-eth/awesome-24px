@@ -19,6 +19,9 @@
   function read(pad) {
     const a = (pad && pad.axes) || [], b = (pad && pad.buttons) || [];
     const l = stick(a[0], a[1]);
+    // cycle 29 A10: the d-pad (buttons 12-15) moves like the left stick (CONTROLS.md: "left stick / d-pad"); the stick wins when it is past the dead zone.
+    const dpx = (down(b[15]) ? 1 : 0) - (down(b[14]) ? 1 : 0), dpy = (down(b[13]) ? 1 : 0) - (down(b[12]) ? 1 : 0);
+    if (l.mag === 0 && (dpx || dpy)) { const dn = Math.hypot(dpx, dpy); l.x = dpx / dn; l.y = dpy / dn; }
     const rRaw = Math.hypot(+a[2] || 0, +a[3] || 0);
     const r = stick(a[2], a[3]);
     return {
