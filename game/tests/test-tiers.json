@@ -2960,5 +2960,10 @@
   "cyc27-dust.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "beta-c29-a17-copy-scan.test.js": {
+    "class": "browser",
+    "tier": "full",
+    "timeoutSec": 600
   }
 }

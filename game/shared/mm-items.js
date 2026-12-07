@@ -217,7 +217,7 @@
     const own = Object.prototype.hasOwnProperty;
     let name;
     if (own.call(BASE_NAMES, base)) name = BASE_NAMES[base];
-    else if (/^armor_/.test(base)) { kind = 'armor'; name = words(base.slice(6)) + ' Armor'; }
+    else if (/^armor_/.test(base)) { kind = 'armor'; name = words(base.slice(6)) + ' Armour'; }
     else if (/^ability_/.test(base)) { kind = 'ability'; const k = base.slice(8); name = (own.call(CLASS_DEFS, k) ? CLASS_DEFS[k].ability : words(k)) + ' Gem'; }
     else name = words(base) || 'Mystery Item';
     if (!kind) kind = own.call(BASE_ICONS, base) ? (/ring|charm/.test(base) ? 'charm' : 'weapon') : /wand|staff|bow|blade|knuckle|pistol|shuriken|dagger|hammer|axe/.test(base) ? 'weapon' : 'charm';

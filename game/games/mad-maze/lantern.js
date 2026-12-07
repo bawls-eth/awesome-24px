@@ -478,7 +478,7 @@
     bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.setAttribute('aria-valuenow', String(pct));
     var fill = el('div', 'fill'); fill.style.width = pct + '%'; bar.appendChild(fill);
     wrap.appendChild(bar);
-    wrap.appendChild(el('span', 'xptext', maxed ? 'Level ' + h.level + ' (max)' : 'Level ' + h.level + ': ' + h.xp + ' / ' + need + ' xp'));
+    wrap.appendChild(el('span', 'xptext', maxed ? 'Level ' + h.level + ' (max)' : 'Level ' + h.level + ': ' + h.xp + ' / ' + need + ' XP'));
     li.appendChild(wrap);
     // FUN1: one clear goal to chase on the card itself (read-only, from MMUnlocks): the next ability unlock for this hero.
     if (U && U.next) {
