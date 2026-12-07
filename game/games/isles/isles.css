@@ -377,3 +377,16 @@ body.touch #acts.cue-r::after, body.touch #acts.cue-l::before {
 body.touch #acts.cue-r::after { order: 99; right: 0; margin-left: -20px; background: linear-gradient(to right, rgba(11, 13, 26, 0), var(--px-ink, #0b0d1a) 65%); }
 body.touch #acts.cue-l::before { content: '\2039'; order: -1; left: 0; margin-right: -20px; justify-content: flex-start; background: linear-gradient(to left, rgba(11, 13, 26, 0), var(--px-ink, #0b0d1a) 65%); }
 /* end cyc13-ui */
+/* cycle29 A12 (200% zoom = 195 css px): the Pack tabs were 31 px wide (below the 44 px target) and a sea-chart row for a locked island
+   (dest + "Craft it") squeezed its label into a 34 px column ("Cor / Reef / need / a raf"). Under 261 px the four tabs form a 2x2 grid
+   and the row stacks: the island line, then the full-width Craft it button. */
+@media (max-width: 260px) {
+  .pack-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .pack-tabs button { min-width: 44px; }
+  .panel .dest-row { flex-direction: column; align-items: stretch; }
+  .panel .dest-row .dest { width: 100%; }
+  .panel .craft-it { min-width: 0; width: 100%; }
+  /* the shared nav (compass) button, z 9000, sat on the panel's title: start the panel below it */
+  body.mm-nav-on .panel { top: calc(60px + env(safe-area-inset-top)); transform: translateX(-50%); max-height: calc(100% - 68px - env(safe-area-inset-top)); }
+}
+/* end cycle29 A12 */
