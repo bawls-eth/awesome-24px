@@ -3013,5 +3013,9 @@
   "cyc29-a13-town-ledger-two-tabs.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc29-a2-dungeon-floor-scale.test.js": {
+    "class": "browser",
+    "tier": "full"
   }
 }
