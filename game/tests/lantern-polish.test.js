@@ -39,7 +39,7 @@ async function open(browser, { mm, active, query, viewport } = {}) {
   // 1. friendly item names + tier badges
   const items = await p.evaluate(() => [...document.querySelectorAll('#carry .item, #stash .slot.full')].map((n) => n.textContent));
   const all = items.join(' | ');
-  check('item names are friendly (no underscore ids, no raw id strings)', items.length === 5 && !/_/.test(all) && /Heart Charm/.test(all) && /Slingbow/.test(all) && /Heavy Armor/.test(all) && /Luck Ring/.test(all), all);
+  check('item names are friendly (no underscore ids, no raw id strings)', items.length === 5 && !/_/.test(all) && /Heart Charm/.test(all) && /Slingbow/.test(all) && /Heavy Armour/.test(all) && /Luck Ring/.test(all), all);
   const badges = await p.evaluate(() => [...document.querySelectorAll('.item .tier, .slot .tier')].map((n) => [n.textContent, n.style.background]));
   check('every item shows a tier badge with its own colour', badges.length === 5 && badges.every((b) => /^T\d$/.test(b[0]) && b[1]) && new Set(badges.map((b) => b[1])).size >= 3, JSON.stringify(badges));
   check('items have icons and descriptive aria-labels', await p.evaluate(() => [...document.querySelectorAll('#carry .item')].every((n) => n.querySelector('.ico') && /tier \d/.test(n.getAttribute('aria-label')))));
@@ -58,7 +58,7 @@ async function open(browser, { mm, active, query, viewport } = {}) {
   const card = await p.evaluate(() => { const li = document.querySelector('#heroes li[data-hero="h1"]'); return { ab: li.querySelector('.ability strong').textContent, txt: li.querySelector('.abtext').textContent, stats: [...li.querySelectorAll('.stat')].map((n) => n.textContent), now: li.querySelector('[role=progressbar]').getAttribute('aria-valuenow'), xp: li.querySelector('.xptext').textContent, retire: li.querySelector('.retire').textContent }; });
   check('hero card lists the class ability name and a one-line description', card.ab === 'Yarn Snare' && card.txt.length > 15 && !/_/.test(card.txt), JSON.stringify(card));
   check('hero card shows stats (LIFE, FOC, POW...)', card.stats.length === 8 && /LIFE/.test(card.stats[0]) && /POW/.test(card.stats.join()), card.stats.join());
-  check('hero card shows level/xp text and a progress bar', /Level 4: 100 \/ 320 xp/.test(card.xp) && card.now === "31", JSON.stringify(card));
+  check('hero card shows level/xp text and a progress bar', /Level 4: 100 \/ 320 XP/.test(card.xp) && card.now === "31", JSON.stringify(card));
   check('Retire button reads "Retire to the Hall"', card.retire === 'Retire to the Hall');
 
   // 4. Start run stores the active hero id

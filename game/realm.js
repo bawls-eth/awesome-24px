@@ -215,7 +215,7 @@ const RM_FOCUS_ID = { dash: 'dash', nova: 'nova', shield: 'shield', overdrive: '
 function rmInertDef(id) {
   if (RM_ITEM_BY_ID[id]) return RM_ITEM_BY_ID[id];
   const arm = id.slice(0, 4) === 'arm_'; // an `arm_` armor id kept by a page without MMGear or under ?gear=0
-  const name = id.slice(4).split('_').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').slice(0, 24) || (arm ? 'Armor' : 'Weapon');
+  const name = id.slice(4).split('_').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').slice(0, 24) || (arm ? 'Armour' : 'Weapon');
   const def = { id, slot: 'none', name, icon: arm ? '🛡️' : '🗡️', stat: 'none', amount: 0, text: 'not usable yet', inert: true };
   RM_ITEM_BY_ID[id] = def; // lookup only: never in RM_ITEMS, so never dropped or sold in the shop
   return def;
@@ -4312,7 +4312,7 @@ class RealmArena {
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const pin = this._shopPin(true);
     const goal = pin ? `<div class="rm-pin-goal">★ ${pin.need > 0 ? `Saving for ${esc(pin.rar.name)} ${esc(pin.def.name)}: ${pin.need} more 💎` : `${esc(pin.rar.name)} ${esc(pin.def.name)}: ready to buy`}</div>` : '';
-    let html = `<div class="realm-bp-count rm-shop-top">You have ${sv.shards} 💎 · ${sv.items.length} / ${RM_BACKPACK} items${full ? ' · backpack full' : ''}${goal}<div id="realm-shop-msg" role="status" aria-live="polite">${esc(this._shopMsg || '')}</div></div><ul id="realm-bp-list" class="rm-shop-list">`;
+    let html = `<div class="realm-bp-count rm-shop-top">You have ${rmCompact(sv.shards)} 💎 · ${sv.items.length} / ${RM_BACKPACK} items${full ? ' · backpack full' : ''}${goal}<div id="realm-shop-msg" role="status" aria-live="polite">${esc(this._shopMsg || '')}</div></div><ul id="realm-bp-list" class="rm-shop-list">`;
     this.shopStock().forEach((o) => {
       const pid = `${o.id}:${o.r}`; const on = !!pin && pin.id === pid;
       const def = RM_ITEM_BY_ID[o.id]; const rar = RM_RARITIES[o.r]; const can = sv.shards >= o.price && !full;
@@ -4345,7 +4345,7 @@ class RealmArena {
     this._deathZone = this._worldCopy() ? this._zoneLabel() : '';
     const dg = this.dungeon && this.dungeon.api && typeof this.dungeon.api.fellText === 'string' ? this.dungeon.api.fellText : ''; // G-24 (b03-14): "You fell in the Crypt", no "wave" in a dungeon
     const fb = this._felledBy ? `  ·  felled by ${this._felledBy}` : ''; // cyc7 L: appended last, so every older banner match still holds
-    this._showBanner(dg ? `${dg}…  no 💎 lost — ${cache.text}  ·  ${this.run.kills} kills, +${this.run.shards} 💎 this run${this.run.assisted ? '  ·  Assisted' : ''}${fb}` : `You fell in the Realm…  no 💎 lost — ${cache.text}  ·  ${this._deathZone ? `in ${this._deathZone}` : `wave ${Math.max(1, this.run.wave)}`}, ${this.run.kills} kills, +${this.run.shards} 💎 this run${this.run.assisted ? '  ·  Assisted' : ''}${fb}`, 2.6);
+    this._showBanner(dg ? `${dg}…  no 💎 lost — ${cache.text}  ·  ${this.run.kills} kill${this.run.kills === 1 ? '' : 's'}, +${this.run.shards} 💎 this run${this.run.assisted ? '  ·  Assisted' : ''}${fb}` : `You fell in the Realm…  no 💎 lost — ${cache.text}  ·  ${this._deathZone ? `in ${this._deathZone}` : `wave ${Math.max(1, this.run.wave)}`}, ${this.run.kills} kill${this.run.kills === 1 ? '' : 's'}, +${this.run.shards} 💎 this run${this.run.assisted ? '  ·  Assisted' : ''}${fb}`, 2.6);
     this.onSave(this.save);
     this._syncHud();
   }
@@ -5854,7 +5854,7 @@ class RealmArena {
       li.classList.add('rm-forge-open'); // cycle 20 U: realm-ui.css gives an open-forge row one column of its own width (the forge box no longer runs past the card)
       let box = mk('div', 'rm-forge'); box.id = 'realm-bp-forge'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Forge');
       box.style.cssText = 'grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:12px;line-height:1.35;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere';
-      box.appendChild(mk('div', 'rm-forge-wallet', `You have ${sv.dust || 0} dust · ${sv.shards} 💎`));
+      box.appendChild(mk('div', 'rm-forge-wallet', `You have ${rmCompact(sv.dust || 0)} dust · ${rmCompact(sv.shards)} 💎`));
       { const gt = this.gearCoachShow('forge', it.n); if (gt) { // cycle 25 D: the one-time forge tip (12 px, a 44 px Got it and Skip tips)
         const g = mk('div', 'rm-gear-tip'); g.id = 'rm-gear-tip-forge'; g.setAttribute('role', 'status'); g.appendChild(mk('span', 'rm-gear-tip-t', gt));
         const gr = row(); gr.appendChild(btn('Got it', { gcDone: 'forge' })); gr.appendChild(btn('Skip tips', { gcDone: 'all' })); g.appendChild(gr); box.appendChild(g); } }
@@ -6129,7 +6129,7 @@ class RealmArena {
     const st = this.stats; const bits = [`${st.maxHp} HP`, `${(Math.round(st.dmg * 10) / 10)} dmg`, `${(Math.round(st.rate * 10) / 10)} shots/s`, `${Math.round(st.speed)} speed`];
     if (this.heroProfile && this.heroProfile.name && !(this.team && this.team.isPvp)) bits.unshift(this.heroProfile.name);
     if (st.shards > 1) bits.push(`+${Math.round((st.shards - 1) * 100)}% 💎`);
-    if (st.xp > 1) bits.push(`+${Math.round((st.xp - 1) * 100)}% xp`);
+    if (st.xp > 1) bits.push(`+${Math.round((st.xp - 1) * 100)}% XP`);
     // G11 gear stats (only when a piece gives them), each with its b29 stat icon
     const gi = (k) => this._gearIco('ui_stat_' + k);
     if (st.crit > 0) bits.push(`${gi('crit')}${Math.round(st.crit * 1000) / 10}% crit`);
@@ -6253,7 +6253,7 @@ class RealmArena {
   // The stat block: four plain stats, each with a one-line meaning and (data-d) the +/- of the item being looked at.
   _bpStatBlockHtml() {
     const v = this._bp4(this.stats || {});
-    const rows = [['power', 'Power', 'P', 'How hard each shot hits'], ['defense', 'Defense', 'D', 'How much hurt you can take'], ['speed', 'Speed', 'S', 'How fast you move'], ['luck', 'Luck', 'L', 'Chance of a critical hit (%)']];
+    const rows = [['power', 'Power', 'P', 'How hard each shot hits'], ['defense', 'Defence', 'D', 'How much hurt you can take'], ['speed', 'Speed', 'S', 'How fast you move'], ['luck', 'Luck', 'L', 'Chance of a critical hit (%)']];
     return `<div id="realm-bp-stat4" class="rm-bp8-stat4" aria-live="polite">${rows.map(([k, lab, ch, mean]) => `<div class="s4" data-s4="${k}"><span class="ic" aria-hidden="true">${ch}</span><span class="lb">${lab}</span><b class="vl">${v[k]}</b><span class="dd" data-d=""></span><span class="mn">${mean}</span></div>`).join('')}<div class="s4-for dim" id="realm-bp-stat4-for">Tap an item on the Gear tab to see its +/-</div>${this._gearTotHtml('realm-bp-gear-total')}</div>`;
   }
   // Fill the stat block's +/- for one item (uid) or clear it (0). The block shows on the Stats tab and as a strip on the Gear tab.
@@ -6353,9 +6353,9 @@ class RealmArena {
       const it = sv.items.find((x) => x.n === sv.eq[slot]);
       const cw = !it && slot === 'weapon' ? this._classWeaponName() : ''; // PT2 #15: the class weapon the hero fires, not "weapon: empty"
       const tc = it && it.t && RM_GEAR_ON && typeof MMGear !== 'undefined' ? MMGear.TIER_COLORS[it.t - 1] || '' : '';
-      html += `<div class="realm-bp-slot${it ? ' full' : ''}${it && it.r === 3 ? ' rm-epic' : ''}" data-slot="${slot}"${tc ? ` style="--tc:${tc}"` : it ? ` style="--tc:${RM_RARITIES[it.r].color}"` : ''}><span class="sl" aria-hidden="true">${slot}</span>${it ? `${this._bpBadge(it)}<span style="color:${RM_RARITIES[it.r].color}">${this._icon(RM_ITEM_BY_ID[it.id])} ${this._tierTag(it)}${RM_ITEM_BY_ID[it.id].name}</span>` : cw ? `<span class="rm-classwpn" title="Class weapon">${this._slotIcon('weapon')}${cw}</span>` : `<span class="dim">${slot === 'armor' ? this._slotIcon('armor') : ''}${slot}: empty</span>`}</div>`;
+      html += `<div class="realm-bp-slot${it ? ' full' : ''}${it && it.r === 3 ? ' rm-epic' : ''}" data-slot="${slot}"${tc ? ` style="--tc:${tc}"` : it ? ` style="--tc:${RM_RARITIES[it.r].color}"` : ''}><span class="sl" aria-hidden="true">${slot === 'armor' ? 'armour' : slot}</span>${it ? `${this._bpBadge(it)}<span style="color:${RM_RARITIES[it.r].color}">${this._icon(RM_ITEM_BY_ID[it.id])} ${this._tierTag(it)}${RM_ITEM_BY_ID[it.id].name}</span>` : cw ? `<span class="rm-classwpn" title="Class weapon">${this._slotIcon('weapon')}${cw}</span>` : `<span class="dim">${slot === 'armor' ? this._slotIcon('armor') : ''}${slot === 'armor' ? 'armour' : slot}: empty</span>`}</div>`;
     });
-    html += `</div><div class="rm-bp8-row"><div class="realm-bp-count">${sv.items.length} / ${RM_BACKPACK} items${this.forgeOn() ? ` · <span id="realm-bp-dust">✨ ${sv.dust || 0} dust</span>` : ''}</div><button type="button" class="eq" data-open-shop="1" aria-label="Open the shop (V)">🛒 Shop (V)</button></div>${this._bpCmpStripHtml()}${this._bpViewHtml()}<ul id="realm-bp-list"${this.bpViewOn() ? ' class="rm-bp26-list"' : ''}>`;
+    html += `</div><div class="rm-bp8-row"><div class="realm-bp-count">${sv.items.length} / ${RM_BACKPACK} items${this.forgeOn() ? ` · <span id="realm-bp-dust">✨ ${rmCompact(sv.dust || 0)} dust</span>` : ''}</div><button type="button" class="eq" data-open-shop="1" aria-label="Open the shop (V)">🛒 Shop (V)</button></div>${this._bpCmpStripHtml()}${this._bpViewHtml()}<ul id="realm-bp-list"${this.bpViewOn() ? ' class="rm-bp26-list"' : ''}>`;
     if (!sv.items.length) html += '<li class="dim">Nothing yet — defeat enemies to find loot bags.</li>';
     this._cwMemo = new Map(); try { // cycle 29 A16: per-render memo of "can the hero wear it" (each row's combine plan asked it O(n log n) times); cleared in the finally below
     this._bpViewItems(eqUids).forEach(({ it, hide }) => { // cycle 26: 'Best first' order / type filter (60-slot pack only; otherwise the stored order, nothing hidden)
@@ -6455,7 +6455,7 @@ class RealmArena {
     const sv = this.save;
     RM_SLOTS.forEach((slot) => {
       const it = sv.items.find((x) => x.n === sv.eq[slot]); const def = it && RM_ITEM_BY_ID[it.id];
-      h += def ? `<li data-eq-slot="${slot}" style="padding:2px 0;overflow-wrap:anywhere"><span style="color:${RM_RARITIES[it.r].color}">${this._icon(def)} ${this._tierTag(it)}${esc(def.name)}</span> <span class="dim">${esc(this._itemText(it))}</span></li>` : `<li data-eq-slot="${slot}" class="dim" style="padding:2px 0">${esc(slot)}: empty</li>`;
+      h += def ? `<li data-eq-slot="${slot}" style="padding:2px 0;overflow-wrap:anywhere"><span style="color:${RM_RARITIES[it.r].color}">${this._icon(def)} ${this._tierTag(it)}${esc(def.name)}</span> <span class="dim">${esc(this._itemText(it))}</span></li>` : `<li data-eq-slot="${slot}" class="dim" style="padding:2px 0">${esc(slot === 'armor' ? 'armour' : slot)}: empty</li>`;
     });
     return h + '</ul></div>';
   }
@@ -6553,7 +6553,7 @@ class RealmArena {
   // The disabled equip button of a tiered item the hero cannot wear: another armor family ("🔒 Heavy", the _wpnHint pattern) or a level gate ("🔒 Lv 16").
   _gearLockHtml(it, def, why) {
     if (why === 'level') { const lv = MMGear.gate(it.t); return `<button type="button" class="eq" disabled data-gear-lock="level" aria-label="Needs level ${lv}" title="Needs level ${lv}">🔒 Lv ${lv}</button>`; }
-    const fam = def.family || ''; const F = fam ? fam.charAt(0).toUpperCase() + fam.slice(1) : 'Armor';
+    const fam = def.family || ''; const F = fam ? fam.charAt(0).toUpperCase() + fam.slice(1) : 'Armour';
     const cls = Object.keys(MMGear.CLASS_ARMOR).filter((k) => MMGear.CLASS_ARMOR[k] === fam).map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join(', ');
     const hint = cls ? `${F}: ${cls}` : F;
     return `<button type="button" class="eq" disabled data-gear-lock="class" aria-label="${hint} only" title="${hint}">🔒 ${F}</button>`;
@@ -6813,7 +6813,7 @@ class RealmArena {
   // The shard counter text alone (it ticks toward save.shards over a few frames, see _update). Returns the element.
   _syncShards() {
     const shards = document.getElementById('realm-shards');
-    if (shards) { const t = `💎 ${Math.floor(this.displayShards)}`; if (shards.textContent !== t) shards.textContent = t; }
+    if (shards) { const t = `💎 ${rmCompact(Math.floor(this.displayShards))}`; if (shards.textContent !== t) shards.textContent = t; }
     if (shards) this._syncPinHud(shards);
     return shards;
   }
@@ -6961,7 +6961,7 @@ class RealmArena {
     let de = shards ? document.getElementById('realm-dust') : null;
     if (shards && (de || (this.save.dust || 0) > 0) && this.forgeOn()) { // GW: forge dust, calm (no animation), only once there is some
       if (!de) { de = document.createElement('span'); de.id = 'realm-dust'; de.style.marginLeft = '6px'; shards.insertAdjacentElement('afterend', de); }
-      const dt = `✨ ${this.save.dust || 0}`; if (de.textContent !== dt) de.textContent = dt;
+      const dt = `✨ ${rmCompact(this.save.dust || 0)}`; if (de.textContent !== dt) de.textContent = dt;
     }
     const bio = document.getElementById('realm-biome');
     if (bio && !wc) bio.textContent = this.run.wave > 0 && !(this.team && this.team.isPvp) ? RM_BIOMES[this.biome].name : '';

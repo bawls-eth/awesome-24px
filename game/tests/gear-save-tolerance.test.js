@@ -131,7 +131,7 @@ const persist = (page) => page.evaluate(() => { const a = window.__mm.arena; a.o
         small: Array.from(document.querySelectorAll('#realm-bp-list button')).filter((b) => b.getClientRects().length && b.getBoundingClientRect().height < 44).length, armor: a.save.eq.armor };
     });
     check('phone: the backpack shows weapon, charm, ring and an armor slot on screen', lay.sl === 'weapon,charm,ring,armor' && lay.vis, JSON.stringify(lay));
-    check('phone: a ranger loaded with heavy armor equipped has it taken off (light family) and the slot reads "armor: empty"', lay.armor === undefined && /armor: empty/.test(lay.txt), JSON.stringify(lay));
+    check('phone: a ranger loaded with heavy armor equipped has it taken off (light family) and the slot reads "armour: empty"', lay.armor === undefined && /armour: empty/.test(lay.txt), JSON.stringify(lay));
     check('phone: no horizontal scroll, every backpack button >= 44 px tall', lay.sw <= lay.iw && lay.small === 0, JSON.stringify(lay));
     if (process.env.SHOTS) await P.page.screenshot({ path: path.join(process.env.SHOTS, 'gear-save-390x844.png') });
     errs.push(...P.errors); await P.ctx.close(); }

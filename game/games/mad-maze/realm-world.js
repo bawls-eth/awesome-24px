@@ -2394,7 +2394,7 @@
       head.appendChild(nxStallBtn(forge ? 'Close forge' : 'Close stall', forge ? 'Close the Blacksmith forge' : 'Close the vendor stall', () => nxStallHide()));
       el.appendChild(head);
       el.appendChild(mk('p', 'nx-st-note', forge ? 'Salvage and reforge your gear in the Forge. The shared shelf (fixed prices in dust) is below.' : 'Fixed prices in dust. The shelf is the same every day.'));
-      el.appendChild(mk('p', 'nx-st-wallet', 'You have ' + (sv.dust || 0) + ' dust · ' + sv.items.length + ' items carried'));
+      el.appendChild(mk('p', 'nx-st-wallet', 'You have ' + (sv.dust || 0) + ' dust · ' + sv.items.length + (sv.items.length === 1 ? ' item' : ' items') + ' carried'));
       const fg = nxStallBtn('⚒ Open the Forge', 'Open the Forge in your backpack', () => nxStallForge()); fg.id = 'rw-nx-forge'; el.appendChild(fg);
       // The classic shop (priced in 💎 shards, every unlocked rarity) stays one tap away: the dust stall only sells fixed T1-T3 goods, and dust starts at 0.
       const sh = nxStallBtn('🛒 Shop (💎 shards)', 'Open the shop: buy gear with shards', () => nxStallShop()); sh.id = 'rw-nx-shop'; el.appendChild(sh);
