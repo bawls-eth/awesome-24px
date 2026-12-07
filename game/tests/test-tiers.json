@@ -1985,6 +1985,11 @@
     "tier": "full",
     "timeoutSec": 3600
   },
+  "beta-c29-a18-aimed-pinned.test.js": {
+    "class": "browser",
+    "tier": "full",
+    "timeoutSec": 900
+  },
   "beta-r4-b08-10-home-footer.test.js": {
     "class": "browser",
     "tier": "full"
