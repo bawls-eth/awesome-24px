@@ -1465,6 +1465,10 @@
     "class": "browser",
     "tier": "full"
   },
+  "cyc29-a12-isles-tiny-panels.test.js": {
+    "class": "browser",
+    "tier": "full"
+  },
   "isles-access.test.js": {
     "class": "browser",
     "tier": "full"
