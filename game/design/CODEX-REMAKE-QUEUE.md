@@ -1508,3 +1508,12 @@ T17 hawk v3 PARTIAL WIP on existing PR #79. Three strips, seven frames (six revi
 
 ## R49 Trickster death WIP
 2026-12-01 Trickster death: 3 strips /18 frames, 6 @8 once, 64 native /256 export. Recoil, stagger, tip, land, settle and final prone hold; five distinct poses and intentional identical last frame. Existing original recoil pixels progressively rotated and compressed, not independently redrawn anatomy; equipment remains attached, front/rear are screen-plane falls. Native source 4x grid, PNG CRC/roundtrip, connectivity, clearance and baseline 231 pass. Preview-death.png inspected. 21/21 action strips, 102 frames; art remains provisional, reference comparison/full repository audit and gameplay review pending. Do not wire or merge; no gameplay, INDEX, tests or Firebase edits.
+
+
+## Cycle 29 A8 asks (art as drawn in the Realm; code side is done, these need art)
+
+**C29-A8-1 Frost Dragon body size (r50-boss-frost_dragon).** At the game's boss scale (3 x 34 / 220 = 0.4636) the remake's visible body is about 110 px wide
+and 100 px tall on screen, against 190-210 px for the other extra bosses (lich_king, hydra, treant_elder, sand_titan, shadow_hydra, clockwork_golem, void_maw),
+so the boss reads as a mid creature (see `game/design/beta/img/cyc29-A8-bosses.jpg`, bottom-left). The bolt circle was already shrunk to RM_HIT_R 52 to match
+(cyc28). Ask: redraw / regrow the dragon so its opaque body is about 200 px wide inside the 384 cell (keep anchor 192,350, the six strips, frames 4/6/6/6/2/8),
+or tell Claude to give it a per-boss display scale. Do not change ids. After a new pack lands the hit circle is re-measured by `cyc27-hitbox-coverage`.
