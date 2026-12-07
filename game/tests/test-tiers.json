@@ -3033,5 +3033,9 @@
   "cyc29-a10-keypad-access.test.js": {
     "class": "browser",
     "tier": "full"
+  },
+  "cyc29-a4-narrow-phone.test.js": {
+    "class": "browser",
+    "tier": "smoke"
   }
 }
