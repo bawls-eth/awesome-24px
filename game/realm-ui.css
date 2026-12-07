@@ -648,3 +648,20 @@ body.touch-device #realm-bp-list li:not(.cmp-on):hover .rm-cmp, body.touch-devic
 #realm-bp-ms .rm-ms-go, #realm-bp-ms .rm-ms-yes { background: #1f7a3a; color: #fff; font-weight: 700; }
 #realm-bp-list li.rm-ms-on { outline: 2px solid #3fb950; outline-offset: -2px; }
 #realm-bp-list button.rm-ms-pick { min-height: 44px; min-width: 44px; font-size: 12px; }
+
+/* cycle 29 A9 (195x422 panel fit): at 195 px the Menu title "Menu · Adventure" was one unbreakable word (the mode span is nowrap and starts with the
+   space), wider than the room left by the 44 px Close button, so the card scrolled sideways (196 > 167) and Close sat off screen (x 166..210).
+   The Backpack's Gear / Stats / Relics tabs (3 x 1fr with 13 px letter-spaced caps) did the same (173 > 167). Title may wrap, tabs shrink. */
+.realm-bp-head strong { min-width: 0; overflow-wrap: anywhere; }
+.rm-bp8-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 260px) {
+  #realm-pause .rm-mode-now { white-space: normal; }
+  .rm-bp8-tabs { gap: 4px; }
+  .rm-bp8-tab { font-size: 12px; letter-spacing: 0; padding: 0 2px; min-width: 0; }
+}
+/* cycle 29 A9: the Settings sheet's choice rows are 2 columns; at 195 px "Deuteranopia" (98 px) / "Protanopia" cannot fit a 64 px button, so the
+   sheet scrolled sideways (188 > 167) and the words ran past their buttons. One column below 260 px; a long word may still break. */
+@media (max-width: 260px) {
+  html body #mm-settings .mm-set-row { grid-template-columns: minmax(0, 1fr); }
+  html body #mm-settings .mm-set-row .rm-tog { overflow-wrap: anywhere; }
+}
