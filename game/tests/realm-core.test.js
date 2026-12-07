@@ -135,7 +135,7 @@ const arenaOf = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm
   check('C: default guard is 0 and enemy bolt damage is unchanged (8)', gres.guard0 === 0 && gres.base === 8, JSON.stringify(gres));
   check('C: 10 damage vs guard 4 = 6', gres.ten4 === 6, JSON.stringify(gres));
   check('C: a real enemy bolt vs guard 4 deals 8-4 = 4', gres.real === 4, JSON.stringify(gres));
-  check('C: huge guard hits the 25% floor (10 -> 3, bolt 8 -> 2)', gres.floor === 3 && gres.realFloor === 2, JSON.stringify(gres));
+  check('C: huge guard hits the 33% floor (10 -> 4, bolt 8 -> 3; cycle 29 A1 raised the floor from 25%)', gres.floor === 4 && gres.realFloor === 3, JSON.stringify(gres));
   check('C: the hit-box dot is a baked sprite drawn at the player centre each frame', gres.dot === 1 && gres.dotBaked, JSON.stringify(gres));
   check('no page errors', p1.errs.length === 0, p1.errs.join('|'));
 

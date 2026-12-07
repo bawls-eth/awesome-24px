@@ -10,8 +10,8 @@ const realm = fs.readFileSync(path.join(root, 'realm.js'), 'utf8');
 const unl = fs.readFileSync(path.join(root, 'shared', 'mm-unlocks.js'), 'utf8');
 const metrics = JSON.parse(fs.readFileSync(path.join(root, 'design', 'ftue-metrics.json'), 'utf8'));
 function need(re, what) { const m = realm.match(re); if (!m) throw new Error('missing in realm.js: ' + what); return m; }
-const xpFn = need(/function rmXpNeeded\(level\) \{ return (\d+) \+ (\d+) \* \(level - 1\); \}/, 'rmXpNeeded');
-const xpNeeded = (lv) => Number(xpFn[1]) + Number(xpFn[2]) * (lv - 1);
+need(/function rmXpNeeded\(level\) \{ return typeof MMXpCurve/, 'rmXpNeeded reads MMXpCurve'); // cycle 29 A3: the levelling curve moved to shared/mm-xp-curve.js (Lv 1-9 are the old 30 + 20 x (L - 1))
+const xpNeeded = (lv) => require(path.join(root, 'shared', 'mm-xp-curve.js')).need(lv);
 const xpBy = JSON.parse(need(/const RM_XP = (\{[^}]*\});/, 'RM_XP')[1].replace(/(\w+):/g, '"$1":'));
 const sh = {}; ['spiral', 'aimed', 'ring', 'boss'].forEach((k) => { sh[k] = Number(need(new RegExp(k + ": \\{ name: '[^']+', hp: \\d+, r: \\d+, shards: (\\d+)"), 'shards ' + k)[1]); });
 const mult = Number(need(/const RM_SHOP_MULT = (\d+);/, 'RM_SHOP_MULT')[1]);
