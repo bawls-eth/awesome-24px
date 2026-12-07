@@ -5326,7 +5326,7 @@ class RealmArena {
     if (!c || c.blocked || c.to === null) return '';
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const nm = (x) => `${RM_RARITIES[x.r].name} ${x.t ? 'T' + x.t + ' ' : ''}${(RM_ITEM_BY_ID[x.id] || {}).name || x.id}`;
-    return `<b>Before</b> ${RM_COMBINE_COUNT} items: ${esc(nm(c.keep))}, ${c.spend.map((x) => esc(nm(x))).join(', ')}<br><b>After</b> 1 item: ${esc(`${RM_RARITIES[c.to].name} ${c.keep.t ? 'T' + c.keep.t + ' ' : ''}${(RM_ITEM_BY_ID[c.keep.id] || {}).name || c.keep.id}`)} (keeps its perks)`;
+    return `<b>Before</b> ${RM_COMBINE_COUNT} items: ${esc(nm(c.keep))}, ${c.spend.map((x) => esc(nm(x))).join(', ')}<br><b>After</b> 1 item: ${esc(`${RM_RARITIES[c.to].name} ${c.keep.t ? 'T' + c.keep.t + ' ' : ''}${(RM_ITEM_BY_ID[c.keep.id] || {}).name || c.keep.id}`)} (keeps its perks)<br><i>Best = highest rarity, tier and perk levels, worn or not: equipping a different piece first changes nothing.</i>`; // cycle 29 A5: why this one survives
   }
   _cbMark(root, uid) { // uid 0 clears
     const list = root && root.querySelector ? root.querySelector('#realm-bp-list') : null; if (!list) return;
@@ -6362,6 +6362,7 @@ class RealmArena {
     });
     html += `</div><div class="rm-bp8-row"><div class="realm-bp-count">${sv.items.length} / ${RM_BACKPACK} items${this.forgeOn() ? ` · <span id="realm-bp-dust">✨ ${rmCompact(sv.dust || 0)} dust</span>` : ''}</div><button type="button" class="eq" data-open-shop="1" aria-label="Open the shop (V)">🛒 Shop (V)</button></div>${this._bpCmpStripHtml()}${this._bpViewHtml()}<ul id="realm-bp-list"${this.bpViewOn() ? ' class="rm-bp26-list"' : ''}>`;
     if (!sv.items.length) html += '<li class="dim">Nothing yet — defeat enemies to find loot bags.</li>';
+    else if (this.bpViewOn() && (this._bpType || 'all') !== 'all' && !sv.items.some((x) => this._bpTypeOf(x) === this._bpType)) html += '<li class="dim rm-bp26-none" data-bp-none="1">No pieces of this type in your backpack. Tap All to see everything.</li>'; // cycle 29 A5: an empty chip said nothing
     this._cwMemo = new Map(); try { // cycle 29 A16: per-render memo of "can the hero wear it" (each row's combine plan asked it O(n log n) times); cleared in the finally below
     this._bpViewItems(eqUids).forEach(({ it, hide }) => { // cycle 26: 'Best first' order / type filter (60-slot pack only; otherwise the stored order, nothing hidden)
       const def = RM_ITEM_BY_ID[it.id]; const rar = RM_RARITIES[it.r]; const on = eqUids.has(it.n); const sell = rmSellValue(it); const why = on ? '' : this._gearWhy(it);
