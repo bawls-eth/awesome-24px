@@ -2976,7 +2976,7 @@
         const R = MMSplash.slamR(e.bossTier); const p = arena.player; const d = Math.hypot(p.x - e.x, p.y - e.y) - 12;
         arena._burst(e.x, e.y, '#ff4a4a', 14, 170); arena._snd('hit');
         const dmg = MMSplash.slamDmg(e.dmgMul || 1, Math.max(0, d), R);
-        if (dmg > 0) { slamHits++; arena._hitPlayer(arena._guarded(dmg)); }
+        if (dmg > 0 && !(p.iframes > 0)) { slamHits++; arena._hitPlayer(arena._guarded(dmg)); } // cycle29 A7: dash / hurt i-frames protect against the slam like against a bolt
       }
     }
     function drawSlams(g) {

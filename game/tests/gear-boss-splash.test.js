@@ -47,7 +47,9 @@ const SETUP = `(tier, phase, off, dungeon) => {
 const STEP = `(n) => { const a = window.__mm.arena; const S = window.__S; const e = S.e;
   for (let i = 0; i < n; i++) {
     a.enemies.forEach((q) => { if (q !== e && q.active) q.active = false; }); a.eBullets.forEach((b) => { b.active = false; }); // quiet: only the slam can hurt
-    a.player.x = e.x + S.off; a.player.y = e.y; S.f++; a._update(1 / 60);
+    // cycle29 A7: the slam now respects i-frames. open() parks the hero at 1e9 so nothing else can hurt it (the stubbed _hitPlayer records any damage); only on the frames the wind-up is about to land is the hero left open to it.
+    const wl0 = e._sl ? e._sl.w : (window.__mm.dungeon && window.__mm.dungeon.slam.wind() ? window.__mm.dungeon.slam.wind().left : 0);
+    a.player.x = e.x + S.off; a.player.y = e.y; a.player.iframes = wl0 > 0 && wl0 <= 1.5 / 60 ? 0 : 1e9; S.f++; a._update(1 / 60);
     const t = a.telegraphOf && a.telegraphOf(e); const w = e._sl ? e._sl.w : (window.__mm.dungeon && window.__mm.dungeon.slam.wind() ? window.__mm.dungeon.slam.wind().left : 0);
     if (w > 0 && S.zoneFirst < 0) S.zoneFirst = S.f; if (t && S.tgFirst < 0) { S.tgFirst = S.f; S.ring = t; } if (t) S.tgLast = S.f;
   } return { f: S.f, hits: S.hits, tgFirst: S.tgFirst, zoneFirst: S.zoneFirst, ring: S.ring, dmgMul: e.dmgMul }; }`;
