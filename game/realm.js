@@ -1164,7 +1164,7 @@ class RealmArena {
     };
     this._padPrev = [false, false, false, false]; this._aimTargets = [];
     this.sfx = null; this._gesture = false; this._actx = null;
-    this._padPause = false; this._padWas = false;
+    this._padPause = false; this._padWas = false; this._padNavPrev = -1; // cycle 29 A10: pad menu navigation edge mask (-1 = the next open panel takes the held pad state as already held)
     this._holdFire = rmFlag('holdfire') !== '0'; // world rule: off-screen shooters hold their fire; ?holdfire=0 (or setHoldFire(false)) lets them shoot
     this._padBack = false; // pad Back / Select (button 8): restart edge (fall screen or open menu only)
     this._padRes = { move: { x: 0, y: 0 }, aim: { x: 0, y: 0, on: false }, fire: false, ability: [false, false, false, false], pause: false }; // reused every frame (no per-frame allocation)
@@ -1316,6 +1316,8 @@ class RealmArena {
     const dn = (x) => !!x && (x.pressed === true || (+x.value || 0) > 0.5);
     let x = +a[0] || 0, y = +a[1] || 0, m = Math.hypot(x, y);
     if (m <= D) { r.move.x = 0; r.move.y = 0; } else { const o = Math.min(1, (m - D) / (1 - D)); r.move.x = (x / m) * o; r.move.y = (y / m) * o; }
+    // cycle 29 A10: the d-pad (12-15) moves like the left stick when the stick is inside its dead zone (same as MMPad.read)
+    if (m <= D) { const px = (dn(b[15]) ? 1 : 0) - (dn(b[14]) ? 1 : 0), py = (dn(b[13]) ? 1 : 0) - (dn(b[12]) ? 1 : 0); if (px || py) { const pn = Math.hypot(px, py); r.move.x = px / pn; r.move.y = py / pn; } }
     x = +a[2] || 0; y = +a[3] || 0; m = Math.hypot(x, y);
     r.fire = m > MMPad.FIRE_AT || dn(b[7]);
     if (m <= D) { r.aim.x = 0; r.aim.y = 0; r.aim.on = false; } else { const o = Math.min(1, (m - D) / (1 - D)); r.aim.x = (x / m) * o; r.aim.y = (y / m) * o; r.aim.on = o > 0; }
@@ -1330,6 +1332,7 @@ class RealmArena {
     const on = !!(this._pad && this._pad.pause);
     if (on && !this._padPause && !this._deathShown) { if (this.panel || this.paused) this.setPaused(false); else this._panel('bp'); }
     this._padPause = on;
+    this._padNavTick();
     // Universal Restart (CONTROLS.md): pad Back / Select restarts only where R does (the fall screen, or the open menu's confirm).
     const bk = !!(this._pad && this._padBk);
     if (bk && !this._padBack) {
@@ -1337,6 +1340,27 @@ class RealmArena {
       else if (this.panel === 'menu' && this.canRestart && this.canRestart()) this._menuConfirm(true);
     }
     this._padBack = bk;
+  }
+
+  // cycle 29 A10: gamepad navigation of the open Realm dialogs (menu, bag, board, shop, hero picker, fall card). Before, a pad could only press Start:
+  // d-pad / left stick walk the focus through the dialog's buttons, A presses the focused one, B closes the dialog (like Esc). Edge-triggered; the pad
+  // state seen on the first frame of an open dialog counts as already held, so the press that opened it never also activates something.
+  _padNavTick() {
+    const dlg = this.panel || this._deathShown ? this._dialogEl() : null;
+    if (!dlg || !dlg.getClientRects().length) { this._padNavPrev = -1; return; }
+    let gp = null; try { const l = navigator.getGamepads(); for (let i = 0; l && i < l.length; i++) if (l[i] && l[i].connected !== false) { gp = l[i]; break; } } catch (e) { gp = null; }
+    if (!gp) return;
+    const bt = (i) => { const x = gp.buttons && gp.buttons[i]; return !!x && (x.pressed === true || (+x.value || 0) > 0.5); };
+    const ax = (i) => (gp.axes && Number.isFinite(gp.axes[i]) ? gp.axes[i] : 0);
+    const m = (bt(12) || ax(1) < -0.6 ? 1 : 0) | (bt(13) || ax(1) > 0.6 ? 2 : 0) | (bt(14) || ax(0) < -0.6 ? 4 : 0) | (bt(15) || ax(0) > 0.6 ? 8 : 0) | (bt(0) ? 16 : 0) | (bt(1) ? 32 : 0);
+    const prev = this._padNavPrev; this._padNavPrev = m;
+    if (prev < 0) return;
+    const hit = m & ~prev; if (!hit) return;
+    if (hit & 32) { if (!this._deathShown) this.setPaused(false); return; } // B: close like Esc (the fall card has its own buttons)
+    const step = hit & (2 | 8) ? 1 : hit & (1 | 4) ? -1 : 0;
+    const f = Array.prototype.filter.call(dlg.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]'), (x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+    if (step && f.length) { const i = f.indexOf(document.activeElement); const t = f[i < 0 ? (step > 0 ? 0 : f.length - 1) : (i + step + f.length) % f.length]; try { t.focus({ preventScroll: true }); } catch (er) { t.focus(); } }
+    else if ((hit & 16) && document.activeElement && dlg.contains(document.activeElement) && document.activeElement.click) document.activeElement.click();
   }
 
   countActive(name) {
@@ -2525,7 +2549,13 @@ class RealmArena {
   setItemArt(itemSet) {
     this._itemArt = itemSet && typeof itemSet.iconUrl === 'function' ? itemSet : null;
     this._lootIco = Object.create(null); // arena loot icons: id -> { img, cv: [one outlined canvas per rarity] }
-    if (this.paused && document.getElementById('realm-backpack-body')) this.renderBackpack();
+    const bpr = document.getElementById('realm-backpack-body');
+    if (this.paused && bpr) {
+      // cycle 29 A10: item art arrives after the bag may already be open: the re-render must not drop keyboard focus (it fell to <body> and Tab left the dialog)
+      const bl = bpr.contains(document.activeElement) ? Array.prototype.indexOf.call(bpr.querySelectorAll('button,[tabindex]'), document.activeElement) : -1;
+      this.renderBackpack();
+      if (bl >= 0) { const nb = document.getElementById('realm-backpack-body').querySelectorAll('button,[tabindex]')[bl]; if (nb) { try { nb.focus({ preventScroll: true }); } catch (er) { nb.focus(); } } }
+    }
   }
   // Icon markup for an item id: <img> from a trusted manifest url (never user data), else the emoji. Fallback on load error is wired by _fixIcons.
   _icon(def) {
@@ -2807,7 +2837,7 @@ class RealmArena {
     const f = Array.prototype.filter.call(d.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]'), (x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
     if (!f.length) { e.preventDefault(); return true; }
     const a = document.activeElement; const i = f.indexOf(a);
-    const out = !a || !d.contains(a);
+    const out = !a || !d.contains(a) || i < 0; // cycle 29 A10: focus on the dialog itself (i < 0) counts as outside: Tab goes to the first control, Shift+Tab to the last
     if (out || (i === f.length - 1 && !e.shiftKey) || (i === 0 && e.shiftKey)) { e.preventDefault(); const t = e.shiftKey ? f[f.length - 1] : f[0]; try { t.focus({ preventScroll: true }); } catch (er) { t.focus(); } return true; }
     return false;
   }
@@ -5002,6 +5032,9 @@ class RealmArena {
     const prev = this.panel || null;
     if (name && !prev) { const ae = typeof document !== 'undefined' ? document.activeElement : null; this._focusReturn = ae && ae !== document.body ? ae : null; }
     this._panelSet(name);
+    // cycle 29 A10: an open dialog is modal to a screen reader (aria-modal) and takes keyboard focus (the dialog itself, tabindex -1, no ring): before, focus stayed on the page
+    // behind it, so the first Tab landed anywhere and Shift+Tab left the dialog. Esc / B hand focus back through _focusReturn below.
+    if (name) { const dl = this._dialogEl(); if (dl) { try { dl.setAttribute('aria-modal', 'true'); if (!dl.hasAttribute('tabindex')) { dl.setAttribute('tabindex', '-1'); dl.style.outline = 'none'; } if (!dl.contains(document.activeElement) && dl.getClientRects().length) dl.focus({ preventScroll: true }); } catch (er) { /* cosmetic */ } } }
     if (!name && prev && this._focusReturn) { const r = this._focusReturn; this._focusReturn = null; if (r.isConnected && r.getClientRects().length && typeof r.focus === 'function') { try { r.focus({ preventScroll: true }); this._lastRestored = r; } catch (er) { /* cosmetic */ } } } // fixC: focus back where it was
     this._backGuard(!!name, keepEntry);
     if (prev !== (name || null)) this._snd(name ? 'ui_open' : 'ui_close'); // CHIP-AUDIO: panel open / close blips (rate-limited by MMSfx)

@@ -648,3 +648,7 @@ body.touch-device #realm-bp-list li:not(.cmp-on):hover .rm-cmp, body.touch-devic
 #realm-bp-ms .rm-ms-go, #realm-bp-ms .rm-ms-yes { background: #1f7a3a; color: #fff; font-weight: 700; }
 #realm-bp-list li.rm-ms-on { outline: 2px solid #3fb950; outline-offset: -2px; }
 #realm-bp-list button.rm-ms-pick { min-height: 44px; min-width: 44px; font-size: 12px; }
+/* cycle 29 A10: reduce motion reaches the Realm HUD too: no pop-in on the banner, no width tween on the HP / boss / XP bars (OS setting or the in-game switch). */
+@media (prefers-reduced-motion: reduce) { body #realm-banner.pop { animation: none; } body #realm-hp-fill, body #realm-boss-fill, body #realm-xp-fill { transition: none; } }
+html[data-reduce-motion="1"] body #realm-banner.pop { animation: none; }
+html[data-reduce-motion="1"] body #realm-hp-fill, html[data-reduce-motion="1"] body #realm-boss-fill, html[data-reduce-motion="1"] body #realm-xp-fill { transition: none; }
