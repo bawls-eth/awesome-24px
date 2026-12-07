@@ -18,7 +18,7 @@ check('KNK 50 = 8 shots/s, rateMult scales', near(S.shotsPerSec(50), 8) && near(
 check('POW 10 = 0.75x, POW 50 = 1.75x', near(S.dmgMult(10), 0.75) && near(S.dmgMult(50), 1.75));
 check('Slingbow sanity: 16 dmg POW 10 KNK 10 = 38.4 DPS', near(S.damage(16, 10) * S.shotsPerSec(10), 38.4));
 check('10 dmg vs GRD 4 = 6', S.damageTaken(10, 4) === 6);
-check('25% floor: 10 dmg vs GRD 50 = 3', S.damageTaken(10, 50) === 3);
+check('33% floor (cycle 29 A1, was 25%): 10 dmg vs GRD 50 = 4, 30 dmg = 10', S.damageTaken(10, 50) === 4 && S.damageTaken(30, 50) === 10 && S.GUARD_FLOOR === 0.33);
 check('piercing ignores guard', S.damageTaken(10, 50, true) === 10);
 const leg = S.fromLegacy({ level: 3, items: [{ n: 1, id: 'sparkwand', r: 2 }, { n: 2, id: 'heartcharm', r: 0 }, { n: 3, id: 'wardring', r: 1 }], eq: { weapon: 1, charm: 2, ring: 3 } });
 check('fromLegacy maps weapon to POW (0.5*2.4*4=4.8)', near(leg.POW, 4.8) && leg.level === 3);

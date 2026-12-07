@@ -340,6 +340,8 @@ const RM_SCALE_ON = RM_STACK_ON && !rmFlagOff('scale') && typeof MMGearStack.hpS
 const RM_PERK_LV_MAX = 50; // = MMGearForge.MAX_LEVEL (a save-format bound; the DPS has no cap, the cost is the limiter)
 // cycle 25 (owner: "Fix armour upgrade levels"): with gear stacking on, ARMOUR forged perks level too (MMGearForge's optional { armor: true }); ?stack=0 = none.
 const RM_FOPT = RM_STACK_ON ? Object.freeze({ armor: true }) : undefined;
+// cycle 29 A1: soft ceiling on the armour-LEVEL excess of Vital (+75% knee, +125% ceiling) and Ward (guard 12 knee, 18 ceiling): identity up to the knee, strictly rising, never above the ceiling (cycle28-lategame A)
+function rmLvKnee(x, k, c) { x = Number.isFinite(x) ? Math.max(0, x) : 0; return x <= k ? x : k + (c - k) * Math.min(1 - 1e-9, 1 - Math.exp(-(x - k) / (c - k))); }
 const RM_ARM_LV_KEYS = Object.freeze(['vital', 'ward', 'fleet', 'resist', 'mend']); // the armour perks; their level excess is added after MMGearStack (see _calcStatsNow) // = MMGearForge.MAX_LEVEL (a save-format bound; the DPS has no cap, the cost is the limiter)
 const rmLvOf = (p) => (p && typeof p === 'object' && Number.isInteger(p.l) && p.l >= 2 && p.l <= RM_PERK_LV_MAX ? p.l : 1);
 function rmCleanForged(t, f, id) {
@@ -1452,7 +1454,7 @@ class RealmArena {
       gr.vital += v('vital'); gr.regen += v('mend'); gr.allRes += v('resist'); gr.speed += v('fleet');
       if (gr.lvA) { // cycle 25: armour perk levels, after the curves. Limits that stay: resist <= 40% (st.resist below), regen within the mend ceiling, safety +-1e9
         const L = gr.lvA, sf = (x) => Math.max(0, Math.min(RM_SAFE_MAX, Number.isFinite(x) ? x : 0));
-        gr.vital = sf(gr.vital + (L.vital || 0)); gr.guard = sf(gr.guard + (L.ward || 0)); gr.speed = Math.min(RM_SAFE_MAX, gr.speed + sf(L.fleet || 0)); gr.allRes += sf(L.resist || 0);
+        gr.vital = sf(gr.vital + rmLvKnee(L.vital || 0, 0.75, 1.25)); gr.guard = sf(gr.guard + rmLvKnee(L.ward || 0, 12, 18)); gr.speed = Math.min(RM_SAFE_MAX, gr.speed + sf(L.fleet || 0)); gr.allRes += sf(L.resist || 0);
         const mc = MMGearStack.CURVES && MMGearStack.CURVES.mend ? MMGearStack.CURVES.mend.C : 1.38; if (L.mend) gr.regen = Math.min(Math.max(gr.regen, mc), gr.regen + sf(L.mend));
       }
     }
@@ -1650,12 +1652,12 @@ class RealmArena {
     return Math.max(0, Math.min(0.4, fam + (st.resAll || 0)));
   }
 
-  // Enemy bolt damage after guard: max(dmg - guard, 25% of dmg). Guard 0 leaves damage unchanged.
+  // Enemy bolt damage after guard: max(dmg - guard, 33% of dmg). Guard 0 leaves damage unchanged.
   _guarded(dmg) {
     const g = (this.stats && this.stats.guard) || 0;
     if (g <= 0 || (this.player._stm && this.player._stm.guard0)) return dmg; // armorBroken: guard 0
     if (typeof MMStats !== 'undefined') return MMStats.damageTaken(dmg, g);
-    return Math.max(Math.ceil(dmg * 0.25), dmg - g);
+    return Math.max(Math.ceil(dmg * 0.33 - 1e-9), dmg - g); // cycle 29 A1: floor 33% (MMStats.GUARD_FLOOR)
   }
 
   // ---------- status effects (MMStatus, CLASS-WEAPON-BUILD-PLAN S9). Every piece is a no-op when mm-status.js is not loaded; duels stay plain. ----------
@@ -1732,7 +1734,8 @@ class RealmArena {
     if (st.leech > 0) {
       this._leechCap = Math.min(3, (this._leechCap || 0) + 3 * dt);
       const n = Math.floor(Math.min(this._leechAcc || 0, this._leechCap));
-      if (n >= 1) { this._leechAcc -= n; this._leechCap -= n; this.leechHealed = (this.leechHealed || 0) + this._gearHeal(n); }
+      const lock = this._stT - (Number.isFinite(this._gHurtT) ? this._gHurtT : -1e9) < 1; // cycle 29 A1: leech lock, no payout for 1 s after the player is hit (the bank is kept)
+      if (n >= 1 && !lock) { this._leechAcc -= n; this._leechCap -= n; this.leechHealed = (this.leechHealed || 0) + this._gearHeal(n); }
     }
     if (st.regen > 0 && this._stT - (Number.isFinite(this._gHurtT) ? this._gHurtT : -1e9) >= 3 && p.hp < st.maxHp) {
       this._regenAcc = (this._regenAcc || 0) + st.regen * dt;

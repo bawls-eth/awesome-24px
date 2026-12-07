@@ -18,10 +18,11 @@
   // POW -> damage multiplier: 0.5 + POW/40
   function dmgMult(pow) { return 0.5 + clampStat(pow) / 40; }
   function damage(base, pow) { return base * dmgMult(pow); }
-  // GRD -> damage taken: max(ceil(raw*0.25), raw - GRD); piercing ignores guard.
+  // GRD -> damage taken: max(ceil(raw*0.33), raw - GRD) (cycle 29 A1: floor 25% -> 33%, MMStats.GUARD_FLOOR); piercing ignores guard.
+  const GUARD_FLOOR = 0.33; // cycle 29 A1 (was 0.25): the least share of a bolt that guard cannot remove
   function damageTaken(raw, grd, piercing) {
     if (piercing) return raw;
-    return Math.max(Math.ceil(raw * 0.25), raw - clampStat(grd));
+    return Math.max(Math.ceil(raw * GUARD_FLOOR - 1e-9), raw - clampStat(grd));
   }
 
   // Map a legacy realm save (RM_ITEMS equipped via save.eq, scaled by rarity) to MM stats.
@@ -57,5 +58,5 @@
     return out;
   }
 
-  return { STAT_CAP, TILE_PX, tilesPerSec, pxPerSec, shotsPerSec, dmgMult, damage, damageTaken, fromLegacy };
+  return { STAT_CAP, TILE_PX, tilesPerSec, pxPerSec, shotsPerSec, dmgMult, damage, damageTaken, GUARD_FLOOR, fromLegacy };
 });

@@ -14,7 +14,7 @@
 //  - Zone mid tier = round(sum t x p) of the zone's MMGearDrops mob row.
 //  - Z3 boss solo: hp = ceil(RM_BOSS_HP x z3 hpMul / BOSS.hp) (realm-world spawnBoss), one r 34 target, 3.2 s shielded (spawn 1.2 + 2 phase changes),
 //    and the hero lands bolts BOSS_UPTIME of the fight (the rest is spent dodging the boss's spiral / ring patterns).
-//  - Incoming: one z3 bolt = round(8 x dmgMul) with dmgMul = MMZones z3 dmgMul x zoneScale dmg, through _guarded (max(dmg - guard, 25%)).
+//  - Incoming: one z3 bolt = round(8 x dmgMul) with dmgMul = MMZones z3 dmgMul x zoneScale dmg, through _guarded (max(dmg - guard, 33%)).
 //  - Drop pacing: the seeded godlands walk of shared-mm-gear-drops.test.js (3 boss sites, 1200 s cooldown, the real MMZones bag -> rollGear -> pityStep
 //    pipeline). The gated rows draw each fight from the plan's T10 Common window (90-180 s); a report-only row per class uses its own simulated
 //    T10 Common time. Kills to the first T12 are fixed by values shared-mm-gear-drops.test.js pins (z3 boss T12 5% +-0.3%, pity +0.5% per kill,
@@ -174,7 +174,7 @@ function hitsToDie(cls, level, t, sets) {
   hp = Math.max(1, Math.round(hp * (1 + sx.vital)));
   const guard = as.guard + sx.ward;
   const dm = Z.statMultipliers(3, 3).dmgMul * DF.zoneScale(3, NaN, { ttk: true }).dmg;
-  const raw = Math.round(BOLT * dm), took = Math.max(Math.ceil(raw * 0.25), raw - guard);
+  const raw = Math.round(BOLT * dm), took = Math.max(Math.ceil(raw * 0.33 - 1e-9), raw - guard);
   return Math.ceil(hp / took);
 }
 

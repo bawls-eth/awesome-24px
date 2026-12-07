@@ -2892,6 +2892,10 @@
     "class": "node",
     "tier": "smoke"
   },
+  "cyc29-a1-armour-ceilings.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
   "cyc25-armor-levels.test.js": {
     "class": "node",
     "tier": "smoke"
