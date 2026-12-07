@@ -675,3 +675,13 @@ body.mm-hud-big #rw-jhint.rw-jhint-goal { font-size: 12px; }
 @media (orientation: landscape) and (max-height: 420px) and (min-width: 600px) {
   html body.world-mode #rw-zone { max-width: 176px; }
 }
+
+/* cycle 29 A4 (195 px phone): the portal / site prompts were forced to one line (inline nowrap) and 220 px wide on a 195 px screen (clipped both sides),
+   and the unlock toast, absolutely placed at left:50%, shrank to half the width and stacked its text one letter per line (252 px tall).
+   Narrow screens: the prompts wrap inside the screen, the toast sizes to its content up to the screen width. */
+.mm-toast { width: max-content; }
+#realm-banner { width: max-content; } /* absolute at left:50% = shrink-to-fit in HALF the screen: a long banner (the fall line) was a 195 px column, 228 px tall, at 390 */
+@media (max-width: 300px) {
+  #realm-banner { max-width: calc(100vw - 16px); box-sizing: border-box; font-size: 15px; padding: 6px 12px; border-radius: 14px; } /* long banners ("You fell in the Warren... ") were a half-width, one-word-per-line column */
+  #rw-portal, #rw-site { white-space: normal !important; width: max-content; max-width: calc(100vw - 8px); box-sizing: border-box; padding: 4px 10px; line-height: 1.15; text-align: center; font-size: 13px; }
+}
