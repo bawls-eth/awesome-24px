@@ -181,12 +181,15 @@
     const keys = {};
     const warnings = [];
     try {
-      listKeys(storage).forEach((k) => {
+      let total = 0; // cyc29 A14: import refuses a bundle over MAX_TOTAL, so export must never write one (the town save and profile go in first; a key that would not fit is named in warnings)
+      listKeys(storage).sort((x, y) => (y === SAVE_KEY) - (x === SAVE_KEY) || (y === 'pixeltown-mm-v1') - (x === 'pixeltown-mm-v1')).forEach((k) => {
         let v = null;
         try { v = storage.getItem(k); } catch (e) { v = null; }
         if (typeof v !== 'string') return;
         const why = checkValue(k, v);
-        if (why) warnings.push({ key: k, label: label(k), why: why }); else keys[k] = v;
+        if (why) warnings.push({ key: k, label: label(k), why: why });
+        else if (total + v.length > MAX_TOTAL) warnings.push({ key: k, label: label(k), why: 'too big for one backup file' });
+        else { keys[k] = v; total += v.length; }
       });
     } catch (e) { /* ignore */ }
     // R4 O-04: additive stamp (an older build ignores it): which build made the file, when, and that it covers saves AND settings.
