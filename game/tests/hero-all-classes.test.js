@@ -1,7 +1,7 @@
 // All 14 hero classes survive MMProfile.clean, the Realm picker, arenaProfile and the art lookup (S5 class-id whitelist fix).
 // Run: BASE=http://localhost:8535/game/index.html NODE_PATH=$(npm root -g) node game/tests/hero-all-classes.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&offline=1&heropick=1';
 const MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
@@ -22,6 +22,7 @@ function watch(page, errs) {
   // One page per class: that class's hero is active; a ranger sits beside it so the picker opens.
   for (const cls of IDS) {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    await blockDb(ctx);
     const page = await ctx.newPage();
     const errs = [];
     watch(page, errs);
@@ -68,6 +69,7 @@ function watch(page, errs) {
   // Lantern: the new-class select offers all 14 and the three formerly coerced classes keep their identity.
   {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+    await blockDb(ctx);
     const page = await ctx.newPage();
     const errs = [];
     watch(page, errs);

@@ -2,6 +2,7 @@
 // Run: BASE=http://localhost:8462/game/index.html node game/tests/stalk-page.test.js
 // No network beyond the local server; nothing touches Firebase.
 const { chromium } = require('playwright');
+const { blockDb } = require('./helpers');
 let failed = 0;
 function check(name, cond, extra = '') { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' ' + extra)); if (!cond) failed++; }
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
@@ -10,6 +11,7 @@ const KEY = 'pixeltown-stalk-v1';
 
 async function open(browser, opts, query, init) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], reqs = [], bad = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

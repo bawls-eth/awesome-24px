@@ -1,12 +1,13 @@
 // LB3: Lantern backup reminder (calm). Serve the repo root:  python3 -m http.server 8666 &
 // Run: BASE=http://localhost:8666/game/index.html NODE_PATH=$(npm root -g) node game/tests/lantern-backup-reminder.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const NOTE = 'pixeltown-backupnote-v1';
 
 async function open(browser, { note, date, viewport, seed } = {}) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1000, height: 800 }, acceptDownloads: true });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

@@ -3,7 +3,7 @@
 // Run: BASE=http://localhost:8594/game/index.html NODE_PATH=$(npm root -g) node game/tests/hub-medals.test.js
 // Also checks the one-line writers in Angler, Jam and Stalk. No Firebase, no external network.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const HUB = ORIGIN + '/game/hub/index.html?map=1'; // HS1: map view (the default view is the home screen)
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -19,6 +19,7 @@ const at = (seed, node) => Object.assign({}, seed, { 'pixeltown-hub-v1': JSON.st
 
 async function open(browser, url, seed, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1100, height: 760 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

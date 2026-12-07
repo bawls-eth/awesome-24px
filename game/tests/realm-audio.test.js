@@ -2,7 +2,7 @@
 // public world state, respects the existing Sound (mute) setting, and Realm buttons play ui_tap. A fake AudioContext counts voices.
 // Run: BASE=http://localhost:8663/game/index.html NODE_PATH=$(npm root -g) node game/tests/realm-audio.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&seed=12345';
 const KEY = 'pixeltown-realm-audio-v1';
@@ -25,6 +25,7 @@ const FAKE = () => {
 
 async function open(browser, opts, key) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.addInitScript(FAKE);
   const page = await ctx.newPage(); const errors = [];

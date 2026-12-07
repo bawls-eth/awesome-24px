@@ -3,7 +3,7 @@
 // ?tutorial=0 disables, ?tutorial=1 forces for tests, old profiles never see it, corrupt state recovers.
 // Run: BASE=http://localhost:8663/game/index.html NODE_PATH=$(npm root -g) node game/tests/realm-tutorial.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const BASEURL = ORIGIN + '/game/games/mad-maze/index.html?mode=world&seed=12345';
 const KEY = 'pixeltown-realm-tutorial-v1';
@@ -12,6 +12,7 @@ const OLD = { realm: { level: 4, xp: 0, shards: 50, bestWave: 2, items: [{ n: 1,
 
 async function ctxFor(browser, opts) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

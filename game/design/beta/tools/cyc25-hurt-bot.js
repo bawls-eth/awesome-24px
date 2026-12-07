@@ -66,6 +66,7 @@ const SIM = ({ seed, hurtR, secs, level, dodge, margin }) => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   let dbAttempts = 0; await ctx.route(/firebaseio|firebasedatabase|googleapis/, (r) => { dbAttempts++; r.abort(); });
+  await ctx.routeWebSocket(/firebaseio|firebasedatabase|googleapis/, (ws) => { dbAttempts++; ws.close(); }); // sockets too: route() alone never stops the SDK socket
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const out = {}; RADII.forEach((r) => { out[r] = []; });
   for (let s = 0; s < SEEDS; s++) {

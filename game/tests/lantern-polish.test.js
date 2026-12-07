@@ -2,7 +2,7 @@
 // Run: BASE=http://localhost:8454/game/index.html NODE_PATH=$(npm root -g) node game/tests/lantern-polish.test.js
 // Set SHOTS=<dir> to write desktop/phone screenshots. No Firebase, no external network.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/lantern.html';
 const MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
@@ -17,6 +17,7 @@ const PROFILE = {
 
 async function open(browser, { mm, active, query, viewport } = {}) {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1000, height: 900 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], reqs = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

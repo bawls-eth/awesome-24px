@@ -2,13 +2,14 @@
 // ?difficulty=off restores exactly the old numbers. Same style as difficulty-curve.test.js.
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/difficulty-waves.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 const SAVE = { realm: { level: 4, xp: 0, shards: 50, bestWave: 2, items: [], nextUid: 1, eq: {} } };
 
 async function open(browser, q, opts, mode) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.routeWebSocket(/.*/, (ws) => ws.close());
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   const page = await ctx.newPage();

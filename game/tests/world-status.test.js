@@ -2,7 +2,7 @@
 // world creatures apply debuffs from their bolts by creature id (ice_wraith slows), the Shore is safe, one bolt status per 0.5 s, ?status=0 turns the debuffs off.
 // Run: BASE=http://localhost:8582/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-status.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 const WORLD = PAGE + '?mode=world&test=1&seed=12345';
@@ -11,6 +11,7 @@ const W = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm.arena
 
 async function open(browser, url, vp) {
   const ctx = await browser.newContext(vp || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   await ctx.routeWebSocket(/.*/, (ws) => ws.close()); // never reach the live DB

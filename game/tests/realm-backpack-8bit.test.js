@@ -3,13 +3,14 @@
 // everything >= 12 px, 44 px targets and no sideways scroll on a phone. Nothing removed: shop, list, stats table, relic book stay reachable.
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/realm-backpack-8bit.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const SAVE = { realm: { level: 6, xp: 4, shards: 80, bestWave: 2, deaths: 0, items: [{ n: 1, id: 'sparkwand', r: 1 }, { n: 2, id: 'heartcharm', r: 0 }, { n: 3, id: 'sparkwand', r: 3 }], nextUid: 4, eq: { weapon: 1 } } };
 
 async function open(browser, viewport, opts) {
   const ctx = await browser.newContext(Object.assign({ viewport }, opts || {}));
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/game/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   const page = await ctx.newPage();

@@ -1,7 +1,7 @@
 // b23 bosses-extra wired into the Realm overworld (per-zone boss pools in shared/mm-overworld.js, ?bosses=classic, art ids in MMArt.BOSS_MAP)
 // and the Crypt alternate boss (MMBiomes.bossFor). Run: BASE=http://localhost:8602/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-bosses-extra.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const O = require('../shared/mm-overworld.js');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
@@ -25,6 +25,7 @@ check('verify() still ok with the new ids', worlds.slice(0, 3).every((w) => O.ve
   const browser = await chromium.launch();
   const open = async (qs, vp) => {
     const ctx = await browser.newContext(vp || { viewport: { width: 1000, height: 700 } });
+    await blockDb(ctx);
     await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
     await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
     const page = await ctx.newPage(); const errors = [];
@@ -59,6 +60,7 @@ check('verify() still ok with the new ids', worlds.slice(0, 3).every((w) => O.ve
 
   // ---- dungeon alternate boss (data + helper; deterministic by seed parity) ----
   const ctx = await browser.newContext(); const B = await ctx.newPage();
+  await blockDb(ctx);
   await B.goto(PAGE + '?mode=world&test=1&seed=1'); await B.waitForFunction(() => window.MMBiomes && window.MMArt);
   const alt = await B.evaluate(() => ({ even: MMBiomes.bossFor('crypt', 2), odd: MMBiomes.bossFor('crypt', 3), odd2: MMBiomes.bossFor('crypt', '3'), cl: MMBiomes.bossFor('crypt', 3, true), str: [MMBiomes.bossFor('crypt', 'abc').boss_art, MMBiomes.bossFor('crypt', 'abc').boss_art], other: MMBiomes.bossFor('bramble', 3).boss_art, art: MMArt.BOSS_MAP.indexOf(MMBiomes.get('crypt').alt.boss_art) >= 0 }));
   check('crypt: even seed keeps Bone Colossus, odd seed gets the Lich King, deterministic', alt.even.boss_art === 'bone_colossus' && alt.odd.boss_art === 'lich_king' && alt.odd2.boss_art === 'lich_king' && alt.str[0] === alt.str[1], JSON.stringify(alt));

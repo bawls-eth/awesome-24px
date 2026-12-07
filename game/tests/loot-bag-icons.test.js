@@ -2,13 +2,14 @@
 // Serve the repo root first:  python3 -m http.server 8455 &
 // Run: BASE=http://localhost:8455/game/index.html NODE_PATH=$(npm root -g) node game/tests/loot-bag-icons.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const IDS = ['sparkwand', 'quickwand', 'heartcharm', 'swiftcharm', 'luckring', 'scholarring', 'wardring'];
 
 async function open(browser, url, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], bad = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

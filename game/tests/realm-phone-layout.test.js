@@ -3,7 +3,7 @@
 // long side follows the screen (aspect 0.386..2.59), so the canvas covers the whole viewport; beyond that it is letterboxed and centred.
 // Run: BASE=http://localhost:8481/game/index.html NODE_PATH=$(npm root -g) node game/tests/realm-phone-layout.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const IDS = ['sparkwand', 'quickwand', 'heartcharm', 'swiftcharm'];
@@ -13,6 +13,7 @@ const VIEWPORTS = [[390, 844], [360, 640], [844, 390], [768, 1024]];
 
 async function open(browser, w, h, extra) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, ...(extra || {}) });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -157,6 +158,7 @@ const fills = (c) => Math.abs(c.w - c.vw) <= 2 && Math.abs(c.h - c.vh) <= 2 && M
 
   // ---------- desktop (non-touch) still clean ----------
   const K = await browser.newContext({ viewport: { width: 1000, height: 700 } }); const kp = await K.newPage();
+  await blockDb(K);
   const kerr = []; kp.on('pageerror', (e) => kerr.push(e.message));
   await kp.goto(ORIGIN + '/game/games/mad-maze/lantern.css'); await kp.evaluate((v) => localStorage.setItem('pixeltown-save-v1', v), JSON.stringify(SAVE));
   await kp.goto(MAZE); await kp.waitForFunction(() => window.__mm && window.__mm.arena); await kp.waitForTimeout(300);
@@ -166,6 +168,7 @@ const fills = (c) => Math.abs(c.w - c.vw) <= 2 && Math.abs(c.h - c.vh) <= 2 && M
 
   // ---------- hub variant: longer Leave label on a small phone ----------
   const H = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }); const hp = await H.newPage();
+  await blockDb(H);
   const herr = []; hp.on('pageerror', (e) => herr.push(e.message));
   await hp.goto(MAZE + '&from=hub'); await hp.waitForFunction(() => window.__mm && window.__mm.arena); await hp.waitForTimeout(500);
   m = await measure(hp);

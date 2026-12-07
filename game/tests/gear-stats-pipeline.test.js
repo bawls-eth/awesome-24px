@@ -4,7 +4,7 @@
 // leech and regen tick. Duels keep RT_DUEL_* stats with gear on; ?gear=0 turns all of it off. Offline: WebSockets closed, no chat, no Firebase writes.
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/gear-stats-pipeline.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const SAVE = 'pixeltown-save-v1', MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
@@ -14,6 +14,7 @@ const realm = (level, items) => ({ shards: 0, bestWave: 0, kills: 0, deaths: 0, 
 
 async function open(browser, o) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   await ctx.routeWebSocket(/.*/, (ws) => ws.close()); // never reach the live DB

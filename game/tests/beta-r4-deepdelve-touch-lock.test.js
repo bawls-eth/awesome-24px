@@ -3,11 +3,12 @@
 // Old build: after one touch tap document.pointerLockElement was the canvas and the page dropped from ~60 to ~5 frames/s with
 // long tasks of 0.3-1.2 s (headless emulator). No network beyond the page. Run: BASE=http://localhost:8440/game/index.html node game/tests/beta-r4-deepdelve-touch-lock.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/.*$/, '');
 const URL = ORIGIN + '/game/games/deepdelve/index.html?test=1';
 async function open(b, opts) {
   const ctx = await b.newContext(opts);
+  await blockDb(ctx);
   await ctx.route(/firebaseio|firebasedatabase|gstatic\.com\/firebasejs/, (r) => r.abort());
   const p = await ctx.newPage();
   const errors = [];

@@ -68,7 +68,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const browser = await chromium.launch();
   const target = new URL('games/isles/index.html?from=town', BASE).href;
   {
-    const ctx = await browser.newContext(); const r = await ctx.request.get(target.replace(/\?.*$/, '')); await ctx.close();
+    const ctx = await browser.newContext(); await offlineStub(ctx); const r = await ctx.request.get(target.replace(/\?.*$/, '')); await ctx.close();
     check('the real isles page resolves with HTTP 200', r.status() === 200, String(r.status()));
   }
 

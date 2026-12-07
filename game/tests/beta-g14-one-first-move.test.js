@@ -9,9 +9,10 @@ const BASE = process.env.BASE || 'http://localhost:8440/game/index.html';
 const ORIGIN = BASE.replace(/\/game\/index\.html.*$/, '');
 const HUB = ORIGIN + '/game/hub/index.html';
 
+const dbs = []; // every context's blockDb record (literal zero-attempts assert at the end)
 async function open(browser, url, seed) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await blockDb(ctx);
+  dbs.push(await blockDb(ctx));
   await ctx.route(/gstatic\.com\/firebasejs\//, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '/* firebase SDK blocked */' }));
   if (seed) await ctx.addInitScript((s) => { if (sessionStorage.seeded) return; sessionStorage.seeded = '1'; Object.keys(s).forEach((k) => localStorage.setItem(k, s[k])); }, seed);
   const page = await ctx.newPage(); const errors = [];
@@ -62,5 +63,6 @@ const abs = (page, href) => page.evaluate((h) => new URL(h, location.href).href,
   check('no page errors', o.errors.length === 0, o.errors.join(' | '));
   await o.ctx.close();
   await browser.close();
+  check('every page of this test made 0 database attempts (Town join card loaded with the SDK stubbed)', dbs.length > 0 && dbs.every((d) => d.attempts() === 0), JSON.stringify(dbs.map((d) => [d.http, d.ws])));
   done();
 })().catch((e) => { console.error(e); process.exit(1); });

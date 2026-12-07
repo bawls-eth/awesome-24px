@@ -2,13 +2,14 @@
 // R restarts only from the fall screen or the open menu, the #realm-help hint comes from the mapping. Old keys keep working.
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/realm-universal-controls.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const SAVE = { realm: { level: 6, xp: 4, shards: 50, bestWave: 2, deaths: 0, items: [{ n: 1, id: 'sparkwand', r: 1 }], nextUid: 2, eq: { weapon: 1 } } };
 
 async function open(browser, viewport, opts) {
   const ctx = await browser.newContext(Object.assign({ viewport }, opts || {}));
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/game/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   const page = await ctx.newPage();

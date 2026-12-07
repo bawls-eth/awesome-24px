@@ -1,12 +1,14 @@
 // Bug bash (bb-bugs): field fits the window, MMChip cues, MMInput keys, pause, Settings, minikit card, key-mash guard.
 // Run: NODE_PATH=$(npm root -g) BASE=http://localhost:8440/game/index.html node game/tests/bugs-bb.test.js
 const { chromium } = require('playwright');
+const { blockDb } = require('./helpers');
 let failed = 0;
 function check(name, cond, extra = '') { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' ' + extra)); if (!cond) failed++; }
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = ORIGIN + '/game/games/festival/bugs.html?test=1';
 async function open(browser, opts, pre) {
   const ctx = await browser.newContext(opts); const page = await ctx.newPage(); const errors = [];
+  await blockDb(ctx);
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   if (pre) await page.addInitScript(pre);
   await page.goto(URL); await page.waitForFunction(() => window.__bugs);

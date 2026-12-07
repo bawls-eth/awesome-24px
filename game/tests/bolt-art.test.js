@@ -1,7 +1,7 @@
 // Bolt art (b16 class bolts + hit sparks, b17 enemy bullets) in the standalone Mad Maze arena; ?boltart=0 keeps the code-drawn bolts.
 // Run: BASE=http://localhost:8581/game/index.html NODE_PATH=$(npm root -g) node game/tests/bolt-art.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
@@ -10,6 +10,7 @@ const prof = (heroes) => ({ v: 1, heroes, stash: new Array(16).fill(null), fame:
 
 async function open(browser, cls, query, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

@@ -1,12 +1,13 @@
 // Enemy death animations + dark_spider biome skin in the Mad Maze arena. Own origin only, no Firebase.
 // Run: BASE=http://localhost:8457/game/index.html flock /tmp/live.lock node game/tests/enemy-death-art.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 
 async function open(browser, opts, url) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], bad = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -142,7 +143,7 @@ async function suite(label, opts) {
   await suite('desktop', { viewport: { width: 1000, height: 700 } });
   await suite('phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const browser = await chromium.launch();
-  const text = async (u) => { const c = await browser.newContext(); const p = await c.newPage(); const r = await p.goto(ORIGIN + u); const t = await r.text(); await c.close(); return t; };
+  const text = async (u) => { const c = await browser.newContext(); await blockDb(c); const p = await c.newPage(); const r = await p.goto(ORIGIN + u); const t = await r.text(); await c.close(); return t; };
   const [main, index] = [await text('/game/main.js'), await text('/game/index.html')];
   check('town never references enemy art / death ghosts', !/setEnemyArt|loadEnemies|_edGhosts|dark_spider/.test(main) && !/mm-art/.test(index));
   await browser.close();

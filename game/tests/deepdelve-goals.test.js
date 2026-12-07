@@ -3,7 +3,7 @@
 // Run: BASE=http://localhost:8594/game/index.html THREE_JS=/path/three.min.js NODE_PATH=$(npm root -g) node game/tests/deepdelve-goals.test.js
 const { chromium } = require('playwright');
 const fs = require('fs');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = (q) => ORIGIN + '/game/games/deepdelve/index.html?test=1&seed=5' + (q || '');
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
@@ -13,6 +13,7 @@ const META = 'pixeltown-deepdelve-v1', HUB = 'pixeltown-medals-deepdelve-v1';
 const all = [];
 async function open(browser, opts, seedMeta, ctx0) {
   const ctx = ctx0 || await browser.newContext(opts || DESKTOP);
+  if (!ctx0) await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

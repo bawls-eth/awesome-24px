@@ -1,7 +1,7 @@
 // CP1: two pages on the same origin exchange a validated MMWorldParty message through the real BroadcastChannel; hostile data is rejected.
 // Run: BASE=http://localhost:8651/game/index.html NODE_PATH=$(npm root -g) node game/tests/party-bc.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL_ = ORIGIN + '/game/shared/_party-bc-fixture.html'; // served by a route, never a file on disk
 const HTML = '<!doctype html><title>bc</title><script src="/game/shared/mm-party.js"></script><script src="/game/shared/mm-world-party.js"></script><script src="/game/shared/mm-party-bc.js"></script>';
@@ -9,6 +9,7 @@ const HTML = '<!doctype html><title>bc</title><script src="/game/shared/mm-party
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext();
+  await blockDb(ctx);
   await ctx.route('**/_party-bc-fixture.html*', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
   const errors = [];
   const open = async () => {

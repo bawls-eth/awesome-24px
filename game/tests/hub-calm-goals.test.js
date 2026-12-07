@@ -1,7 +1,7 @@
 // RT1: "Things you could do" card on the Hub map. Serve the repo root:  python3 -m http.server 8440 &
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/hub-calm-goals.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const C = require('../shared/mm-calm-goals.js');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const CK = 'pixeltown-calm-v1';
@@ -9,6 +9,7 @@ const GUILT = /streak|missed|expire|hurry|last chance|don'?t lose|countdown|time
 
 async function open(browser, { seed, viewport, query, ctx: reuse } = {}) {
   const ctx = reuse || await browser.newContext({ viewport: viewport || { width: 1000, height: 760 } });
+  if (!reuse) await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], sockets = [], remote = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

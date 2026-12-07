@@ -2,7 +2,7 @@
 // Serve the repo root first:  python3 -m http.server 8440 &
 // Run: flock /tmp/live.lock node game/tests/art-six-heroes.test.js   (own origin only, no Firebase)
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const LANTERN = ORIGIN + '/game/games/mad-maze/lantern.html?test=1';
@@ -14,6 +14,7 @@ const profile = (heroes) => ({ v: 1, heroes, stash: new Array(16).fill(null), fa
 
 async function open(browser, url, { heroes, active, opts } = {}) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], bad = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

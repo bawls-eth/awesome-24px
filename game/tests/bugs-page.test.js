@@ -2,6 +2,7 @@
 // Run: NODE_PATH=$(npm root -g) BASE=http://localhost:8451/game/index.html node game/tests/bugs-page.test.js
 // Set SHOTS=<dir> to also write desktop/phone screenshots. No network beyond the local server.
 const { chromium } = require('playwright');
+const { blockDb } = require('./helpers');
 let failed = 0;
 function check(name, cond, extra = '') { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' ' + extra)); if (!cond) failed++; }
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
@@ -10,6 +11,7 @@ const KEY = 'pixeltown-bugs-v1';
 
 async function open(browser, opts, init) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], reqs = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

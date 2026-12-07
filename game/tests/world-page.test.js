@@ -3,7 +3,7 @@
 // additive pixeltown-realm-v1 save, seed params, the old page behaviour without ?mode, and a 390x844 phone.
 // Run: BASE=http://localhost:8501/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-page.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 const WORLD = PAGE + '?mode=world&test=1&seed=12345';
@@ -12,6 +12,7 @@ const RKEY = 'pixeltown-realm-v1';
 
 async function context(browser, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' })); // the town exit: no network
   const page = await ctx.newPage();
   const errors = []; const bad = [];

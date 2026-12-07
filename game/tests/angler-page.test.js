@@ -2,13 +2,14 @@
 // Run: BASE=http://localhost:8450/game/index.html NODE_PATH=$(npm root -g) node game/tests/angler-page.test.js
 // Set SHOTS=<dir> for desktop/phone screenshots. No Firebase, no external network.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = (q) => ORIGIN + '/game/games/angler/index.html?test=1' + (q || '');
 const KEY = 'pixeltown-angler-v1';
 
 async function open(browser, q, opts, init) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [], reqs = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -119,6 +120,7 @@ const toReel = (page, fish) => page.evaluate((f) => {
 
   // 11: reduced motion
   const rm = await browser.newContext({ viewport: { width: 1000, height: 700 }, reducedMotion: 'reduce' });
+  await blockDb(rm);
   const rp = await rm.newPage(); await rp.goto(URL('&seed=r'));
   await rp.waitForFunction(() => window.__angler);
   check('reduced motion: steady bobber and no shimmer', await rp.evaluate(() => {

@@ -5,7 +5,7 @@
 //  2. The quality governor did not drop a level because of the storm (resize frames are not render cost).
 //  3. The renderer was re-sized a handful of times, not 60; zero pageerror.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = ORIGIN + '/game/games/deepdelve/index.html?test=1&seed=5';
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -15,6 +15,7 @@ const backing = (p) => p.evaluate(() => { const c = document.getElementById('gl'
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async () => {
     const ctx = await browser.newContext(PHONE);
+    await blockDb(ctx);
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

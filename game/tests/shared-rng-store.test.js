@@ -3,7 +3,7 @@
 //   NODE_PATH=$(npm root -g) node game/tests/shared-rng-store.test.js
 const fs = require('fs');
 const path = require('path');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const MMRng = require('../shared/rng.js');
 
 // ---- rng ----
@@ -65,6 +65,7 @@ delete global.localStorage;
     const { chromium } = require('playwright');
     const browser = await chromium.launch();
     const page = await browser.newPage();
+    await blockDb(page.context());
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('about:blank');

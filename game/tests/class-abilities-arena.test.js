@@ -1,7 +1,7 @@
 // Class signature abilities in the standalone Mad Maze arena (MMClasses.arenaSignature + RealmArena.setHeroSignature).
 // Run: BASE=http://localhost:8463/game/index.html NODE_PATH=$(npm root -g) node game/tests/class-abilities-arena.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MAZE = ORIGIN + '/game/games/mad-maze/index.html?test=1&offline=1';
 const MM = 'pixeltown-mm-v1', ACTIVE = 'pixeltown-mm-active-v1';
@@ -11,6 +11,7 @@ const CLS = ['ranger', 'rogue', 'paladin', 'necromancer', 'berserker', 'druid', 
 
 async function open(browser, cls, query, opts) {
   const ctx = await browser.newContext(opts || { viewport: { width: 1000, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -154,7 +155,7 @@ function scenario(page, spec) {
     errs.push(...P.errors); await P.ctx.close(); }
 
   // Town Realm Gate arena never gets a signature; the town sources never call the hook
-  { const ctx = await browser.newContext(); const pg = await ctx.newPage();
+  { const ctx = await browser.newContext(); await blockDb(ctx); const pg = await ctx.newPage();
     const res = await pg.request.get(ORIGIN + '/game/main.js'); const src = await res.text();
     check('town (main.js) never calls setHeroSignature', res.ok() && src.indexOf('setHeroSignature') < 0);
     await ctx.close(); }

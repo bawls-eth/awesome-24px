@@ -2,7 +2,7 @@
 // Serve the repo root, then:  BASE=http://localhost:8446/game/index.html NODE_PATH=$(npm root -g) node game/tests/mad-maze-dungeon.test.js
 // Set SHOTS=<dir> to also write desktop/phone screenshots.
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const PAGE = ORIGIN + '/game/games/mad-maze/index.html';
 const URL = (seed) => `${PAGE}?mode=dungeon&seed=${seed}&test=1`;
@@ -10,6 +10,7 @@ const SEED = 7;
 
 async function open(browser, opts, seed) {
   const ctx = await browser.newContext(opts);
+  await blockDb(ctx);
   const page = await ctx.newPage();
   page.errors = []; page.reqs = [];
   page.on('pageerror', (e) => page.errors.push('pageerror: ' + e.message));
@@ -192,6 +193,7 @@ const ev = (page, fn, arg) => page.evaluate(fn, arg);
 
   // ---------- default page unchanged ----------
   const def = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await blockDb(def);
   const dp = await def.newPage(); const derr = [];
   dp.on('pageerror', (e) => derr.push(e.message));
   await dp.goto(PAGE + '?test=1&offline=1');
@@ -202,6 +204,7 @@ const ev = (page, fn, arg) => page.evaluate(fn, arg);
 
   // ---------- review fixes: the seed parameter cannot inject markup; Tab is not swallowed on the summary ----------
   const xs = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  await blockDb(xs);
   const xp = await xs.newPage(); const xerr = []; let dialogs = 0;
   xp.on('pageerror', (e) => xerr.push(e.message)); xp.on('dialog', (d) => { dialogs++; d.dismiss(); });
   await xp.goto(PAGE + '?mode=dungeon&test=1&seed=' + encodeURIComponent('<img src=x onerror=alert(1)>'));

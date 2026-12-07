@@ -2,7 +2,7 @@
 // never overlaps an ability button or a stick. Desktop keeps the 96 px minimap. Screenshots go to $SHOTS (default: os tmp dir).
 // Run: BASE=http://localhost:8632/game/index.html NODE_PATH=$(npm root -g) node game/tests/world-phone-hud.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const os = require('os');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const WORLD = ORIGIN + '/game/games/mad-maze/index.html?mode=world&test=1&seed=12345';
@@ -11,6 +11,7 @@ const waitPlay = (page) => page.waitForFunction(() => window.__mm && window.__mm
 const W = (page, fn, arg) => page.evaluate(`(${fn.toString()})(window.__mm.arena, window.__mm.world, ${JSON.stringify(arg)})`);
 async function open(browser, vp) {
   const ctx = await browser.newContext(vp);
+  await blockDb(ctx);
   await ctx.route('**/game/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>town</title>town' }));
   await ctx.route('**/hub/index.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>hub</title>hub' }));
   const page = await ctx.newPage(); const errors = [];

@@ -1,7 +1,7 @@
 // DP3 dungeon pickups: room clears and chests drop MMPickups coins / XP orbs / hearts / life potions with the world rules (magnet 120 px), seeded, no focus without arena.restoreFocus.
 // Serve the repo root, then:  BASE=http://localhost:8664/game/index.html NODE_PATH=$(npm root -g) node game/tests/dungeon-pickups.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const LS = require('./lib/load-scale');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = (q) => `${ORIGIN}/game/games/mad-maze/index.html?mode=dungeon&test=1&${q}`;
@@ -9,6 +9,7 @@ const PK = require('../shared/mm-pickups.js');
 
 async function open(browser, q, ctxOpts) {
   const ctx = await browser.newContext(ctxOpts || { viewport: { width: 1100, height: 700 } });
+  await blockDb(ctx);
   const page = await ctx.newPage(); page.errors = [];
   page.on('pageerror', (e) => page.errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') page.errors.push('console: ' + m.text()); });

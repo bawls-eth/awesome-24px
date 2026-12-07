@@ -1,7 +1,7 @@
 // Lantern 'Abilities and unlocks' viewer. Serve the repo root first:  python3 -m http.server 8555 &
 // Run: BASE=http://localhost:8555/game/index.html NODE_PATH=$(npm root -g) node game/tests/lantern-unlocks.test.js
 const { chromium } = require('playwright');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const MM = 'pixeltown-mm-v1';
 const hero = (o) => Object.assign({ id: 'h1', name: 'Tester', cls: 'ranger', level: 1, xp: 0, fame: 0, bonus: 0, mode: 'classic', items: [] }, o);
@@ -9,6 +9,7 @@ const hero = (o) => Object.assign({ id: 'h1', name: 'Tester', cls: 'ranger', lev
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await blockDb(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

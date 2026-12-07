@@ -10,7 +10,7 @@
 // Standalone page, no Firebase. Every WebSocket is closed.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const ORIGIN = (process.env.BASE || 'http://localhost:8440/game/index.html').replace(/\/game\/index\.html.*$/, '');
 const URL = ORIGIN + '/game/games/deepdelve/index.html?test=1&seed=7';
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
@@ -31,6 +31,7 @@ async function sample(ctx, page, run, arg) {
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await blockDb(ctx);
   await ctx.routeWebSocket(/.*/, (ws) => ws.close());
   await ctx.addInitScript(() => {
     window.__gl = { clear: 0 };

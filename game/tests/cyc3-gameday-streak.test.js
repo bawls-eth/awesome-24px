@@ -8,7 +8,7 @@
 // Run: BASE=http://localhost:8440/game/index.html NODE_PATH=$(npm root -g) node game/tests/cyc3-gameday-streak.test.js   (NODE_ONLY=1: node part)
 const fs = require('fs');
 const path = require('path');
-const { check, done } = require('./helpers');
+const { check, done, blockDb } = require('./helpers');
 const GD = require('../shared/mm-gameday.js');
 const A = require('../shared/mm-angler.js');
 const D = require('../shared/mm-angler-depth.js');
@@ -130,6 +130,7 @@ const castOnce = (page) => page.evaluate(() => {
   const browser = await chromium.launch();
   for (const tz of ['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, timezoneId: tz });
+    await blockDb(ctx);
     const page = await ctx.newPage(); const errors = []; let dbReq = 0;
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('request', (r) => { if (/firebase|googleapis/.test(r.url())) dbReq++; });
