@@ -566,7 +566,7 @@ function rmCleanEqByHero(m, items) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
   const out = {}; let n = 0;
   Object.keys(m).forEach((id) => {
-    if (n >= 12 || !/^[\w-]{1,40}$/.test(id) || !m[id] || typeof m[id] !== 'object' || Array.isArray(m[id])) return;
+    if (n >= 12 || id === '__proto__' || !/^[\w-]{1,40}$/.test(id) || !m[id] || typeof m[id] !== 'object' || Array.isArray(m[id])) return;
     const e = {}; RM_EQ_KEYS.forEach((k) => { const u = rmCleanCount(m[id][k]); if (u > 0 && items.some((x) => x.n === u)) e[k] = u; });
     if (Object.keys(e).length) { out[id] = e; n++; }
   });
@@ -861,7 +861,7 @@ function rmMergeSave(mine, stored, opts) {
   out.items = items; out.nextUid = next; out.eq = eq; // equipment is per-tab
   if (a.eqHero || b.eqHero || a.eqByHero || b.eqByHero) { // cycle 27 fixC: per-hero gear memory follows this tab's eq (its hero tag), the other tab's heroes are kept
     const rm = (m) => { const o = {}; Object.keys(m || {}).forEach((id) => { o[id] = {}; Object.keys(m[id]).forEach((k) => { o[id][k] = remap[m[id][k]] !== undefined ? remap[m[id][k]] : m[id][k]; }); }); return o; };
-    const mm = Object.assign({}, b.eqByHero || {}, rm(a.eqByHero)); if (Object.keys(mm).length) out.eqByHero = mm;
+    const mm = Object.assign({}, rm(a.eqByHero), Object.fromEntries(Object.entries(b.eqByHero || {}).filter(([id]) => !(a.eqByHero && Object.prototype.hasOwnProperty.call(a.eqByHero, id))))); if (Object.keys(mm).length) out.eqByHero = mm; // cyc29 A14: this tab's heroes FIRST, so the 12-hero cut in the cleaner never drops the worn hero's memory in favour of stored ones
     const th = a.eqHero || b.eqHero; if (th) out.eqHero = th;
   }
   if (a.gv || b.gv) out.gv = 1;

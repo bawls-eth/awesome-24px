@@ -1420,6 +1420,10 @@
     "class": "node",
     "tier": "smoke"
   },
+  "cyc29-a14-save-keys-fuzz.test.js": {
+    "class": "node",
+    "tier": "smoke"
+  },
   "gear-dust-txn.test.js": {
     "class": "browser",
     "tier": "full"
