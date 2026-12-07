@@ -3872,7 +3872,7 @@ class RealmArena {
     e.x = Math.max(20, Math.min(this._bw() - 20, e.x));
     e.y = Math.max(20, Math.min(this._bh() - 20, e.y));
     if (this._solidAt && this._blocked(e.x, e.y, 8)) {
-      if (!this._blocked(e.x, oy, 8)) e.y = oy; else if (!this._blocked(ox, e.y, 8)) e.x = ox; else { e.x = ox; e.y = oy; }
+      if (!this._blocked(e.x, oy, 8)) e.y = oy; else if (!this._blocked(ox, e.y, 8)) e.x = ox; else { e.x = ox; e.y = oy; if (e.type === 'aimed') e.dir = -e.dir; /* A18: a circling shooter pinned against a solid tile turns the other way round the hero instead of standing there for ever (world-shore-c day -3: 94 s with no reward, its bolts blocked by the rock it hugged) */ }
       if (e.type === 'spiral') { e.ax = e.x; e.ay = e.y; }
     }
   }
